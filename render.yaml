@@ -1,0 +1,27 @@
+# Render Blueprint: Circle's API (server/index.js) for the installed app.
+# Render → New → Blueprint → pick this repo. It asks for the secret values below (from your .env).
+services:
+  - type: web
+    name: circle-api
+    runtime: node
+    rootDir: server
+    buildCommand: npm install
+    startCommand: node index.js
+    healthCheckPath: /health
+    plan: free
+    region: singapore
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: EXPO_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: EXPO_PUBLIC_SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: SERPAPI_KEY
+        sync: false
+      - key: TMDB_KEY
+        sync: false
+      - key: GOOGLE_PLACES_KEY
+        sync: false

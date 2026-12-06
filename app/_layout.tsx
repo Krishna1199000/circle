@@ -1,0 +1,98 @@
+import React, { useCallback, useEffect, useRef } from 'react';
+import { Stack, usePathname, useRouter, type Href } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
+import { useFonts } from 'expo-font';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { QueryClientProvider } from '@tanstack/react-query';
+import {
+  Figtree_400Regular,
+  Figtree_500Medium,
+  Figtree_600SemiBold,
+  Figtree_700Bold,
+  Figtree_800ExtraBold,
+  Figtree_900Black,
+} from '@expo-google-fonts/figtree';
+import { Anton_400Regular } from '@expo-google-fonts/anton';
+import { ThemeProvider, ToastHost, color, themedStyles, type ThemeName } from '@/ui';
+import { queryClient } from '@/lib/queryClient';
+import { startAuthListener } from '@/features/auth/session';
+
+SplashScreen.preventAutoHideAsync();
+
+/** Re-opens the route the user was on after a theme switch remounts the navigator. */
+function useRestoreOnThemeChange(theme: ThemeName) {
+  const path = usePathname();
+  const router = useRouter();
+  const last = useRef(path);
+  const prevTheme = useRef(theme);
+  useEffect(() => {
+    if (prevTheme.current === theme) {
+      last.current = path;
+      return;
+    }
+    prevTheme.current = theme;
+    const target = last.current;
+    if (target && target !== '/') requestAnimationFrame(() => router.replace(target as Href));
+  }, [theme, path, router]);
+}
+
+function Navigator({ theme }: { theme: ThemeName }) {
+  useRestoreOnThemeChange(theme);
+  return (
+    <GestureHandlerRootView key={theme} style={styles.root}>
+      <StatusBar style={color.statusBar} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: color.bg.base },
+        }}
+      >
+        <Stack.Screen name="index" options={{ animation: 'fade' }} />
+        <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
+        <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
+        <Stack.Screen name="(app)" options={{ animation: 'fade' }} />
+        <Stack.Screen name="invite/[id]" options={{ animation: 'fade' }} />
+      </Stack>
+      <ToastHost />
+    </GestureHandlerRootView>
+  );
+}
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    Figtree_400Regular,
+    Figtree_500Medium,
+    Figtree_600SemiBold,
+    Figtree_700Bold,
+    Figtree_800ExtraBold,
+    Figtree_900Black,
+    Anton_400Regular,
+  });
+
+  useEffect(() => startAuthListener(), []);
+
+  // If fonts fail to load, still start the app (system fonts) rather than hang on a blank screen
+  const ready = fontsLoaded || !!fontError;
+  const hide = useCallback(() => {
+    SplashScreen.hideAsync();
+  }, []);
+
+  if (!ready) return null;
+
+  return (
+    <SafeAreaProvider>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider onReady={hide}>{(theme) => <Navigator theme={theme} />}</ThemeProvider>
+      </QueryClientProvider>
+    </SafeAreaProvider>
+  );
+}
+
+const styles = themedStyles(() => ({
+  root: {
+    flex: 1,
+    backgroundColor: color.bg.base,
+  },
+}));

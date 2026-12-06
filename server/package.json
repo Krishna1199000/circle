@@ -1,0 +1,17 @@
+{
+  "name": "circle-api",
+  "private": true,
+  "description": "Circle live-data API and server functions (see index.js)",
+  "main": "index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.109.0",
+    "typescript": "~6.0.3",
+    "ws": "^8.18.0"
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "expo": {
+    "name": "Circle",
+    "slug": "circle-one",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0A0A0B",
+    "scheme": "circleone",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.circleone.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Circle shows people near you and who's at the same place. Others only ever see roughly how far away you are, never where.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Only used if you turn on Auto check-in, so Circle can verify badges for places you visit. Your exact location is never shown to anyone.",
+        "NSPhotoLibraryUsageDescription": "Choose photos and videos to share with your Circle.",
+        "NSCameraUsageDescription": "Take snaps, and live photos that verify your badges.",
+        "NSMicrophoneUsageDescription": "Record sound with video snaps.",
+        "LSApplicationQueriesSchemes": [
+          "instagram"
+        ]
+      }
+    },
+    "android": {
+      "package": "com.circleone.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0A0A0B",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "CAMERA",
+        "RECORD_AUDIO"
+      ],
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 1
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      "expo-image",
+      "expo-web-browser",
+      "expo-video",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0A0A0B",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 120
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Circle shows people near you and who's at the same place. Others only ever see roughly how far away you are, never where.",
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose photos and videos to share with your Circle."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Take snaps, and live photos that verify your badges.",
+          "microphonePermission": "Record sound with video snaps.",
+          "recordAudioAndroid": true
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#C8A96A"
+        }
+      ]
+    ],
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
+  }
+}

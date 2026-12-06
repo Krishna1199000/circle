@@ -1,0 +1,45 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "channel": "development",
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://pifesvwxzevjvtxkeqsh.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_Snq04onLpS44cuhMfl5upg_RkpKE5kh",
+        "EXPO_PUBLIC_API_URL": "SET-ME-https://your-api-host"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "channel": "preview",
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://pifesvwxzevjvtxkeqsh.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_Snq04onLpS44cuhMfl5upg_RkpKE5kh",
+        "EXPO_PUBLIC_API_URL": "SET-ME-https://your-api-host"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "channel": "production",
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://pifesvwxzevjvtxkeqsh.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_Snq04onLpS44cuhMfl5upg_RkpKE5kh",
+        "EXPO_PUBLIC_API_URL": "SET-ME-https://your-api-host"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}
