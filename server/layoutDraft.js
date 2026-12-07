@@ -8,9 +8,12 @@
  *
  * Needs ANTHROPIC_API_KEY on the server (answers 503 not_configured without it). Only a club's owner or
  * manager may ask (checked with their own Supabase session), at most DAILY_LIMIT times a day each.
+ *
+ * `@anthropic-ai/sdk` is a server/-only dependency (server/package.json), not a root one. metro.config.js
+ * requires server/api.js (for the dev-server /api/* middleware), and the root web build (`expo export`)
+ * runs with only the root node_modules — so the require stays lazy, inside claude(), never at module load,
+ * or a build that never calls this endpoint still fails to resolve the module.
  */
-const { Anthropic } = require('@anthropic-ai/sdk');
-
 const W = 1000;
 const H = 700;
 const DAILY_LIMIT = 15;
@@ -19,7 +22,7 @@ const TABLE_KINDS = ['table', 'booth', 'vip', 'bar'];
 
 const configured = () => Boolean(process.env.ANTHROPIC_API_KEY);
 let client = null;
-const claude = () => (client ??= new Anthropic());
+const claude = () => (client ??= new (require('@anthropic-ai/sdk').Anthropic)());
 
 const box = {
   x: { type: 'number', description: `left edge, 0–${W}` },
