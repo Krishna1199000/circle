@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Button, Header, Screen, Text, color, font, space, Spinner, themedStyles } from '@/ui';
+import { Button, Header, Screen, Text, color, font, space, Spinner, toast, themedStyles } from '@/ui';
 import { supabase } from '@/lib/supabase';
 import { haptics } from '@/lib/haptics';
 
@@ -30,7 +30,14 @@ export function CodeScreen() {
     setVerifying(false);
     if (verifyError) {
       haptics.warning();
-      setError('That code didn\'t work. Check it and try again.');
+      const expired = /expired/i.test(verifyError.message);
+      setError(
+        verifyError.status === 429
+          ? 'Too many tries. Wait a minute, then try again.'
+          : expired
+            ? 'That code has expired. Tap “Resend code” for a new one.'
+            : "That code didn't work. Check it and try again.",
+      );
       setCode('');
       inputRef.current?.focus();
       return;
@@ -49,14 +56,20 @@ export function CodeScreen() {
 
   const resend = async () => {
     setResendIn(RESEND_S);
-    await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    setError(null);
+    const { error: sendError } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    if (sendError) {
+      setError(sendError.status === 429 ? 'Too many codes sent. Wait a few minutes, then try again.' : "We couldn't send a new code. Try again.");
+      return;
+    }
+    toast('New code sent. Check your inbox (and spam).');
   };
 
   return (
     <Screen scroll>
       <Header back title="Enter the code" />
       <Text variant="body" tone="secondary">
-        Sent to <Text variant="body">{email}</Text>
+        Sent to <Text variant="body">{email}</Text>. Not there? Check spam.
       </Text>
 
       <Pressable style={styles.slots} onPress={() => inputRef.current?.focus()} accessibilityLabel="Verification code">
