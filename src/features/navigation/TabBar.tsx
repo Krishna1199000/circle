@@ -3,7 +3,7 @@ import { LayoutChangeEvent, Platform, Pressable, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated from 'react-native-reanimated';
-import { DropFill, GlassFill, Icon, IconName, Text, color, font, glow, radius, space, usePressScale, themedStyles } from '@/ui';
+import { AccentFill, GlassFill, Icon, IconName, Text, color, font, glow, radius, space, usePressScale, themedStyles } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { useBadgeCounts } from '@/features/notifications/api';
 
@@ -68,7 +68,7 @@ function Tab({ icon, label, focused, count, onPress }: { icon: IconName; label: 
   );
 }
 
-/** A floating glass drop. The active tab sits in a violet drop that simply appears on it (no slide). */
+/** A floating frosted-glass pill. The active tab sits in a violet capsule that simply appears on it (no slide). */
 export function TabBar({ state, navigation, position }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const [width, setWidth] = useState(0);
@@ -101,7 +101,7 @@ export function TabBar({ state, navigation, position }: TabBarProps) {
           <GlassFill corner={radius.full} strong />
           {itemW ? (
             <View style={[styles.highlight, { width: itemW, left: INNER + shown * itemW }]}>
-              <DropFill corner={radius.full} />
+              <AccentFill corner={radius.full} />
             </View>
           ) : null}
           {state.routes.map((route, index) => {

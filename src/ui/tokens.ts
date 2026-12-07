@@ -1,9 +1,9 @@
 /**
  * Circle design tokens. Every screen reads from here — no inline hex or magic numbers.
  *
- * Violet and water: an ink-violet canvas lit by soft ambient glows, one electric-violet signature
- * colour for the things that matter (primary actions, selected state, "you're in"), and surfaces
- * made like water drops: clear glass with a bright rim and a highlight across the top. Two themes
+ * Violet glass: an ink-violet canvas lit by soft ambient glows, one electric-violet signature
+ * colour for the things that matter (primary actions, selected state, "you're in"), and frosted
+ * glass panes with a thin bright edge for everything else. Two themes
  * (night / day) share one shape; `color` always holds the active one.
  */
 import { StyleSheet } from 'react-native';
@@ -40,7 +40,7 @@ const dark = {
     dim: '#6D28D9',
     soft: 'rgba(124, 58, 237, 0.18)',
     line: 'rgba(167, 139, 250, 0.55)',
-    /** Top and bottom of a violet drop's gradient, and the light it throws */
+    /** The lighter corner of a violet fill, a deeper shade, and the light it throws */
     sheen: '#A98BFF',
     deep: '#5B21B6',
     glow: 'rgba(124, 58, 237, 0.6)',
@@ -72,7 +72,7 @@ const dark = {
     context: '#7E7896',
   },
   scrim: 'rgba(8, 5, 20, 0.6)',
-  /** Water-drop glass: bars and panels, cards, the rim, and the highlight across the top */
+  /** Frosted glass: bars and panels, cards, the edge, and the light washing across it */
   glass: 'rgba(20, 15, 36, 0.78)',
   glassCard: 'rgba(44, 34, 76, 0.42)',
   glassLine: 'rgba(255, 255, 255, 0.14)',
@@ -82,7 +82,6 @@ const dark = {
     top: 'rgba(124, 58, 237, 0.42)',
     side: 'rgba(91, 33, 182, 0.30)',
     low: 'rgba(192, 132, 252, 0.16)',
-    drop: 'rgba(255, 255, 255, 0.10)',
   },
   photoFade: ['rgba(11, 9, 20, 0)', 'rgba(11, 9, 20, 0.92)'] as Fade,
   topFade: ['rgba(11, 9, 20, 0.85)', 'rgba(11, 9, 20, 0)'] as Fade,
@@ -166,7 +165,6 @@ const light: Palette = {
     top: 'rgba(167, 139, 250, 0.45)',
     side: 'rgba(124, 58, 237, 0.16)',
     low: 'rgba(216, 180, 254, 0.40)',
-    drop: 'rgba(255, 255, 255, 0.55)',
   },
   photoFade: ['rgba(243, 240, 250, 0)', 'rgba(243, 240, 250, 0.95)'],
   topFade: ['rgba(243, 240, 250, 0.9)', 'rgba(243, 240, 250, 0)'],

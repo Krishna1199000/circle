@@ -17,7 +17,7 @@ import {
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
-import { DropFill, GlassFill, glow } from './Liquid';
+import { AccentFill, GlassFill, glow } from './Liquid';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useIsFocused } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -109,7 +109,7 @@ export function Pill({ label, onPress, selected, icon }: { label: string; onPres
         accessibilityLabel={label}
         style={[styles.pill, selected && styles.pillSelected]}
       >
-        {selected ? <DropFill corner={radius.full} /> : <GlassFill corner={radius.full} />}
+        {selected ? <AccentFill corner={radius.full} /> : <GlassFill corner={radius.full} />}
         {icon ? <Icon name={icon} size={15} color={selected ? color.accent.on : color.text.primary} /> : null}
         <Text variant="secondaryMedium" tone={selected ? 'onAccent' : 'primary'}>
           {label}

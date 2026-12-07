@@ -3,7 +3,7 @@ import { Pressable } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { Text } from './Text';
 import { usePressScale } from './motion';
-import { DropFill, GlassFill, glow } from './Liquid';
+import { AccentFill, GlassFill, glow } from './Liquid';
 import { color, font, radius, space, themedStyles } from './tokens';
 import { haptics } from '@/lib/haptics';
 
@@ -20,10 +20,10 @@ interface ChipProps {
 export function Chip({ label, selected = false, onPress, disabled, kind = 'radio', size = 'md' }: ChipProps) {
   const press = usePressScale(0.95);
 
-  // Selected: a violet drop. Not selected: clear glass.
+  // Selected: solid violet. Not selected: frosted glass.
   const content = (
     <>
-      {selected ? <DropFill corner={radius.full} /> : <GlassFill corner={radius.full} />}
+      {selected ? <AccentFill corner={radius.full} /> : <GlassFill corner={radius.full} />}
       <Text variant={size === 'sm' ? 'caption' : 'secondaryMedium'} tone={selected ? 'onAccent' : 'primary'} style={size === 'sm' ? styles.smText : undefined}>
         {label}
       </Text>

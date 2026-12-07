@@ -4,7 +4,7 @@ import Animated from 'react-native-reanimated';
 import { Text } from './Text';
 import { Spinner } from './Spinner';
 import { usePressScale } from './motion';
-import { DropFill, GlassFill, glow } from './Liquid';
+import { AccentFill, GlassFill, glow } from './Liquid';
 import { color, radius, space, themedStyles } from './tokens';
 import { haptics } from '@/lib/haptics';
 
@@ -14,8 +14,8 @@ interface ButtonProps {
   title: string;
   onPress: () => void;
   /**
-   * primary / brand = a violet water drop with a soft glow (send, join, pay, continue).
-   * secondary = a clear glass drop. ghost = text only. One primary or brand button per screen.
+   * primary / brand = solid violet with a soft glow (send, join, pay, continue).
+   * secondary = frosted glass. ghost = text only. One primary or brand button per screen.
    */
   variant?: Variant;
   size?: 'lg' | 'md' | 'sm';
@@ -46,8 +46,8 @@ export function Button({
     onPress();
   };
 
-  const drop = variant === 'primary' || variant === 'brand';
-  const labelTone = disabled ? 'tertiary' : drop ? 'onAccent' : variant === 'ghost' ? 'secondary' : 'primary';
+  const solid = variant === 'primary' || variant === 'brand';
+  const labelTone = disabled ? 'tertiary' : solid ? 'onAccent' : variant === 'ghost' ? 'secondary' : 'primary';
 
   return (
     <Animated.View style={[press.style, style]}>
@@ -62,14 +62,14 @@ export function Button({
         style={[
           styles.base,
           size === 'lg' ? styles.lg : size === 'md' ? styles.md : styles.sm,
-          drop && (disabled ? styles.disabled : styles.drop),
+          solid && (disabled ? styles.disabled : styles.solid),
           variant === 'ghost' && styles.ghost,
         ]}
       >
-        {drop && !disabled ? <DropFill corner={radius.full} /> : null}
+        {solid && !disabled ? <AccentFill corner={radius.full} /> : null}
         {variant === 'secondary' ? <GlassFill corner={radius.full} /> : null}
         {loading ? (
-          <Spinner size={20} tint={drop ? color.accent.on : color.text.primary} />
+          <Spinner size={20} tint={solid ? color.accent.on : color.text.primary} />
         ) : (
           <View style={styles.content}>
             {icon}
@@ -110,7 +110,7 @@ const styles = themedStyles(() => ({
     alignItems: 'center',
     gap: space.sm,
   },
-  drop: glow(),
+  solid: glow(),
   disabled: {
     backgroundColor: color.fill.secondary,
   },

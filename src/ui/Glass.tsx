@@ -8,13 +8,13 @@ import { Icon, type IconName } from './icons';
 import { usePressScale } from './motion';
 import { color, hairline, radius, space, themedStyles } from './tokens';
 
-/** A clear water drop over artwork or the canvas: frosted, tinted, a highlight across the top, a bright rim. */
+/** Frosted glass over artwork or the canvas: blurred, tinted, light washing in from the top-left, a thin bright edge. */
 export function GlassSurface({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.surface, style]}>
       <BlurView intensity={Platform.OS === 'ios' ? 50 : 30} tint={color.blur} style={StyleSheet.absoluteFill} />
       <View style={[StyleSheet.absoluteFill, styles.tint]} />
-      <LinearGradient colors={[color.glassSheen, 'rgba(255, 255, 255, 0)']} locations={[0, 0.35]} style={StyleSheet.absoluteFill} pointerEvents="none" />
+      <LinearGradient colors={[color.glassSheen, 'rgba(255, 255, 255, 0)']} locations={[0, 0.7]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} pointerEvents="none" />
       {children}
     </View>
   );

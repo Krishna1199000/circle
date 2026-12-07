@@ -118,6 +118,7 @@ const styles = themedStyles(() => ({
     borderWidth: 1,
     borderBottomWidth: 0,
     borderColor: color.glassLine,
+    borderTopColor: color.accent.line,
     overflow: 'hidden',
     paddingHorizontal: screenPadding,
     paddingTop: space.md,
