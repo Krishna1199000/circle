@@ -168,6 +168,8 @@ const styles = themedStyles(() => ({
     padding: space.xl,
     borderRadius: radius.xl,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
   },
   qr: {
     padding: space.md,

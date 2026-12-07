@@ -297,6 +297,8 @@ const styles = themedStyles(() => ({
     padding: space.md,
     borderRadius: radius.lg,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
   },
   tabs: {
     marginTop: space.xl,
@@ -329,6 +331,8 @@ const styles = themedStyles(() => ({
     borderRadius: radius.xl,
     overflow: 'hidden',
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
     justifyContent: 'space-between',
   },
   memoryTop: {

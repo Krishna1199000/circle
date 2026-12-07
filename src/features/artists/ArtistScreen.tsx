@@ -245,6 +245,8 @@ const styles = themedStyles(() => ({
     gap: 2,
     borderRadius: radius.lg,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
   },
   inline: {
     flexDirection: 'row',

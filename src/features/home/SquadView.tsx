@@ -142,6 +142,8 @@ const styles = themedStyles(() => ({
   out: {
     borderRadius: radius.xl,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
   },
   outRow: {
     flexDirection: 'row',
@@ -211,6 +213,8 @@ const styles = themedStyles(() => ({
     marginTop: space.md,
     borderRadius: radius.xl,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
     paddingVertical: space.sm,
   },
   chillHead: {

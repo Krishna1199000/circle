@@ -189,6 +189,8 @@ const styles = themedStyles(() => ({
     gap: space.md,
     borderRadius: radius.xl,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
   },
   cardWin: {
     borderWidth: 1.5,

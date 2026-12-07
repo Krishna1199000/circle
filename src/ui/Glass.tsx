@@ -12,7 +12,7 @@ import { color, hairline, radius, space, themedStyles } from './tokens';
 export function GlassSurface({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.surface, style]}>
-      <BlurView intensity={Platform.OS === 'ios' ? 60 : 40} tint={color.blur} style={StyleSheet.absoluteFill} />
+      <BlurView intensity={Platform.OS === 'ios' ? 75 : 50} tint={color.blur} style={StyleSheet.absoluteFill} />
       <View style={[StyleSheet.absoluteFill, styles.tint]} />
       <LinearGradient colors={[color.glassSheen, 'rgba(255, 255, 255, 0)']} locations={[0, 0.7]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} pointerEvents="none" />
       {children}

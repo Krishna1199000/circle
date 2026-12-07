@@ -326,6 +326,8 @@ const styles = themedStyles(() => ({
     padding: space.lg,
     borderRadius: radius.xl,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
     marginTop: space.md,
   },
   fact: {

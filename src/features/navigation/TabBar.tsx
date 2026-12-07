@@ -97,7 +97,7 @@ export function TabBar({ state, navigation, position }: TabBarProps) {
     <View style={[styles.wrap, { bottom: barBottom(insets.bottom) }]} pointerEvents="box-none">
       <View style={styles.shadow}>
         <View style={styles.bar} onLayout={onLayout} accessibilityRole="tablist">
-          <BlurView intensity={Platform.OS === 'ios' ? 70 : 50} tint={color.blur} style={styles.fill} />
+          <BlurView intensity={Platform.OS === 'ios' ? 85 : 60} tint={color.blur} style={styles.fill} />
           <GlassFill corner={radius.full} strong />
           {itemW ? (
             <View style={[styles.highlight, { width: itemW, left: INNER + shown * itemW }]}>

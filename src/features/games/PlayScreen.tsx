@@ -407,6 +407,8 @@ const styles = themedStyles(() => ({
   },
   winCell: {
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
     borderRadius: radius.sm,
   },
   c4Board: {

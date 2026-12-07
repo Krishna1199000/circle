@@ -15,8 +15,8 @@ type Fade = [string, string];
 const dark = {
   bg: {
     base: '#0B0914',
-    /** Cards and tiles: tinted glass, so the light behind the screen glows through */
-    raised: 'rgba(42, 33, 70, 0.40)',
+    /** Cards and tiles: milky frosted glass, so the light behind the screen glows through */
+    raised: 'rgba(196, 181, 253, 0.09)',
     elevated: '#1D1929',
     /** Screen roots: see-through to the shared backdrop (ui/Liquid.tsx) */
     canvas: 'transparent',
@@ -73,10 +73,10 @@ const dark = {
   },
   scrim: 'rgba(8, 5, 20, 0.6)',
   /** Frosted glass: bars and panels, cards, the edge, and the light washing across it */
-  glass: 'rgba(20, 15, 36, 0.62)',
-  glassCard: 'rgba(44, 34, 76, 0.30)',
-  glassLine: 'rgba(255, 255, 255, 0.22)',
-  glassSheen: 'rgba(255, 255, 255, 0.20)',
+  glass: 'rgba(36, 28, 62, 0.66)',
+  glassCard: 'rgba(196, 181, 253, 0.11)',
+  glassLine: 'rgba(255, 255, 255, 0.24)',
+  glassSheen: 'rgba(255, 255, 255, 0.22)',
   /** The light behind every screen: violet from above, lavender haze from below */
   ambient: {
     top: 'rgba(124, 58, 237, 0.42)',
@@ -105,7 +105,7 @@ export type Palette = typeof dark;
 const light: Palette = {
   bg: {
     base: '#F3F0FA',
-    raised: 'rgba(255, 255, 255, 0.58)',
+    raised: 'rgba(255, 255, 255, 0.55)',
     elevated: '#FFFFFF',
     canvas: 'transparent',
   },
@@ -157,10 +157,10 @@ const light: Palette = {
     context: '#B4AEC6',
   },
   scrim: 'rgba(22, 18, 42, 0.35)',
-  glass: 'rgba(250, 248, 255, 0.70)',
-  glassCard: 'rgba(255, 255, 255, 0.45)',
-  glassLine: 'rgba(255, 255, 255, 0.85)',
-  glassSheen: 'rgba(255, 255, 255, 0.75)',
+  glass: 'rgba(255, 255, 255, 0.68)',
+  glassCard: 'rgba(255, 255, 255, 0.50)',
+  glassLine: 'rgba(255, 255, 255, 0.95)',
+  glassSheen: 'rgba(255, 255, 255, 0.85)',
   ambient: {
     top: 'rgba(167, 139, 250, 0.45)',
     side: 'rgba(124, 58, 237, 0.16)',

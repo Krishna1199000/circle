@@ -171,6 +171,8 @@ const styles = themedStyles(() => ({
     ...typeScale.body,
     color: color.text.primary,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
     borderRadius: radius.full,
     paddingHorizontal: space.lg,
     outlineWidth: 0,

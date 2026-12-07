@@ -177,6 +177,8 @@ const styles = themedStyles(() => ({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
   },
   emojiText: {
     fontSize: 20,

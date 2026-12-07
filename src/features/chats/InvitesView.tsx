@@ -317,6 +317,8 @@ const styles = themedStyles(() => ({
     gap: 4,
     borderRadius: radius.xl,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
   },
   createIcon: {
     width: 44,
@@ -329,6 +331,8 @@ const styles = themedStyles(() => ({
   card: {
     borderRadius: radius.xl,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
     overflow: 'hidden',
   },
   hero: {
@@ -466,6 +470,8 @@ const styles = themedStyles(() => ({
   invitedRow: {
     borderRadius: radius.lg,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
   },
   invitedInner: {
     flexDirection: 'row',

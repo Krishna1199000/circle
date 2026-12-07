@@ -418,6 +418,8 @@ const styles = themedStyles(() => ({
     padding: space.lg,
     borderRadius: radius.lg,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
   },
   hereNow: {
     flexDirection: 'row',
@@ -480,6 +482,8 @@ const styles = themedStyles(() => ({
     paddingVertical: space.md,
     borderRadius: radius.lg,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
   },
   hoursHead: {
     flexDirection: 'row',

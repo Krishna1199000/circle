@@ -174,6 +174,8 @@ const styles = themedStyles(() => ({
     alignItems: 'center',
     borderRadius: radius.sm,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
   },
   dayOn: {
     backgroundColor: color.accent.primary,

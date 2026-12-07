@@ -717,6 +717,8 @@ const styles = themedStyles(() => ({
     padding: space.lg,
     borderRadius: radius.lg,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
   },
   chart: {
     flexDirection: 'row',

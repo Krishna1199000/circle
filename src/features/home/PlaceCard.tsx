@@ -226,6 +226,8 @@ const styles = themedStyles(() => ({
   card: {
     borderRadius: radius.xl,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
     overflow: 'hidden',
   },
   flex: {

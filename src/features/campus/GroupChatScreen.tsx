@@ -200,6 +200,8 @@ const styles = themedStyles(() => ({
     fontFamily: font.sans,
     color: color.text.primary,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
     borderRadius: radius.xl,
     paddingHorizontal: space.lg,
     paddingTop: space.sm + space.xs,

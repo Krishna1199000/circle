@@ -115,6 +115,8 @@ const styles = themedStyles(() => ({
     paddingVertical: space.md,
     borderRadius: radius.xl,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
     gap: space.md,
   },
   flex: {

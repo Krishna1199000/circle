@@ -429,6 +429,8 @@ const styles = themedStyles(() => ({
     paddingHorizontal: space.lg,
     borderRadius: radius.full,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
   },
   cats: {
     gap: space.md,
@@ -481,6 +483,8 @@ const styles = themedStyles(() => ({
     width: 250,
     borderRadius: radius.lg,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
   },
   planInner: {
     flexDirection: 'row',

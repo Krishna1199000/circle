@@ -305,6 +305,8 @@ const styles = themedStyles(() => ({
     borderRadius: radius.lg,
     overflow: 'hidden' as const,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
   },
   fill: {
     flex: 1,

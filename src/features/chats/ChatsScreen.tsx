@@ -302,6 +302,8 @@ const styles = themedStyles(() => ({
     paddingVertical: space.lg,
     borderRadius: radius.xl,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
     gap: space.md,
   },
   moveHead: {
@@ -380,6 +382,8 @@ const styles = themedStyles(() => ({
     gap: space.sm,
     borderRadius: radius.xl,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
   },
   ctaBtn: {
     alignSelf: 'flex-start',

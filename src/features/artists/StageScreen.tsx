@@ -200,6 +200,8 @@ const styles = themedStyles(() => ({
     overflow: 'hidden',
     justifyContent: 'flex-end',
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
   },
   heroText: {
     padding: space.lg,
@@ -230,6 +232,8 @@ const styles = themedStyles(() => ({
     overflow: 'hidden',
     justifyContent: 'space-between',
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
   },
   status: {
     alignSelf: 'flex-start',
@@ -262,6 +266,8 @@ const styles = themedStyles(() => ({
     gap: 2,
     borderRadius: radius.lg,
     backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.glassLine,
   },
   buttons: {
     flexDirection: 'row',
