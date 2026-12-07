@@ -17,7 +17,7 @@ import { haptics } from '@/lib/haptics';
 import { relativeTime } from '@/features/circle/time';
 import { compact } from '@/features/explore/format';
 import { ShareSheet } from '@/features/share/ShareSheet';
-import { isExternalMeme, useLaugh, useSaveMeme } from '@/features/social/api';
+import { useLaugh, useSaveMeme } from '@/features/social/api';
 import type { Meme } from '@/types/social';
 import { MemeView } from './MemeView';
 import { MemeComments } from './MemeComments';
@@ -165,38 +165,34 @@ function MemePage({
 
           <View style={styles.actions}>
             <Action emoji="😂" count={meme.laughs} on={meme.laughed} onPress={doLaugh} a11y={meme.laughed ? 'Un-laugh' : 'Laugh'} />
-            {ext ? null : <Action icon="chat" count={meme.comment_count} onPress={onComments} a11y="Comments" />}
+            <Action icon="chat" count={meme.comment_count} onPress={onComments} a11y="Comments" />
             <Action icon="share" count={ext ? undefined : meme.shares} onPress={onShare} a11y="Send to a friend" />
             <View style={styles.flex} />
-            {ext ? null : (
-              <Action
-                icon="bookmark"
-                on={meme.saved}
-                onPress={() => {
-                  haptics.selection();
-                  save.mutate(meme.id);
-                }}
-                a11y={meme.saved ? 'Unsave' : 'Save'}
-              />
-            )}
+            <Action
+              icon="bookmark"
+              on={meme.saved}
+              onPress={() => {
+                haptics.selection();
+                save.mutate(meme.id);
+              }}
+              a11y={meme.saved ? 'Unsave' : 'Save'}
+            />
           </View>
 
-          {ext ? (
-            <Text style={styles.caption} numberOfLines={2}>
-              {ext.title}
-            </Text>
-          ) : (
-            <>
-              <Text style={styles.caption} numberOfLines={2}>
+          <Text style={styles.caption} numberOfLines={2}>
+            {ext ? (
+              ext.title
+            ) : (
+              <>
                 <Text style={styles.author}>{meme.author.is_me ? 'you' : meme.author.name} </Text>
                 {meme.top}
                 {meme.bottom ? ` / ${meme.bottom}` : ''}
-              </Text>
-              <Pressable onPress={onComments} accessibilityRole="button" accessibilityLabel="View comments" style={styles.viewAll}>
-                <Text style={styles.time}>{meme.comment_count ? `view all ${meme.comment_count} comments` : 'add a comment…'}</Text>
-              </Pressable>
-            </>
-          )}
+              </>
+            )}
+          </Text>
+          <Pressable onPress={onComments} accessibilityRole="button" accessibilityLabel="View comments" style={styles.viewAll}>
+            <Text style={styles.time}>{meme.comment_count ? `view all ${meme.comment_count} comments` : 'add a comment…'}</Text>
+          </Pressable>
         </View>
       </View>
 
@@ -286,15 +282,8 @@ export function MemePager({
       </OnMedia>
       {current ? (
         <>
-          {isExternalMeme(current.id) ? null : (
-            <MemeComments memeId={current.id} count={current.comment_count} visible={commentsOpen} onClose={() => setCommentsOpen(false)} />
-          )}
-          <ShareSheet
-            payload={isExternalMeme(current.id) ? `meme:ext:${current.image}` : `meme:${current.id}`}
-            visible={shareOpen}
-            onClose={() => setShareOpen(false)}
-            title="Send this meme"
-          />
+          <MemeComments memeId={current.id} count={current.comment_count} visible={commentsOpen} onClose={() => setCommentsOpen(false)} />
+          <ShareSheet payload={`meme:${current.id}`} visible={shareOpen} onClose={() => setShareOpen(false)} title="Send this meme" />
         </>
       ) : null}
     </>

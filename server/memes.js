@@ -73,7 +73,33 @@ const trending = () =>
     const lists = await Promise.all(SUBS.map(fromSub));
     const items = mix(lists);
     if (items.length < 10) throw new Error('memes: too few');
+    persist(items).catch((err) => console.warn('[memes] could not save to Supabase:', err.message));
     return items;
   });
 
-module.exports = { trending };
+/** Stores the mix as web memes in public.memes (service role), so the app reads them from the database. */
+async function persist(items) {
+  const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !key || !items.length) return;
+  const res = await fetch(`${url}/rest/v1/rpc/sync_web_memes`, {
+    method: 'POST',
+    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      items: items.map((m) => ({ external_id: m.id, image: m.image, title: m.title, source: m.source, link: m.link, tag: m.tag })),
+    }),
+  });
+  if (!res.ok) throw new Error(`sync ${res.status}: ${await res.text()}`);
+}
+
+/** Fetch a fresh mix and save it, whatever the cache holds (the 2-hour refresh). */
+const refresh = async () => {
+  const items = mix(await Promise.all(SUBS.map(fromSub)));
+  if (items.length >= 10) await persist(items);
+};
+
+// Fill the database as soon as the server starts, then keep it fresh
+setTimeout(() => refresh().catch((err) => console.warn('[memes]', err.message)), 5000).unref?.();
+setInterval(() => refresh().catch((err) => console.warn('[memes]', err.message)), 2 * HOUR).unref?.();
+
+module.exports = { trending, refresh };

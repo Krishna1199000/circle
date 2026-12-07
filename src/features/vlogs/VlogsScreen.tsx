@@ -138,7 +138,7 @@ function Memes({ bottom }: { bottom: number }) {
       </View>
     );
   }
-  if (!memes.data.length) {
+  if (memes.isError || !memes.data?.length) {
     return (
       <View style={styles.body}>
         <StateView icon="meme" title="No memes yet." body="Be the main character. Make the first one." actionLabel="Meme it" onAction={() => router.push('/memes/create')} />
@@ -147,7 +147,7 @@ function Memes({ bottom }: { bottom: number }) {
   }
   return (
     <View style={styles.flex}>
-      <MemePager memes={memes.data} bottomInset={bottom} refreshing={memes.isRefetching} onRefresh={() => void memes.refetch()} />
+      <MemePager memes={memes.data} bottomInset={bottom} refreshing={memes.isRefetching} onRefresh={memes.refetch} />
       <Tap onPress={() => router.push('/memes/create')} style={styles.memeIt} accessibilityRole="button" accessibilityLabel="Make a meme">
         <View style={styles.memeItInner}>
           <Icon name="meme" size={16} color={color.accent.on} />

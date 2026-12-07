@@ -148,8 +148,12 @@ function CircleMemeShare({ id }: { id: string }) {
   if (q.isPending) return <Loading />;
   if (!q.data) return <Unavailable what="Meme" />;
   return (
-    <Pressable onPress={() => router.push({ pathname: '/memes/[id]', params: { id } })} accessibilityRole="button" accessibilityLabel={`Meme: ${q.data.top} ${q.data.bottom}`}>
-      <MemeView image={q.data.image} top={q.data.top} bottom={q.data.bottom} width={WIDTH} />
+    <Pressable onPress={() => router.push({ pathname: '/memes/[id]', params: { id } })} accessibilityRole="button" accessibilityLabel={`Meme: ${q.data.external?.title ?? `${q.data.top} ${q.data.bottom}`}`}>
+      {q.data.external ? (
+        <WebMemeImage uri={q.data.image} width={WIDTH} maxHeight={WIDTH * 1.5} />
+      ) : (
+        <MemeView image={q.data.image} top={q.data.top} bottom={q.data.bottom} width={WIDTH} />
+      )}
     </Pressable>
   );
 }
