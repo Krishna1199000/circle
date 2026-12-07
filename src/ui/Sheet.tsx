@@ -84,6 +84,8 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
               style={[styles.panel, { paddingBottom: insets.bottom + space.xl }, panelStyle]}
               accessibilityViewIsModal
             >
+              <BlurView intensity={Platform.OS === 'ios' ? 60 : 40} tint={color.blur} style={StyleSheet.absoluteFill} />
+              <View style={[StyleSheet.absoluteFill, styles.panelTint]} pointerEvents="none" />
               <LinearGradient colors={[color.accent.soft, 'rgba(0, 0, 0, 0)']} locations={[0, 0.6]} style={styles.light} pointerEvents="none" />
               <View style={styles.handle} />
               {title ? (
@@ -111,8 +113,10 @@ const styles = themedStyles(() => ({
     flex: 1,
     justifyContent: 'flex-end',
   },
+  panelTint: {
+    backgroundColor: color.glass,
+  },
   panel: {
-    backgroundColor: color.bg.elevated,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
     borderWidth: 1,

@@ -16,7 +16,7 @@ const dark = {
   bg: {
     base: '#0B0914',
     /** Cards and tiles: tinted glass, so the light behind the screen glows through */
-    raised: 'rgba(42, 33, 70, 0.55)',
+    raised: 'rgba(42, 33, 70, 0.40)',
     elevated: '#1D1929',
     /** Screen roots: see-through to the shared backdrop (ui/Liquid.tsx) */
     canvas: 'transparent',
@@ -73,10 +73,10 @@ const dark = {
   },
   scrim: 'rgba(8, 5, 20, 0.6)',
   /** Frosted glass: bars and panels, cards, the edge, and the light washing across it */
-  glass: 'rgba(20, 15, 36, 0.78)',
-  glassCard: 'rgba(44, 34, 76, 0.42)',
-  glassLine: 'rgba(255, 255, 255, 0.14)',
-  glassSheen: 'rgba(255, 255, 255, 0.16)',
+  glass: 'rgba(20, 15, 36, 0.62)',
+  glassCard: 'rgba(44, 34, 76, 0.30)',
+  glassLine: 'rgba(255, 255, 255, 0.22)',
+  glassSheen: 'rgba(255, 255, 255, 0.20)',
   /** The light behind every screen: violet from above, lavender haze from below */
   ambient: {
     top: 'rgba(124, 58, 237, 0.42)',
@@ -105,7 +105,7 @@ export type Palette = typeof dark;
 const light: Palette = {
   bg: {
     base: '#F3F0FA',
-    raised: 'rgba(255, 255, 255, 0.72)',
+    raised: 'rgba(255, 255, 255, 0.58)',
     elevated: '#FFFFFF',
     canvas: 'transparent',
   },
@@ -157,8 +157,8 @@ const light: Palette = {
     context: '#B4AEC6',
   },
   scrim: 'rgba(22, 18, 42, 0.35)',
-  glass: 'rgba(250, 248, 255, 0.82)',
-  glassCard: 'rgba(255, 255, 255, 0.58)',
+  glass: 'rgba(250, 248, 255, 0.70)',
+  glassCard: 'rgba(255, 255, 255, 0.45)',
   glassLine: 'rgba(255, 255, 255, 0.85)',
   glassSheen: 'rgba(255, 255, 255, 0.75)',
   ambient: {

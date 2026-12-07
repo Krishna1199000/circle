@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
@@ -9,6 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   Avatar,
   Chip,
+  GlassIconButton,
   Icon,
   Segmented,
   Sheet,
@@ -25,12 +26,14 @@ import {
   themedStyles,
 } from '@/ui';
 import { useTabBarInset } from '@/features/navigation/TabBar';
+import { haptics } from '@/lib/haptics';
 import { compact } from '@/features/explore/format';
 import { MemePager } from '@/features/memes/MemePager';
 import { useMemeFeed } from '@/features/social/api';
 import { VLOG_CATEGORIES, duration, useLiveStreams, useVlogFeed } from './api';
 import { LiveCard, VlogCard } from './VlogCard';
 import type { Vlog } from '@/types/vlogs';
+import type { Meme } from '@/types/social';
 
 type Seg = 'foryou' | 'memes' | 'live';
 
@@ -127,10 +130,57 @@ function Live() {
   );
 }
 
-/** Memes fill the screen and scroll one at a time, like Reels */
+function shuffle<T>(list: T[]): T[] {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/**
+ * The order after a refresh: memes made on Circle first (newest first, as the server sends them),
+ * then trending web memes you haven't scrolled past yet in a new random order, then the ones you have.
+ */
+function freshOrder(list: Meme[], seen: Set<string>): string[] {
+  const circle = list.filter((m) => !m.external);
+  const web = list.filter((m) => m.external);
+  return [
+    ...circle.map((m) => m.id),
+    ...shuffle(web.filter((m) => !seen.has(m.id))).map((m) => m.id),
+    ...shuffle(web.filter((m) => seen.has(m.id))).map((m) => m.id),
+  ];
+}
+
+/** Memes fill the screen and scroll one at a time, like Reels. Refresh brings new ones to the top. */
 function Memes({ bottom }: { bottom: number }) {
   const router = useRouter();
   const memes = useMemeFeed();
+  const seen = useRef(new Set<string>());
+  // The order is fixed per refresh, so a laugh or a comment (which updates the data) never reshuffles mid-scroll
+  const [order, setOrder] = useState<string[] | null>(null);
+  const [round, setRound] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const list = useMemo(() => {
+    const data = memes.data ?? [];
+    if (!order) return data;
+    const byId = new Map(data.map((m) => [m.id, m]));
+    const placed = new Set(order);
+    return [...data.filter((m) => !placed.has(m.id) && !m.external), ...order.map((id) => byId.get(id)).filter((m): m is Meme => !!m), ...data.filter((m) => !placed.has(m.id) && m.external)];
+  }, [memes.data, order]);
+
+  const refresh = async () => {
+    if (refreshing) return;
+    haptics.light();
+    setRefreshing(true);
+    const res = await memes.refetch();
+    setRefreshing(false);
+    setOrder(freshOrder(res.data ?? memes.data ?? [], seen.current));
+    setRound((r) => r + 1); // remounts the pager at the top
+  };
+
   if (memes.isPending) {
     return (
       <View style={styles.memeLoading}>
@@ -147,15 +197,18 @@ function Memes({ bottom }: { bottom: number }) {
   }
   return (
     <View style={styles.flex}>
-      <MemePager memes={memes.data} bottomInset={bottom} refreshing={memes.isRefetching} onRefresh={memes.refetch} />
-      <Tap onPress={() => router.push('/memes/create')} style={styles.memeIt} accessibilityRole="button" accessibilityLabel="Make a meme">
-        <View style={styles.memeItInner}>
-          <Icon name="meme" size={16} color={color.accent.on} />
-          <Text style={styles.newText} tone="onAccent">
-            meme it
-          </Text>
-        </View>
-      </Tap>
+      <MemePager key={round} memes={list} bottomInset={bottom} refreshing={refreshing} onRefresh={refresh} onSeen={(id) => seen.current.add(id)} />
+      <View style={styles.memeActions}>
+        <GlassIconButton name="refresh" size={36} onPress={refresh} accessibilityLabel="Refresh memes" />
+        <Tap onPress={() => router.push('/memes/create')} style={styles.memeIt} accessibilityRole="button" accessibilityLabel="Make a meme">
+          <View style={styles.memeItInner}>
+            <Icon name="meme" size={16} color={color.accent.on} />
+            <Text style={styles.newText} tone="onAccent">
+              meme it
+            </Text>
+          </View>
+        </Tap>
+      </View>
     </View>
   );
 }
@@ -296,10 +349,15 @@ const styles = themedStyles(() => ({
   memeLoading: {
     paddingHorizontal: screenPadding,
   },
-  memeIt: {
+  memeActions: {
     position: 'absolute',
     top: space.md,
     right: space.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+  },
+  memeIt: {
     borderRadius: radius.full,
     backgroundColor: color.accent.primary,
   },

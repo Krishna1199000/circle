@@ -216,12 +216,15 @@ export function MemePager({
   bottomInset,
   refreshing,
   onRefresh,
+  onSeen,
 }: {
   memes: Meme[];
   startId?: string;
   bottomInset: number;
   refreshing?: boolean;
   onRefresh?: () => void;
+  /** Called with each meme that comes into view */
+  onSeen?: (id: string) => void;
 }) {
   const { width } = useWindowDimensions();
   const [height, setHeight] = useState(0);
@@ -231,9 +234,12 @@ export function MemePager({
   const [shareOpen, setShareOpen] = useState(false);
   const current = memes[active];
 
+  const seen = useRef(onSeen);
+  seen.current = onSeen;
   const onViewable = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
     const v = viewableItems[0];
     if (v?.index != null) setActive(v.index);
+    if (v?.key) seen.current?.(String(v.key));
   }).current;
 
   const onLayout = useCallback((e: LayoutChangeEvent) => setHeight(Math.round(e.nativeEvent.layout.height)), []);
