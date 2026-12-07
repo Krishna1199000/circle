@@ -255,6 +255,8 @@ export interface Booking {
   /** planned = saved to your plans (live places and events are booked on their own sites) */
   status: 'confirmed' | 'requested' | 'planned';
   created_at: string;
+  /** Booked through Circle's club booking: opens the rotating-QR pass */
+  club_booking?: string | null;
 }
 
 export interface ArtistTier {

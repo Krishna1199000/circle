@@ -7,7 +7,8 @@ import { useLastFix, useLocationPermission } from './store';
 
 const MIN_INTERVAL_MS = 60_000; // at most every 60 s
 const MIN_MOVE_M = 100; // or when moved > 100 m
-const HEARTBEAT_MS = 5 * 60_000; // stay "active" (users drop out of Nearby after 30 min)
+const HEARTBEAT_MS = 4 * 60_000; // a fresh fix this often keeps you "here" at a venue and active in Nearby
+const SHARPER = 0.5; // resend without moving when the fix is at least twice as precise (indoors → by a window)
 const VENUE_SYNC_MOVE_M = 2_000;
 const VENUE_SYNC_MS = 30 * 60_000;
 
@@ -15,6 +16,7 @@ interface Fix {
   lat: number;
   lng: number;
   at: number;
+  acc: number;
 }
 
 function metresBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
@@ -55,19 +57,21 @@ export function useLocationSync(enabled: boolean) {
     const send = async (loc: Location.LocationObject, force = false) => {
       const now = Date.now();
       const here = { lat: loc.coords.latitude, lng: loc.coords.longitude };
+      const acc = loc.coords.accuracy ?? 999;
       useLastFix.getState().set(here.lat, here.lng);
       if (lastSent && !force) {
         const elapsed = now - lastSent.at;
         const moved = metresBetween(lastSent, here);
+        const sharper = acc <= lastSent.acc * SHARPER;
         if (elapsed < MIN_INTERVAL_MS) return;
-        if (moved < MIN_MOVE_M && elapsed < HEARTBEAT_MS) return;
+        if (moved < MIN_MOVE_M && !sharper && elapsed < HEARTBEAT_MS - 5_000) return;
       }
-      lastSent = { ...here, at: now };
+      lastSent = { ...here, at: now, acc };
 
       const { error } = await supabase.rpc('update_location', {
         lat: here.lat,
         lng: here.lng,
-        accuracy: loc.coords.accuracy ?? 999,
+        accuracy: acc,
         // Android reports mock providers; the server refuses check-ins from them (§7.1)
         mocked: loc.mocked ?? false,
       });
@@ -83,14 +87,18 @@ export function useLocationSync(enabled: boolean) {
         now - lastVenueSync.at > VENUE_SYNC_MS ||
         metresBetween(lastVenueSync, here) > VENUE_SYNC_MOVE_M;
       if (venueDue) {
-        lastVenueSync = { ...here, at: now };
+        lastVenueSync = { ...here, at: now, acc };
         qc.invalidateQueries({ queryKey: ['explore'] });
       }
     };
 
     (async () => {
       try {
-        const first = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        // A rough fix right away (Nearby), then a precise one: "who's here" at a club needs metres, not blocks
+        const rough = await Location.getLastKnownPositionAsync({ maxAge: 2 * 60_000 });
+        if (cancelled) return;
+        if (rough) await send(rough, true);
+        const first = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
         if (cancelled) return;
         await send(first, true);
         watcher = await Location.watchPositionAsync(
@@ -98,16 +106,30 @@ export function useLocationSync(enabled: boolean) {
           (loc) => send(loc),
         );
         heartbeat = setInterval(async () => {
-          const loc = await Location.getLastKnownPositionAsync();
-          if (loc) send(loc);
+          // A fresh fix, not the cached one: standing still inside a club must still count as being there
+          const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }).catch(() =>
+            Location.getLastKnownPositionAsync(),
+          );
+          if (loc && !cancelled) send(loc);
         }, HEARTBEAT_MS);
       } catch {
         // Location services off — Nearby shows its own designed state
       }
     })();
 
+    // Back in the app: a fresh fix straight away (you may have walked into a club with the phone in your pocket)
+    const resumed = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High })
+        .then((loc) => {
+          if (!cancelled) send(loc, true);
+        })
+        .catch(() => {});
+    });
+
     return () => {
       cancelled = true;
+      resumed.remove();
       watcher?.remove();
       if (heartbeat) clearInterval(heartbeat);
     };

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import Animated, {
   FadeInDown,
   useReducedMotion,
@@ -54,6 +54,10 @@ export function TicketScreen() {
         <Skeleton width="100%" height={420} corner={radius.lg} />
       </Screen>
     );
+  }
+  // Club nights booked on Circle have their own pass (a QR that changes every 30 s)
+  if (booking.data?.club_booking) {
+    return <Redirect href={{ pathname: "/club/pass/[id]", params: { id: booking.data.club_booking } }} />;
   }
   if (booking.isError || !booking.data) {
     return (

@@ -40,7 +40,11 @@ export function PlansScreen() {
           }
           renderItem={({ item }) => (
             <Pressable
-              onPress={() => router.push({ pathname: '/plans/[id]', params: { id: item.id } })}
+              onPress={() =>
+                item.club_booking
+                  ? router.push({ pathname: '/club/pass/[id]', params: { id: item.club_booking } })
+                  : router.push({ pathname: '/plans/[id]', params: { id: item.id } })
+              }
               style={styles.row}
               accessibilityRole="button"
               accessibilityLabel={`${item.title}, ${dayLabel(item.when)}`}

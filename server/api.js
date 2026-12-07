@@ -16,6 +16,7 @@
  *   GET /api/places/photo?name=&w=           place photo (redirect)
  *   GET /api/meme-templates                  classic meme templates (Imgflip, no key)
  *   GET /api/memes/trending                  ready-made memes for the feed (meme-api.com, no key)
+ *   POST /api/clubs/layout-draft             floor-plan photo → draft booking map (Claude; club staff only)
  *   POST /api/fn/<name>                      Supabase Edge Functions run here until deployed (server/functions.js)
  *
  * A source without its key answers 503 { error: 'not_configured' }; the app then hides that section.
@@ -25,6 +26,8 @@ const artists = require('./artists');
 const movies = require('./movies');
 const places = require('./places');
 const memes = require('./memes');
+const layoutDraft = require('./layoutDraft');
+require('./geofences'); // outlines venues from OpenStreetMap in the background
 const functions = require('./functions');
 const { cached, HOUR } = require('./cache');
 
@@ -69,7 +72,15 @@ async function route(req, res) {
   const origin = originOf(req);
 
   if (p === '/api/status') {
-    return send(res, 200, { events: liveEvents.configured(), artists: true, movies: movies.configured(), places: places.configured(), memes: true });
+    return send(res, 200, { events: liveEvents.configured(), artists: true, movies: movies.configured(), places: places.configured(), memes: true, layoutDraft: layoutDraft.configured() });
+  }
+
+  if (p === '/api/clubs/layout-draft') {
+    if (req.method === 'OPTIONS') {
+      return send(res, 204, {}, { 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'authorization, content-type' });
+    }
+    const [status, body] = await layoutDraft.handle(req);
+    return send(res, status, body);
   }
 
   const fn = /^\/api\/fn\/([\w-]+)$/.exec(p);

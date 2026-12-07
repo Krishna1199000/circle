@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Avatar, Button, Divider, Icon, IconButton, type IconName, Screen, Skeleton, StateView, Text, color, hairline, radius, screenPadding, space, themedStyles } from '@/ui';
 import { ShareSheet } from '@/features/share/ShareSheet';
 import { useCurrentVenue } from '@/features/nearby/api';
+import { useBookableClubs } from '@/features/clubs/api';
 import { useTaggedVlogs } from '@/features/vlogs/api';
 import { usePlusOneBoard } from '@/features/plusone/api';
 import { EntryPricesCard, PlusOneCard } from '@/features/plusone/components';
@@ -31,6 +32,7 @@ export function VenueDetailScreen() {
   const router = useRouter();
   const venue = useVenue(id);
   const current = useCurrentVenue();
+  const bookable = useBookableClubs();
   const plusOnes = usePlusOneBoard();
   const vlogs = useTaggedVlogs('venue', id);
   const [bookingOpen, setBookingOpen] = useState(false);
@@ -64,6 +66,8 @@ export function VenueDetailScreen() {
   // Check-ins and "who's here" run on our venues row; live places get one when first listed
   const venueRow = v.venue_id ?? (v.place_id ? null : v.id);
   const youreHere = !!venueRow && current.data?.venue_id === venueRow;
+  // The club sells entry and tables on Circle
+  const takesBookings = !!venueRow && (bookable.data ?? []).includes(venueRow);
   type Action = { icon: IconName; label: string; url: string };
   const actions: Action[] = [];
   if (v.maps_url) actions.push({ icon: 'map', label: 'Directions', url: v.maps_url });
@@ -314,12 +318,14 @@ export function VenueDetailScreen() {
       <SafeAreaView edges={['bottom']} style={styles.footer}>
         <Divider />
         <View style={styles.footerInner}>
-          {v.reservable ? (
+          {takesBookings ? (
+            <Button title="Book entry or a table" onPress={() => router.push({ pathname: '/club/[id]', params: { id: venueRow! } })} />
+          ) : v.reservable ? (
             <Text variant="caption" tone="tertiary">
               Takes reservations. Call or book on their site, then save it here.
             </Text>
           ) : null}
-          <Button title="Add to my plans" onPress={() => setBookingOpen(true)} />
+          <Button title="Add to my plans" variant={takesBookings ? 'ghost' : 'primary'} onPress={() => setBookingOpen(true)} />
         </View>
       </SafeAreaView>
 

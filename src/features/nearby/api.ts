@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { create } from 'zustand';
 import { supabase } from '@/lib/supabase';
 import type { CurrentVenue, NearbyPerson, VenuePerson } from '@/types/models';
@@ -25,6 +25,37 @@ export function useNearby(enabled: boolean) {
       const { data, error } = await supabase.rpc('nearby_people', { radius_m: radius });
       if (error) throw error;
       return (data ?? []) as NearbyPerson[];
+    },
+  });
+}
+
+/**
+ * Precise fix inside a venue's outline but no 10-minute dwell yet: "Are you at X?" One tap checks you in
+ * (the server re-checks your latest fix; it never takes the app's word for it).
+ */
+export function useVenueSuggestion(enabled = true) {
+  return useQuery({
+    queryKey: ['venue', 'suggestion'],
+    enabled,
+    refetchInterval: 60_000,
+    queryFn: async (): Promise<CurrentVenue | null> => {
+      const { data, error } = await supabase.rpc('venue_suggestion');
+      if (error) throw error;
+      return (data as CurrentVenue | null) ?? null;
+    },
+  });
+}
+
+export function useConfirmHere() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (venue: string) => {
+      const { error } = await supabase.rpc('confirm_here', { venue });
+      if (error) throw error;
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['venue'] });
+      qc.invalidateQueries({ queryKey: ['scene'] });
     },
   });
 }

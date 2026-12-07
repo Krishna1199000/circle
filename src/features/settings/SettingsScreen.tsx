@@ -9,6 +9,7 @@ import { useSignedUrl } from '@/lib/media';
 import { SettingsGroup, SettingsRow } from './components';
 import { LANGUAGES, useSettings } from './api';
 import { useBlocked } from './pages';
+import { useClubAdminVenues } from '@/features/clubs/api';
 
 interface Entry {
   group: string;
@@ -29,6 +30,7 @@ export function SettingsScreen() {
   const profile = useOwnProfile();
   const settings = useSettings();
   const blocked = useBlocked();
+  const clubs = useClubAdminVenues();
   const theme = useTheme();
   const [q, setQ] = useState('');
   const p = profile.data;
@@ -59,6 +61,9 @@ export function SettingsScreen() {
         keywords: 'archive memories stories history trips vlogs',
       },
       { group: 'How you use Circle', icon: 'ticket', title: 'Your plans', subtitle: 'Bookings, tickets and RSVPs', href: '/plans', keywords: 'tickets bookings' },
+      ...(clubs.data && clubs.data.length > 0
+        ? [{ group: 'How you use Circle', icon: 'key' as const, title: 'Club dashboard', subtitle: 'Nights, floor map, door and team', href: '/club-admin', keywords: 'club owner manager door scan tables' }]
+        : []),
       {
         group: 'How you use Circle',
         icon: 'stage',
@@ -114,7 +119,7 @@ export function SettingsScreen() {
       { group: 'More', icon: 'help', title: 'Help & about', href: '/settings/about', keywords: 'help support terms privacy policy' },
       { group: 'Login', icon: 'signOut', title: 'Log out', onPress: signOut, danger: true, keywords: 'sign out logout' },
     ],
-    [s, p?.ghost_mode, blocked.data, theme.mode],
+    [s, p?.ghost_mode, blocked.data, theme.mode, clubs.data],
   );
 
   const needle = q.trim().toLowerCase();

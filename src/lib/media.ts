@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
 import { supabase } from './supabase';
 
-export type Bucket = 'profile-photos' | 'chat-media' | 'badge-proofs' | 'post-media' | 'snaps' | 'stories' | 'vlogs' | 'party-media' | 'party-album' | 'memories' | 'artist-media' | 'meme-media';
+export type Bucket = 'profile-photos' | 'chat-media' | 'badge-proofs' | 'post-media' | 'snaps' | 'stories' | 'vlogs' | 'party-media' | 'party-album' | 'memories' | 'artist-media' | 'meme-media' | 'club-media';
 
 const SIGNED_URL_TTL_S = 60 * 60;
 

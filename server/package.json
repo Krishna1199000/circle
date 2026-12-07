@@ -10,6 +10,7 @@
     "start": "node index.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@supabase/supabase-js": "^2.109.0",
     "typescript": "~6.0.3",
     "ws": "^8.18.0"

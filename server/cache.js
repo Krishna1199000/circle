@@ -62,6 +62,18 @@ function peek(key) {
   return store[key]?.value;
 }
 
+/** Store a value as-is (no loader), e.g. "tried this already". */
+function remember(key, value) {
+  store[key] = { at: Date.now(), value };
+  save();
+}
+
+/** A value stored within the last `ttlMs`, else undefined. */
+function recall(key, ttlMs) {
+  const hit = store[key];
+  return hit && Date.now() - hit.at < ttlMs ? hit.value : undefined;
+}
+
 const HOUR = 60 * 60 * 1000;
 
-module.exports = { cached, peek, HOUR };
+module.exports = { cached, peek, remember, recall, HOUR };

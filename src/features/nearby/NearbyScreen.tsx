@@ -22,9 +22,9 @@ import {
 import { useTabBarInset } from '@/features/navigation/TabBar';
 import { useOwnProfile } from '@/features/auth/session';
 import { useLocationPermission } from '@/features/location/store';
-import { VenueBanner } from '@/features/venues/VenueBanner';
+import { HereBanner, VenueBanner } from '@/features/venues/VenueBanner';
 import { PersonRow } from './PersonRow';
-import { RADIUS_OPTIONS, formatRadius, useCurrentVenue, useNearby, useRadius } from './api';
+import { RADIUS_OPTIONS, formatRadius, useCurrentVenue, useNearby, useRadius, useVenueSuggestion } from './api';
 
 export function NearbyScreen() {
   const tabInset = useTabBarInset();
@@ -36,6 +36,7 @@ export function NearbyScreen() {
   const granted = permission === 'granted';
   const nearby = useNearby(granted);
   const venue = useCurrentVenue(granted);
+  const suggestion = useVenueSuggestion(granted && venue.isSuccess && !venue.data);
   const [refreshing, setRefreshing] = useState(false);
 
   const refresh = async () => {
@@ -78,7 +79,7 @@ export function NearbyScreen() {
         </View>
       ) : null}
 
-      {venue.data ? <VenueBanner venue={venue.data} /> : null}
+      {venue.data ? <VenueBanner venue={venue.data} /> : suggestion.data ? <HereBanner venue={suggestion.data} /> : null}
     </View>
   );
 
