@@ -6,12 +6,12 @@ import { Icon, type IconName } from './icons';
 import { usePressScale } from './motion';
 import { categoryTint, color, font, radius, space, themedStyles } from './tokens';
 
-type Tint = 'lime' | 'pink' | 'sky' | 'lilac' | 'orange' | 'mint' | 'neutral' | 'media';
+type Tint = 'accent' | 'pink' | 'sky' | 'lilac' | 'orange' | 'mint' | 'neutral' | 'media';
 
 function tintColors(tint: Tint): { fg: string; bg: string } {
   const s = color.sticker;
   switch (tint) {
-    case 'lime':
+    case 'accent':
       return { fg: color.accent.on, bg: color.accent.primary };
     case 'pink':
       return { fg: s.pink, bg: s.pinkSoft };

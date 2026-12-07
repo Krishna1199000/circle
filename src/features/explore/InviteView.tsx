@@ -137,8 +137,8 @@ function RsvpControl({ value, disabled, onChange }: { value: RsvpStatus; disable
               accessibilityState={{ checked: on }}
               accessibilityLabel={o.label}
             >
-              <Icon name={o.icon} size={16} color={on ? (o.value === 'going' ? color.state.live : color.text.inverse) : color.text.secondary} />
-              <Text variant="caption" tone={on ? 'inverse' : 'secondary'}>
+              <Icon name={o.icon} size={16} color={on ? color.accent.on : color.text.secondary} />
+              <Text variant="caption" tone={on ? 'onAccent' : 'secondary'}>
                 {o.value === 'going' && value === 'requested' ? 'Requested' : o.label}
               </Text>
             </Pressable>
@@ -467,7 +467,7 @@ export function InviteView({
 const styles = themedStyles(() => ({
   root: {
     flex: 1,
-    backgroundColor: color.bg.base,
+    backgroundColor: color.bg.canvas,
   },
   flex: {
     flex: 1,
@@ -574,7 +574,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.full,
   },
   rsvpOn: {
-    backgroundColor: color.text.primary,
+    backgroundColor: color.accent.primary,
   },
   waiting: {
     flexDirection: 'row',

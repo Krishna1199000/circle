@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from './Text';
+import { DropFill, GlassFill, glow } from './Liquid';
 import { color, font, radius, space, themedStyles } from './tokens';
 import { haptics } from '@/lib/haptics';
 
@@ -12,10 +13,11 @@ interface SegmentedProps<T extends string> {
 
 const PAD = 4;
 
-/** A soft track; the active segment is an ink pill. Switches instantly (no gliding). */
+/** A glass track; the active segment is a violet drop. Switches instantly (no gliding). */
 export function Segmented<T extends string>({ items, value, onChange }: SegmentedProps<T>) {
   return (
     <View style={styles.track} accessibilityRole="tablist">
+      <GlassFill corner={radius.full} />
       {items.map((item) => {
         const on = item.value === value;
         return (
@@ -29,7 +31,8 @@ export function Segmented<T extends string>({ items, value, onChange }: Segmente
             accessibilityState={{ selected: on }}
             style={[styles.item, on && styles.itemOn]}
           >
-            <Text variant="secondaryMedium" tone={on ? 'inverse' : 'secondary'} numberOfLines={1}>
+            {on ? <DropFill corner={radius.full} /> : null}
+            <Text variant="secondaryMedium" tone={on ? 'onAccent' : 'secondary'} numberOfLines={1}>
               {item.label}
             </Text>
             {item.count ? (
@@ -51,7 +54,6 @@ const styles = themedStyles(() => ({
     flexDirection: 'row',
     padding: PAD,
     borderRadius: radius.full,
-    backgroundColor: color.fill.secondary,
   },
   item: {
     flex: 1,
@@ -63,9 +65,7 @@ const styles = themedStyles(() => ({
     paddingHorizontal: space.sm,
     borderRadius: radius.full,
   },
-  itemOn: {
-    backgroundColor: color.text.primary,
-  },
+  itemOn: glow('soft'),
   count: {
     minWidth: 18,
     height: 18,
@@ -76,7 +76,7 @@ const styles = themedStyles(() => ({
     backgroundColor: color.accent.primary,
   },
   countOn: {
-    backgroundColor: color.accent.primary,
+    backgroundColor: 'rgba(255, 255, 255, 0.24)',
   },
   countText: {
     fontFamily: font.display,

@@ -3,6 +3,7 @@ import { Pressable } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { Text } from './Text';
 import { usePressScale } from './motion';
+import { DropFill, GlassFill, glow } from './Liquid';
 import { color, font, radius, space, themedStyles } from './tokens';
 import { haptics } from '@/lib/haptics';
 
@@ -19,10 +20,14 @@ interface ChipProps {
 export function Chip({ label, selected = false, onPress, disabled, kind = 'radio', size = 'md' }: ChipProps) {
   const press = usePressScale(0.95);
 
+  // Selected: a violet drop. Not selected: clear glass.
   const content = (
-    <Text variant={size === 'sm' ? 'caption' : 'secondaryMedium'} tone={selected ? 'inverse' : 'primary'} style={size === 'sm' ? styles.smText : undefined}>
-      {label}
-    </Text>
+    <>
+      {selected ? <DropFill corner={radius.full} /> : <GlassFill corner={radius.full} />}
+      <Text variant={size === 'sm' ? 'caption' : 'secondaryMedium'} tone={selected ? 'onAccent' : 'primary'} style={size === 'sm' ? styles.smText : undefined}>
+        {label}
+      </Text>
+    </>
   );
 
   const shape = [styles.chip, size === 'sm' && styles.sm, selected && styles.selected];
@@ -56,7 +61,6 @@ const styles = themedStyles(() => ({
     minHeight: 42,
     paddingHorizontal: space.lg,
     borderRadius: radius.full,
-    backgroundColor: color.fill.secondary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -67,9 +71,7 @@ const styles = themedStyles(() => ({
   smText: {
     fontFamily: font.sansBold,
   },
-  selected: {
-    backgroundColor: color.text.primary,
-  },
+  selected: glow('soft'),
   disabled: {
     opacity: 0.4,
   },

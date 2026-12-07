@@ -157,7 +157,7 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 const styles = themedStyles(() => ({
-  root: { flex: 1, backgroundColor: color.bg.base },
+  root: { flex: 1, backgroundColor: color.bg.canvas },
   padded: { paddingHorizontal: screenPadding },
   gap: { gap: space.md },
   content: { paddingHorizontal: screenPadding, paddingBottom: space.xxxl, gap: space.xl },

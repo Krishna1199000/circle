@@ -81,8 +81,8 @@ function MemoryCard({ m, onPress }: { m: Memory; onPress: () => void }) {
             ) : null}
           </View>
           <View style={styles.playRow}>
-            <Icon name="play" size={14} filled color={color.text.inverse} />
-            <Text variant="button" tone="inverse">
+            <Icon name="play" size={14} filled color={color.accent.on} />
+            <Text variant="button" tone="onAccent">
               Watch mini vlog
             </Text>
           </View>
@@ -390,7 +390,7 @@ const styles = themedStyles(() => ({
     paddingHorizontal: space.lg,
     minHeight: 40,
     borderRadius: radius.sm,
-    backgroundColor: color.text.primary,
+    backgroundColor: color.accent.primary,
   },
   monthBlock: {
     gap: space.md,

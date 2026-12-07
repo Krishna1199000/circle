@@ -429,7 +429,7 @@ function SummaryLine({ label, value }: { label: string; value: string }) {
 }
 
 const styles = themedStyles(() => ({
-  root: { flex: 1, backgroundColor: color.bg.base },
+  root: { flex: 1, backgroundColor: color.bg.canvas },
   padded: { paddingHorizontal: screenPadding },
   loading: { gap: space.md },
   content: { paddingHorizontal: screenPadding, paddingBottom: space.huge * 2 },
@@ -476,9 +476,9 @@ const styles = themedStyles(() => ({
     paddingHorizontal: screenPadding,
     paddingTop: space.md,
     paddingBottom: space.sm,
-    backgroundColor: color.bg.base,
-    borderTopWidth: hairline,
-    borderTopColor: color.line.subtle,
+    backgroundColor: color.glass,
+    borderTopWidth: 1,
+    borderTopColor: color.glassLine,
   },
   sheet: { gap: space.lg },
   timer: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

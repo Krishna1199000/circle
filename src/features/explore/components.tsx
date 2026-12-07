@@ -382,10 +382,10 @@ export function DateChips({ days, value, onChange }: { days: Date[]; value: numb
             accessibilityState={{ checked: active }}
             style={[styles.dateChip, active && styles.chipActive]}
           >
-            <Text variant="overline" tone={active ? 'inverse' : 'tertiary'}>
+            <Text variant="overline" tone={active ? 'onAccent' : 'tertiary'}>
               {i === 0 ? 'Today' : d.toLocaleDateString('en-IN', { weekday: 'short' })}
             </Text>
-            <Text style={[styles.dateNum, { color: active ? color.text.inverse : color.text.primary }]}>{d.getDate()}</Text>
+            <Text style={[styles.dateNum, { color: active ? color.accent.on : color.text.primary }]}>{d.getDate()}</Text>
           </Pressable>
         );
       })}
@@ -409,7 +409,7 @@ export function SlotChips({ slots, value, onChange }: { slots: string[]; value: 
             accessibilityState={{ checked: active }}
             style={[styles.slot, active && styles.chipActive]}
           >
-            <Text variant="caption" tone={active ? 'inverse' : 'primary'}>
+            <Text variant="caption" tone={active ? 'onAccent' : 'primary'}>
               {s}
             </Text>
           </Pressable>
@@ -770,7 +770,7 @@ const styles = themedStyles(() => ({
     gap: space.xs,
   },
   chipActive: {
-    backgroundColor: color.text.primary,
+    backgroundColor: color.accent.primary,
     borderColor: color.text.primary,
   },
   dateNum: {
@@ -843,6 +843,6 @@ const styles = themedStyles(() => ({
     width: 10,
     height: 10,
     borderRadius: radius.full,
-    backgroundColor: color.text.primary,
+    backgroundColor: color.accent.primary,
   },
 }));

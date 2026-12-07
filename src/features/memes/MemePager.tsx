@@ -46,7 +46,7 @@ function Action({ icon, emoji, count, on, onPress, a11y }: { icon?: IconName; em
         {emoji ? (
           <Text style={[styles.emoji, !on && styles.emojiOff]}>{emoji}</Text>
         ) : (
-          <Icon name={icon as IconName} size={26} filled={on} color={on ? color.accent.primary : color.media.text} />
+          <Icon name={icon as IconName} size={26} filled={on} color={on ? color.accent.sheen : color.media.text} />
         )}
       </Animated.View>
       {count != null ? <Text style={[styles.count, on && styles.countOn]}>{compact(count)}</Text> : null}
@@ -344,7 +344,7 @@ const styles = themedStyles(() => ({
     fontFamily: font.sansBold,
     fontSize: 12,
     lineHeight: 16,
-    color: color.accent.primary,
+    color: color.accent.sheen,
   },
   burst: {
     position: 'absolute',
@@ -384,7 +384,7 @@ const styles = themedStyles(() => ({
     color: color.media.text,
   },
   countOn: {
-    color: color.accent.primary,
+    color: color.accent.sheen,
   },
   caption: {
     fontFamily: font.sans,

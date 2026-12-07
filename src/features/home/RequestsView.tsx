@@ -118,7 +118,7 @@ function SentRow({ r, index }: { r: SentCard; index: number }) {
           title={`Chat with ${r.first_name ?? 'them'}`}
           variant="primary"
           size="md"
-          icon={<Icon name="chat" size={16} color={color.text.inverse} />}
+          icon={<Icon name="chat" size={16} color={color.accent.on} />}
           onPress={() => link.openChat(r.user_id, r.conversation_id)}
         />
       ) : (

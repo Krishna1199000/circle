@@ -122,7 +122,7 @@ function NightRow({ night, onPress }: { night: ClubNight; onPress: () => void })
 }
 
 const styles = themedStyles(() => ({
-  root: { flex: 1, backgroundColor: color.bg.base },
+  root: { flex: 1, backgroundColor: color.bg.canvas },
   padded: { paddingHorizontal: screenPadding },
   content: { paddingHorizontal: screenPadding, paddingBottom: space.xxxl },
   area: { marginTop: -space.sm },

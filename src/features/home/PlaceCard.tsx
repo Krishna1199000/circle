@@ -168,11 +168,11 @@ export function PlaceCard({ place, index }: { place: ScenePlace; index: number }
           ) : null}
 
           <View style={[styles.cta, open && styles.ctaOpen]}>
-            <Text style={styles.ctaText} tone={open ? 'primary' : 'inverse'}>
+            <Text style={styles.ctaText} tone={open ? 'primary' : 'onAccent'}>
               {open ? 'close it' : "see who's here"}
             </Text>
             <Animated.View style={chevron}>
-              <Icon name="down" size={16} color={open ? color.text.primary : color.text.inverse} />
+              <Icon name="down" size={16} color={open ? color.text.primary : color.accent.on} />
             </Animated.View>
           </View>
         </View>
@@ -368,7 +368,7 @@ const styles = themedStyles(() => ({
     gap: space.sm,
     height: 46,
     borderRadius: radius.full,
-    backgroundColor: color.text.primary,
+    backgroundColor: color.accent.primary,
   },
   ctaOpen: {
     backgroundColor: color.fill.secondary,

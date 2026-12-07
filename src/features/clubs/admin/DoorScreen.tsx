@@ -165,7 +165,7 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 const styles = themedStyles(() => ({
-  root: { flex: 1, backgroundColor: color.bg.base },
+  root: { flex: 1, backgroundColor: color.bg.canvas },
   pad: { paddingHorizontal: screenPadding },
   full: { flex: 1, backgroundColor: color.media.bg },
   overlay: { flex: 1, justifyContent: 'space-between', paddingHorizontal: screenPadding, paddingBottom: space.xl },

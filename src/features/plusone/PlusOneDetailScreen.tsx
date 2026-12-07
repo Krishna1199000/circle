@@ -64,7 +64,7 @@ export function PlusOneDetailScreen() {
   const footer = matched ? (
     <View style={styles.footerRow}>
       {r.pass_id ? (
-        <Button title="Couple pass" icon={<Icon name="qr" size={16} color={color.text.inverse} />} onPress={() => router.push({ pathname: '/plans/[id]', params: { id: r.pass_id as string } })} style={styles.flex} />
+        <Button title="Couple pass" icon={<Icon name="qr" size={16} color={color.accent.on} />} onPress={() => router.push({ pathname: '/plans/[id]', params: { id: r.pass_id as string } })} style={styles.flex} />
       ) : null}
       <Button title="Message" variant="secondary" icon={<Icon name="chat" size={16} />} onPress={message} style={styles.flex} />
     </View>
@@ -246,7 +246,7 @@ const RADAR = 120;
 const styles = themedStyles(() => ({
   root: {
     flex: 1,
-    backgroundColor: color.bg.base,
+    backgroundColor: color.bg.canvas,
   },
   flex: {
     flex: 1,
@@ -354,9 +354,9 @@ const styles = themedStyles(() => ({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: color.bg.base,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: color.line.subtle,
+    backgroundColor: color.glass,
+    borderTopWidth: 1,
+    borderTopColor: color.glassLine,
   },
   footerInner: {
     paddingHorizontal: screenPadding,

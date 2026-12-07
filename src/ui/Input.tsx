@@ -81,9 +81,9 @@ const styles = themedStyles(() => ({
     minHeight: 56,
     paddingHorizontal: space.lg,
     borderRadius: radius.sm,
-    backgroundColor: color.bg.raised,
+    backgroundColor: color.glassCard,
     borderWidth: 1.5,
-    borderColor: 'transparent',
+    borderColor: color.glassLine,
     gap: space.sm,
   },
   fieldFocused: {

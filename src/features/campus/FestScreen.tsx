@@ -41,7 +41,7 @@ export function FestScreen() {
             <OnMedia>
               <View style={styles.barRow}>
                 <IconButton name="back" onPress={() => router.back()} accessibilityLabel="Back" />
-                <Tag label={`${days} days to go`} tint="lime" icon="hourglass" />
+                <Tag label={`${days} days to go`} tint="accent" icon="hourglass" />
               </View>
             </OnMedia>
           </SafeAreaView>
@@ -192,7 +192,7 @@ export function FestScreen() {
 const styles = themedStyles(() => ({
   root: {
     flex: 1,
-    backgroundColor: color.bg.base,
+    backgroundColor: color.bg.canvas,
   },
   flex: {
     flex: 1,
@@ -345,8 +345,8 @@ const styles = themedStyles(() => ({
     paddingHorizontal: screenPadding,
     paddingTop: space.md,
     paddingBottom: space.sm,
-    backgroundColor: color.bg.base,
+    backgroundColor: color.glass,
     borderTopWidth: 1,
-    borderTopColor: color.line.subtle,
+    borderTopColor: color.glassLine,
   },
 }));

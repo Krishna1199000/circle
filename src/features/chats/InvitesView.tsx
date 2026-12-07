@@ -164,7 +164,7 @@ function HostingCard({ h, index }: { h: HostedInvite; index: number }) {
           <View style={styles.heroScrim} />
           <View style={styles.heroTop}>
             <Tag label={h.kind === 'club' ? 'Club night' : 'House party'} kind={h.kind === 'club' ? 'club' : 'house_party'} icon={h.kind === 'club' ? 'music' : 'house'} style={styles.heroTag} />
-            <Tag label="You're hosting" tint="lime" />
+            <Tag label="You're hosting" tint="accent" />
           </View>
           <View style={styles.heroText}>
             <Text style={styles.heroTitle} numberOfLines={2}>
@@ -212,7 +212,7 @@ function HostingCard({ h, index }: { h: HostedInvite; index: number }) {
         )}
 
         <View style={styles.buttons}>
-          <Button title="Invite squad" variant="primary" size="md" icon={<Icon name="addUser" size={16} color={color.text.inverse} />} onPress={() => setInviteOpen(true)} style={styles.flex} />
+          <Button title="Invite squad" variant="primary" size="md" icon={<Icon name="addUser" size={16} color={color.accent.on} />} onPress={() => setInviteOpen(true)} style={styles.flex} />
           <Button title="Share" variant="secondary" size="md" icon={<Icon name="share" size={16} />} onPress={() => setShareOpen(true)} style={styles.flex} />
         </View>
       </View>
@@ -287,7 +287,7 @@ export function InvitesView() {
                     {p.host.name} · {whenLabel(p.starts_at)}
                   </Text>
                 </View>
-                {p.my_status === 'going' ? <Tag label="Going" tint="mint" /> : p.my_status === 'requested' ? <Tag label="Requested" /> : <Tag label="RSVP" tint="lime" />}
+                {p.my_status === 'going' ? <Tag label="Going" tint="mint" /> : p.my_status === 'requested' ? <Tag label="Requested" /> : <Tag label="RSVP" tint="accent" />}
               </View>
             </Tap>
           ))}

@@ -120,7 +120,7 @@ const styles = themedStyles(() => ({
     position: 'absolute',
     left: 0,
     height: 1,
-    backgroundColor: color.text.primary,
+    backgroundColor: color.accent.primary,
   },
   tick: {
     position: 'absolute',

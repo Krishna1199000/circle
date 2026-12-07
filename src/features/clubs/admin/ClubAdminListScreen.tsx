@@ -58,7 +58,7 @@ export function ClubAdminListScreen() {
 }
 
 const styles = themedStyles(() => ({
-  root: { flex: 1, backgroundColor: color.bg.base },
+  root: { flex: 1, backgroundColor: color.bg.canvas },
   content: { paddingHorizontal: screenPadding, paddingBottom: space.xxxl },
   gap: { gap: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.lg },

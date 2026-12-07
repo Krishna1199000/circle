@@ -5,8 +5,8 @@ import { haptics } from '@/lib/haptics';
 
 /** Fixed swatches for the previews: they show each theme, whichever one is active. */
 const SWATCH = {
-  dark: { bg: '#0D0D12', card: '#17171F', line: '#383846', ink: '#F7F6FB' },
-  light: { bg: '#F5F4F0', card: '#FFFFFF', line: '#D3D1C9', ink: '#111116' },
+  dark: { bg: '#0B0914', card: '#1D1929', line: '#3A3350', ink: '#F6F3FF' },
+  light: { bg: '#F3F0FA', card: '#FFFFFF', line: '#D2CAE4', ink: '#16122A' },
 };
 
 function Phone({ kind }: { kind: 'dark' | 'light' | 'system' }) {

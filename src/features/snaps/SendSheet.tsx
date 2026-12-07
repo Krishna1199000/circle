@@ -26,7 +26,7 @@ function PersonOption({ person, selected, onToggle }: { person: CirclePerson; se
         {person.first_name}
       </Text>
       <View style={[styles.check, selected && styles.checkOn]}>
-        {selected ? <Icon name="check" size={14} color={color.bg.base} /> : null}
+        {selected ? <Icon name="check" size={14} color={color.accent.on} /> : null}
       </View>
     </Pressable>
   );
@@ -120,8 +120,8 @@ const styles = themedStyles(() => ({
     justifyContent: 'center',
   },
   checkOn: {
-    backgroundColor: color.text.primary,
-    borderColor: color.text.primary,
+    backgroundColor: color.accent.primary,
+    borderColor: color.accent.primary,
   },
   empty: {
     paddingVertical: space.lg,

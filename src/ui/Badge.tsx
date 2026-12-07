@@ -21,7 +21,7 @@ interface BadgeProps {
 }
 
 /**
- * Lifestyle badge medallion: lime ring and glyph when verified, a dashed grey outline while pending.
+ * Lifestyle badge medallion: violet ring and glyph when verified, a dashed grey outline while pending.
  */
 export function Badge({ badge, size = 'shelf' }: BadgeProps) {
   const verified = badge.status === 'verified';

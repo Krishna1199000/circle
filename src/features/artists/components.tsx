@@ -95,7 +95,7 @@ export function AvailabilityChips({
             accessibilityState={{ selected: on, disabled: !free }}
             accessibilityLabel={`${d.toDateString()}${free ? '' : ', unavailable'}`}
           >
-            <Text variant="caption" tone={on ? 'inverse' : 'tertiary'}>
+            <Text variant="caption" tone={on ? 'onAccent' : 'tertiary'}>
               {DAY[d.getDay()]}
             </Text>
             <Text style={[styles.dayNum, on && styles.dayNumOn, !free && styles.dayNumOff]}>{d.getDate()}</Text>
@@ -176,7 +176,7 @@ const styles = themedStyles(() => ({
     backgroundColor: color.bg.raised,
   },
   dayOn: {
-    backgroundColor: color.text.primary,
+    backgroundColor: color.accent.primary,
   },
   dayOff: {
     opacity: 0.35,
@@ -188,7 +188,7 @@ const styles = themedStyles(() => ({
     color: color.text.primary,
   },
   dayNumOn: {
-    color: color.text.inverse,
+    color: color.accent.on,
   },
   dayNumOff: {
     textDecorationLine: 'line-through',

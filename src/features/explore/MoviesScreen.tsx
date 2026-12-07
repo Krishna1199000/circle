@@ -133,7 +133,7 @@ export function MoviesScreen() {
 const styles = themedStyles(() => ({
   root: {
     flex: 1,
-    backgroundColor: color.bg.base,
+    backgroundColor: color.bg.canvas,
   },
   scroll: {
     paddingBottom: space.huge,

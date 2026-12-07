@@ -34,6 +34,6 @@ const styles = themedStyles(() => ({
   },
   fill: {
     height: 1,
-    backgroundColor: color.text.primary,
+    backgroundColor: color.accent.primary,
   },
 }));

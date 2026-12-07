@@ -14,13 +14,13 @@ export default function TabsLayout() {
     <TopTabs
       tabBarPosition="bottom"
       tabBar={(props: TabBarProps) => <TabBar {...props} />}
-      style={{ backgroundColor: color.bg.base }}
+      style={{ backgroundColor: color.bg.canvas }}
       screenOptions={{
         lazy: true,
-        lazyPlaceholder: () => <View style={{ flex: 1, backgroundColor: color.bg.base }} />,
+        lazyPlaceholder: () => <View style={{ flex: 1, backgroundColor: color.bg.canvas }} />,
         animationEnabled: false,
         swipeEnabled: true,
-        sceneStyle: { backgroundColor: color.bg.base },
+        sceneStyle: { backgroundColor: color.bg.canvas },
       }}
     >
       <TopTabs.Screen name="home" />

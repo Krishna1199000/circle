@@ -135,7 +135,7 @@ export function HomeScreen() {
 const styles = themedStyles(() => ({
   root: {
     flex: 1,
-    backgroundColor: color.bg.base,
+    backgroundColor: color.bg.canvas,
   },
   top: {
     paddingHorizontal: screenPadding,
@@ -156,7 +156,7 @@ const styles = themedStyles(() => ({
   sticky: {
     paddingHorizontal: screenPadding,
     paddingVertical: space.sm,
-    backgroundColor: color.bg.base,
+    backgroundColor: color.glass,
   },
   body: {
     paddingHorizontal: screenPadding,

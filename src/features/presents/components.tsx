@@ -11,11 +11,11 @@ export function statusTag(e: CircleEvent) {
     case 'applied':
       return <Tag label="Applied · curating" tint="media" icon="hourglass" />;
     case 'confirmed':
-      return <Tag label="You're in" tint="lime" icon="checkCircle" />;
+      return <Tag label="You're in" tint="accent" icon="checkCircle" />;
     case 'waitlist':
       return <Tag label="Waitlist" tint="media" />;
     case 'attended':
-      return <Tag label={e.sparks_open ? 'Pick your sparks' : 'You were there'} tint="lime" icon="sparkle" />;
+      return <Tag label={e.sparks_open ? 'Pick your sparks' : 'You were there'} tint="accent" icon="sparkle" />;
     default:
       return <Tag label={`${e.applied} applied`} tint="media" icon="fire" />;
   }
@@ -73,7 +73,7 @@ const styles = themedStyles(() => ({
     lineHeight: 14,
     letterSpacing: 1.2,
     textTransform: 'uppercase',
-    color: color.accent.primary,
+    color: color.accent.text,
   },
   title: {
     fontFamily: font.black,

@@ -3,7 +3,7 @@ import { LayoutChangeEvent, Platform, Pressable, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated from 'react-native-reanimated';
-import { Icon, IconName, Text, color, font, radius, space, usePressScale, themedStyles } from '@/ui';
+import { DropFill, GlassFill, Icon, IconName, Text, color, font, glow, radius, space, usePressScale, themedStyles } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { useBadgeCounts } from '@/features/notifications/api';
 
@@ -68,7 +68,7 @@ function Tab({ icon, label, focused, count, onPress }: { icon: IconName; label: 
   );
 }
 
-/** Floating frosted pill. The active tab sits in a lime capsule that simply appears on it (no slide). */
+/** A floating glass drop. The active tab sits in a violet drop that simply appears on it (no slide). */
 export function TabBar({ state, navigation, position }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const [width, setWidth] = useState(0);
@@ -98,8 +98,12 @@ export function TabBar({ state, navigation, position }: TabBarProps) {
       <View style={styles.shadow}>
         <View style={styles.bar} onLayout={onLayout} accessibilityRole="tablist">
           <BlurView intensity={Platform.OS === 'ios' ? 70 : 50} tint={color.blur} style={styles.fill} />
-          <View style={[styles.fill, styles.tintLayer]} />
-          {itemW ? <View style={[styles.highlight, { width: itemW, left: INNER + shown * itemW }]} /> : null}
+          <GlassFill corner={radius.full} strong />
+          {itemW ? (
+            <View style={[styles.highlight, { width: itemW, left: INNER + shown * itemW }]}>
+              <DropFill corner={radius.full} />
+            </View>
+          ) : null}
           {state.routes.map((route, index) => {
             const meta = ICONS[route.name];
             if (!meta) return null;
@@ -128,8 +132,8 @@ const styles = themedStyles(() => ({
   },
   shadow: {
     borderRadius: radius.full,
-    shadowColor: color.shadow,
-    shadowOpacity: 0.28,
+    shadowColor: color.accent.deep,
+    shadowOpacity: 0.35,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 10 },
     elevation: 16,
@@ -151,15 +155,12 @@ const styles = themedStyles(() => ({
     right: 0,
     bottom: 0,
   },
-  tintLayer: {
-    backgroundColor: color.glass,
-  },
   highlight: {
     position: 'absolute',
     top: INNER,
     height: BAR_HEIGHT - INNER * 2,
     borderRadius: radius.full,
-    backgroundColor: color.accent.primary,
+    ...glow('soft'),
   },
   item: {
     flex: 1,

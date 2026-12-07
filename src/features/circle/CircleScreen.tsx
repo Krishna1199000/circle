@@ -330,7 +330,7 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
 const styles = themedStyles(() => ({
   root: {
     flex: 1,
-    backgroundColor: color.bg.base,
+    backgroundColor: color.bg.canvas,
   },
   flex: {
     flex: 1,
@@ -372,7 +372,7 @@ const styles = themedStyles(() => ({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: color.text.primary,
+    backgroundColor: color.accent.primary,
   },
   request: {
     paddingVertical: space.xl,

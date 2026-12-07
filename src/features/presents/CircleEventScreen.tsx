@@ -144,7 +144,7 @@ export function CircleEventScreen() {
     ) : e.status === 'waitlist' ? (
       <Button title="You're on the waitlist" variant="secondary" disabled onPress={() => undefined} />
     ) : e.status === 'confirmed' ? (
-      <Button title="Send to your squad" variant="primary" icon={<Icon name="share" size={16} color={color.text.inverse} />} onPress={() => setShare(true)} />
+      <Button title="Send to your squad" variant="primary" icon={<Icon name="share" size={16} color={color.accent.on} />} onPress={() => setShare(true)} />
     ) : null;
 
   return (
@@ -265,7 +265,7 @@ export function CircleEventScreen() {
 const styles = themedStyles(() => ({
   root: {
     flex: 1,
-    backgroundColor: color.bg.base,
+    backgroundColor: color.bg.canvas,
   },
   flex: {
     flex: 1,
@@ -447,8 +447,8 @@ const styles = themedStyles(() => ({
     paddingHorizontal: screenPadding,
     paddingTop: space.md,
     paddingBottom: space.sm,
-    backgroundColor: color.bg.base,
+    backgroundColor: color.glass,
     borderTopWidth: 1,
-    borderTopColor: color.line.subtle,
+    borderTopColor: color.glassLine,
   },
 }));

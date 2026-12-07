@@ -41,3 +41,4 @@ export {
 export { ThemeProvider, useTheme, type ThemeMode } from './theme';
 export { Tag, Tap } from './Tag';
 export { MediaView, OnMedia, useOnMedia } from './surface';
+export { Backdrop, Canvas, DropFill, GlassFill, canvasLayout, glow } from './Liquid';

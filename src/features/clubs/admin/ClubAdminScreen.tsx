@@ -299,7 +299,7 @@ function TeamTab({ home }: { home: ClubAdminHome }) {
 }
 
 const styles = themedStyles(() => ({
-  root: { flex: 1, backgroundColor: color.bg.base },
+  root: { flex: 1, backgroundColor: color.bg.canvas },
   padded: { paddingHorizontal: screenPadding },
   content: { paddingHorizontal: screenPadding, paddingBottom: space.xxxl },
   tabs: { marginTop: space.lg, marginBottom: space.xl },

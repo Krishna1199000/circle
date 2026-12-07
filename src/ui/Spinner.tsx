@@ -4,7 +4,7 @@ import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, wi
 import Svg, { Circle } from 'react-native-svg';
 import { color, themedStyles } from './tokens';
 
-/** A lime arc spinning. For waits; typing uses LoadingDots and content uses Skeleton. */
+/** A violet arc spinning. For waits; typing uses LoadingDots and content uses Skeleton. */
 export function Spinner({ size = 32, tint = color.accent.text, stroke }: { size?: number; tint?: string; stroke?: number }) {
   const turn = useSharedValue(0);
   const w = stroke ?? Math.max(2, Math.round(size / 11));

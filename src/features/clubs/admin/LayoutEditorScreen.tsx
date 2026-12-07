@@ -457,7 +457,7 @@ function SizeControls({
 }
 
 const styles = themedStyles(() => ({
-  root: { flex: 1, backgroundColor: color.bg.base },
+  root: { flex: 1, backgroundColor: color.bg.canvas },
   pad: { paddingHorizontal: screenPadding },
   canvasWrap: { marginHorizontal: screenPadding, borderRadius: radius.lg, overflow: 'hidden', borderWidth: hairline, borderColor: color.line.subtle },
   canvas: { width: '100%', aspectRatio: CANVAS.width / CANVAS.height },

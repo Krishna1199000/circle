@@ -69,7 +69,7 @@ export function GameChat({ name, messages, onSend }: { name: string; messages: G
           ) : (
             recent.map((m) => (
               <Animated.View key={m.id} entering={FadeInDown.duration(220)} style={[styles.bubble, m.from === 'me' ? styles.mine : styles.theirs]}>
-                <Text variant={isEmojiOnly(m.body) ? 'h2' : 'secondary'} tone={m.from === 'me' ? 'inverse' : 'primary'}>
+                <Text variant={isEmojiOnly(m.body) ? 'h2' : 'secondary'} tone={m.from === 'me' ? 'onAccent' : 'primary'}>
                   {m.body}
                 </Text>
               </Animated.View>
@@ -159,7 +159,7 @@ const styles = themedStyles(() => ({
   },
   mine: {
     alignSelf: 'flex-end',
-    backgroundColor: color.text.primary,
+    backgroundColor: color.accent.primary,
     borderBottomRightRadius: radius.xs,
   },
   theirs: {

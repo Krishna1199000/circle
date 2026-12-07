@@ -54,7 +54,7 @@ export function ToastHost() {
             style={[styles.mark, { backgroundColor: tone === 'danger' ? color.state.danger : color.state.live }]}
           />
         ) : null}
-        <Text variant="secondaryMedium" tone="inverse" style={styles.text}>
+        <Text variant="secondaryMedium" style={styles.text}>
           {message}
         </Text>
       </Animated.View>
@@ -74,10 +74,12 @@ const styles = themedStyles(() => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    backgroundColor: color.text.primary,
+    backgroundColor: color.bg.elevated,
     borderRadius: radius.full,
-    shadowColor: color.shadow,
-    shadowOpacity: 0.25,
+    borderWidth: 1,
+    borderColor: color.accent.line,
+    shadowColor: color.accent.primary,
+    shadowOpacity: 0.35,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
     elevation: 10,

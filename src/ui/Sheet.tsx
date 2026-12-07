@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
   runOnJS,
@@ -23,7 +24,10 @@ interface SheetProps {
 
 const OFFSCREEN = 800;
 
-/** Bottom sheet over a blurred backdrop. Drag down or tap outside to dismiss. */
+/**
+ * Bottom sheet over a blurred backdrop: a dark glass panel lit violet from the top edge, with a
+ * bright rim. Drag down or tap outside to dismiss.
+ */
 export function Sheet({ visible, onClose, title, children }: SheetProps) {
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotion();
@@ -80,6 +84,7 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
               style={[styles.panel, { paddingBottom: insets.bottom + space.xl }, panelStyle]}
               accessibilityViewIsModal
             >
+              <LinearGradient colors={[color.accent.soft, 'rgba(0, 0, 0, 0)']} locations={[0, 0.6]} style={styles.light} pointerEvents="none" />
               <View style={styles.handle} />
               {title ? (
                 <Text variant="h2" style={styles.title}>
@@ -110,15 +115,26 @@ const styles = themedStyles(() => ({
     backgroundColor: color.bg.elevated,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    borderColor: color.glassLine,
+    overflow: 'hidden',
     paddingHorizontal: screenPadding,
     paddingTop: space.md,
+  },
+  light: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 160,
   },
   handle: {
     alignSelf: 'center',
     width: 36,
     height: 4,
     borderRadius: radius.full,
-    backgroundColor: color.line.strong,
+    backgroundColor: color.glassLine,
     marginBottom: space.xl,
   },
   title: {

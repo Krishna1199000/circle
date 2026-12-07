@@ -2,7 +2,7 @@ import React from 'react';
 import { Text as RNText, View, type StyleProp, type ViewStyle } from 'react-native';
 import { color, font, themedStyles } from './tokens';
 
-/** "circle" in heavy lowercase with a lime dot: the brand mark. */
+/** "circle" in heavy lowercase with a violet dot: the brand mark. */
 export function Wordmark({ size = 28, style, tone = 'primary' }: { size?: number; glow?: boolean; style?: StyleProp<ViewStyle>; tone?: 'primary' | 'media' }) {
   const dot = Math.round(size * 0.26);
   return (

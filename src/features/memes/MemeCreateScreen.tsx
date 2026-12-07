@@ -102,7 +102,7 @@ export function MemeCreateScreen() {
                 </Pressable>
               ))}
             </ScrollView>
-            <Button title="Meme it" variant="primary" icon={<Icon name="sparkle" size={16} color={color.text.inverse} />} disabled={idea.trim().length < 4} loading={ideas.isPending} onPress={() => memeIt()} />
+            <Button title="Meme it" variant="primary" icon={<Icon name="sparkle" size={16} color={color.accent.on} />} disabled={idea.trim().length < 4} loading={ideas.isPending} onPress={() => memeIt()} />
             {ideas.data ? (
               <View style={styles.gap}>
                 <Text variant="overline" tone="tertiary">

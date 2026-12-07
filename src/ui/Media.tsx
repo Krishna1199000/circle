@@ -17,6 +17,7 @@ import {
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
+import { DropFill, GlassFill, glow } from './Liquid';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useIsFocused } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -83,7 +84,7 @@ export function AmbientBackdrop({ image, height = 640 }: { image: string | null 
   return (
     <View style={[styles.ambient, { height }]} pointerEvents="none">
       {image ? <Image source={{ uri: image }} style={styles.ambientImage} contentFit="cover" blurRadius={48} transition={700} /> : null}
-      <LinearGradient colors={['rgba(10, 10, 11, 0.2)', 'rgba(10, 10, 11, 0.6)', color.bg.base]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={[color.photoFade[0], color.photoFade[1], color.bg.base]} locations={[0, 0.6, 1]} style={StyleSheet.absoluteFill} />
     </View>
   );
 }
@@ -108,8 +109,9 @@ export function Pill({ label, onPress, selected, icon }: { label: string; onPres
         accessibilityLabel={label}
         style={[styles.pill, selected && styles.pillSelected]}
       >
-        {icon ? <Icon name={icon} size={15} color={selected ? color.text.inverse : color.text.primary} /> : null}
-        <Text variant="secondaryMedium" tone={selected ? 'inverse' : 'primary'}>
+        {selected ? <DropFill corner={radius.full} /> : <GlassFill corner={radius.full} />}
+        {icon ? <Icon name={icon} size={15} color={selected ? color.accent.on : color.text.primary} /> : null}
+        <Text variant="secondaryMedium" tone={selected ? 'onAccent' : 'primary'}>
           {label}
         </Text>
       </Pressable>
@@ -257,8 +259,8 @@ function BillboardCard({ item, width, active }: { item: BillboardItem; width: nu
         <Image source={{ uri: item.image }} style={styles.fill} contentFit="cover" transition={300} />
         {active && item.video ? <BillboardVideo source={item.video} playing={active} /> : null}
         <LinearGradient
-          colors={['rgba(10, 10, 11, 0)', 'rgba(10, 10, 11, 0.55)', 'rgba(10, 10, 11, 0.95)']}
-          locations={[0.35, 0.65, 1]}
+          colors={color.photoFade}
+          locations={[0.35, 1]}
           style={StyleSheet.absoluteFill}
           pointerEvents="none"
         />
@@ -291,7 +293,7 @@ function BillboardCard({ item, width, active }: { item: BillboardItem; width: nu
             <Button
               title={item.primaryLabel}
               size="md"
-              icon={<Icon name={item.primaryIcon ?? 'play'} size={16} color={color.text.inverse} filled />}
+              icon={<Icon name={item.primaryIcon ?? 'play'} size={16} color={color.accent.on} filled />}
               onPress={item.onPrimary}
               style={styles.flex}
             />
@@ -578,13 +580,8 @@ const styles = themedStyles(() => ({
     minHeight: 34,
     paddingHorizontal: space.md + 2,
     borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: color.line.onPhoto,
   },
-  pillSelected: {
-    backgroundColor: color.text.primary,
-    borderColor: color.text.primary,
-  },
+  pillSelected: glow('soft'),
   // Billboard
   billboard: {
     borderRadius: radius.lg,

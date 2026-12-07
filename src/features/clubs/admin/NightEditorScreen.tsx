@@ -341,7 +341,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 const styles = themedStyles(() => ({
-  root: { flex: 1, backgroundColor: color.bg.base },
+  root: { flex: 1, backgroundColor: color.bg.canvas },
   content: { paddingHorizontal: screenPadding, paddingBottom: space.xxxl, gap: space.lg },
   section: { gap: space.md, paddingTop: space.lg },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

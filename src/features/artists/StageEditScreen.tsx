@@ -272,7 +272,7 @@ export function StageEditScreen() {
                 accessibilityState={{ checked: on }}
                 accessibilityLabel={DAY_NAMES[i]}
               >
-                <Text variant="secondaryMedium" tone={on ? 'inverse' : 'secondary'}>
+                <Text variant="secondaryMedium" tone={on ? 'onAccent' : 'secondary'}>
                   {d}
                 </Text>
               </Pressable>
@@ -419,7 +419,7 @@ const styles = themedStyles(() => ({
     borderColor: color.line.strong,
   },
   dayOn: {
-    backgroundColor: color.text.primary,
+    backgroundColor: color.accent.primary,
     borderColor: color.text.primary,
   },
   terms: {

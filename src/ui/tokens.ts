@@ -1,9 +1,10 @@
 /**
  * Circle design tokens. Every screen reads from here — no inline hex or magic numbers.
  *
- * Gen Z, clean and confident: an ink-or-paper canvas, one acid-lime signature colour for the things
- * that matter (primary actions, "you're in", live states), and a small set of sticker colours that
- * tag kinds of places. Two themes (night / day) share one shape; `color` always holds the active one.
+ * Violet and water: an ink-violet canvas lit by soft ambient glows, one electric-violet signature
+ * colour for the things that matter (primary actions, selected state, "you're in"), and surfaces
+ * made like water drops: clear glass with a bright rim and a highlight across the top. Two themes
+ * (night / day) share one shape; `color` always holds the active one.
  */
 import { StyleSheet } from 'react-native';
 
@@ -13,62 +14,78 @@ type Fade = [string, string];
 
 const dark = {
   bg: {
-    base: '#0D0D12',
-    raised: '#17171F',
-    elevated: '#202029',
+    base: '#0B0914',
+    /** Cards and tiles: tinted glass, so the light behind the screen glows through */
+    raised: 'rgba(42, 33, 70, 0.55)',
+    elevated: '#1D1929',
+    /** Screen roots: see-through to the shared backdrop (ui/Liquid.tsx) */
+    canvas: 'transparent',
   },
   line: {
-    subtle: '#272731',
-    strong: '#383846',
+    subtle: '#272236',
+    strong: '#3A3350',
     onPhoto: 'rgba(255, 255, 255, 0.28)',
   },
   text: {
-    primary: '#F7F6FB',
-    secondary: '#ABAABB',
-    tertiary: '#6F6E82',
-    inverse: '#0D0D12',
+    primary: '#F6F3FF',
+    secondary: '#B1AAC6',
+    tertiary: '#716A88',
+    inverse: '#0B0914',
   },
-  /** Acid lime: the signature. Fill with `on` text; use `text` for lime words/icons on the canvas. */
+  /** Electric violet: the signature. Fill with `on` text; use `text` for violet words/icons on the canvas. */
   accent: {
-    primary: '#D4FF3D',
-    on: '#0D0D12',
-    text: '#D4FF3D',
-    dim: '#A9CC2E',
-    soft: 'rgba(212, 255, 61, 0.14)',
-    line: 'rgba(212, 255, 61, 0.55)',
+    primary: '#7C3AED',
+    on: '#FFFFFF',
+    text: '#B794FF',
+    dim: '#6D28D9',
+    soft: 'rgba(124, 58, 237, 0.18)',
+    line: 'rgba(167, 139, 250, 0.55)',
+    /** Top and bottom of a violet drop's gradient, and the light it throws */
+    sheen: '#A98BFF',
+    deep: '#5B21B6',
+    glow: 'rgba(124, 58, 237, 0.6)',
   },
   /** Sticker colours: kinds of places and moods. Tag backgrounds use the matching `soft`. */
   sticker: {
     pink: '#FF6FAE',
     sky: '#5CB9FF',
-    lilac: '#A98BFF',
+    lilac: '#C4A1FF',
     orange: '#FF9A4D',
     mint: '#3DDC97',
     pinkSoft: 'rgba(255, 111, 174, 0.16)',
     skySoft: 'rgba(92, 185, 255, 0.16)',
-    lilacSoft: 'rgba(169, 139, 255, 0.16)',
+    lilacSoft: 'rgba(196, 161, 255, 0.16)',
     orangeSoft: 'rgba(255, 154, 77, 0.16)',
     mintSoft: 'rgba(61, 220, 151, 0.16)',
   },
   state: {
     live: '#3DDC97',
-    danger: '#FF5A5F',
+    danger: '#FF5A6E',
     warning: '#FFB547',
   },
   fill: {
     secondary: 'rgba(255, 255, 255, 0.08)',
-    onPhoto: 'rgba(13, 13, 18, 0.55)',
+    onPhoto: 'rgba(11, 9, 20, 0.55)',
     highlight: 'rgba(255, 255, 255, 0.10)',
   },
   chart: {
-    context: '#7C7C8E',
+    context: '#7E7896',
   },
-  scrim: 'rgba(6, 6, 10, 0.6)',
-  glass: 'rgba(13, 13, 18, 0.8)',
-  glassCard: 'rgba(30, 30, 40, 0.55)',
-  glassLine: 'rgba(255, 255, 255, 0.12)',
-  photoFade: ['rgba(13, 13, 18, 0)', 'rgba(13, 13, 18, 0.92)'] as Fade,
-  topFade: ['rgba(13, 13, 18, 0.85)', 'rgba(13, 13, 18, 0)'] as Fade,
+  scrim: 'rgba(8, 5, 20, 0.6)',
+  /** Water-drop glass: bars and panels, cards, the rim, and the highlight across the top */
+  glass: 'rgba(20, 15, 36, 0.78)',
+  glassCard: 'rgba(44, 34, 76, 0.42)',
+  glassLine: 'rgba(255, 255, 255, 0.14)',
+  glassSheen: 'rgba(255, 255, 255, 0.16)',
+  /** The light behind every screen: violet from above, lavender haze from below */
+  ambient: {
+    top: 'rgba(124, 58, 237, 0.42)',
+    side: 'rgba(91, 33, 182, 0.30)',
+    low: 'rgba(192, 132, 252, 0.16)',
+    drop: 'rgba(255, 255, 255, 0.10)',
+  },
+  photoFade: ['rgba(11, 9, 20, 0)', 'rgba(11, 9, 20, 0.92)'] as Fade,
+  topFade: ['rgba(11, 9, 20, 0.85)', 'rgba(11, 9, 20, 0)'] as Fade,
   shadow: '#000000',
   blur: 'dark' as 'dark' | 'light',
   statusBar: 'light' as 'light' | 'dark',
@@ -88,38 +105,42 @@ export type Palette = typeof dark;
 
 const light: Palette = {
   bg: {
-    base: '#F5F4F0',
-    raised: '#FFFFFF',
+    base: '#F3F0FA',
+    raised: 'rgba(255, 255, 255, 0.72)',
     elevated: '#FFFFFF',
+    canvas: 'transparent',
   },
   line: {
-    subtle: '#E8E6E0',
-    strong: '#D3D1C9',
+    subtle: '#E5E0F0',
+    strong: '#D2CAE4',
     onPhoto: 'rgba(255, 255, 255, 0.6)',
   },
   text: {
-    primary: '#111116',
-    secondary: '#5C5B66',
-    tertiary: '#9A98A3',
+    primary: '#16122A',
+    secondary: '#5E5874',
+    tertiary: '#9A94AE',
     inverse: '#FFFFFF',
   },
   accent: {
-    primary: '#CBF236',
-    on: '#111116',
-    text: '#4A7800',
-    dim: '#9CC21F',
-    soft: 'rgba(203, 242, 54, 0.32)',
-    line: 'rgba(74, 120, 0, 0.45)',
+    primary: '#7C3AED',
+    on: '#FFFFFF',
+    text: '#6D28D9',
+    dim: '#5B21B6',
+    soft: 'rgba(124, 58, 237, 0.12)',
+    line: 'rgba(109, 40, 217, 0.4)',
+    sheen: '#A98BFF',
+    deep: '#5B21B6',
+    glow: 'rgba(124, 58, 237, 0.38)',
   },
   sticker: {
     pink: '#E94189',
     sky: '#2B8BE3',
-    lilac: '#7A5AF8',
+    lilac: '#8B5CF6',
     orange: '#EE7420',
     mint: '#14A267',
     pinkSoft: 'rgba(233, 65, 137, 0.12)',
     skySoft: 'rgba(43, 139, 227, 0.12)',
-    lilacSoft: 'rgba(122, 90, 248, 0.12)',
+    lilacSoft: 'rgba(139, 92, 246, 0.12)',
     orangeSoft: 'rgba(238, 116, 32, 0.12)',
     mintSoft: 'rgba(20, 162, 103, 0.12)',
   },
@@ -129,20 +150,27 @@ const light: Palette = {
     warning: '#D98300',
   },
   fill: {
-    secondary: 'rgba(17, 17, 22, 0.06)',
+    secondary: 'rgba(22, 18, 42, 0.06)',
     onPhoto: 'rgba(255, 255, 255, 0.8)',
-    highlight: 'rgba(17, 17, 22, 0.07)',
+    highlight: 'rgba(22, 18, 42, 0.07)',
   },
   chart: {
-    context: '#B2B0BA',
+    context: '#B4AEC6',
   },
-  scrim: 'rgba(17, 17, 22, 0.35)',
-  glass: 'rgba(245, 244, 240, 0.86)',
-  glassCard: 'rgba(255, 255, 255, 0.66)',
-  glassLine: 'rgba(17, 17, 22, 0.08)',
-  photoFade: ['rgba(245, 244, 240, 0)', 'rgba(245, 244, 240, 0.95)'],
-  topFade: ['rgba(245, 244, 240, 0.9)', 'rgba(245, 244, 240, 0)'],
-  shadow: '#3A3530',
+  scrim: 'rgba(22, 18, 42, 0.35)',
+  glass: 'rgba(250, 248, 255, 0.82)',
+  glassCard: 'rgba(255, 255, 255, 0.58)',
+  glassLine: 'rgba(255, 255, 255, 0.85)',
+  glassSheen: 'rgba(255, 255, 255, 0.75)',
+  ambient: {
+    top: 'rgba(167, 139, 250, 0.45)',
+    side: 'rgba(124, 58, 237, 0.16)',
+    low: 'rgba(216, 180, 254, 0.40)',
+    drop: 'rgba(255, 255, 255, 0.55)',
+  },
+  photoFade: ['rgba(243, 240, 250, 0)', 'rgba(243, 240, 250, 0.95)'],
+  topFade: ['rgba(243, 240, 250, 0.9)', 'rgba(243, 240, 250, 0)'],
+  shadow: '#2A2040',
   blur: 'light',
   statusBar: 'dark',
   media: dark.media,

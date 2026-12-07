@@ -1,18 +1,20 @@
 import React from 'react';
 import { Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import Animated from 'react-native-reanimated';
 import { Text } from './Text';
 import { Icon, type IconName } from './icons';
 import { usePressScale } from './motion';
 import { color, hairline, radius, space, themedStyles } from './tokens';
 
-/** Frosted surface over artwork (the iCloud Invites card). */
+/** A clear water drop over artwork or the canvas: frosted, tinted, a highlight across the top, a bright rim. */
 export function GlassSurface({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.surface, style]}>
       <BlurView intensity={Platform.OS === 'ios' ? 50 : 30} tint={color.blur} style={StyleSheet.absoluteFill} />
       <View style={[StyleSheet.absoluteFill, styles.tint]} />
+      <LinearGradient colors={[color.glassSheen, 'rgba(255, 255, 255, 0)']} locations={[0, 0.35]} style={StyleSheet.absoluteFill} pointerEvents="none" />
       {children}
     </View>
   );
@@ -94,7 +96,7 @@ const styles = themedStyles(() => ({
   surface: {
     borderRadius: radius.xl,
     overflow: 'hidden',
-    borderWidth: hairline,
+    borderWidth: 1,
     borderColor: color.glassLine,
   },
   tint: {

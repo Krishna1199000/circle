@@ -1,6 +1,6 @@
 import React from 'react';
 import { Redirect, Stack } from 'expo-router';
-import { color } from '@/ui';
+import { canvasLayout, color } from '@/ui';
 import { useOwnProfile, useSession } from '@/features/auth/session';
 import { useLocationSync } from '@/features/location/useLocationSync';
 import { useRealtimeInbox } from '@/features/circle/api';
@@ -23,7 +23,7 @@ export default function AppLayout() {
 
   return (
     <>
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.base } }}>
+    <Stack screenLayout={canvasLayout} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.base } }}>
       <Stack.Screen name="camera" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
       <Stack.Screen name="checkin" options={{ presentation: 'fullScreenModal' }} />
       <Stack.Screen name="vlogs/upload" options={{ presentation: 'modal' }} />

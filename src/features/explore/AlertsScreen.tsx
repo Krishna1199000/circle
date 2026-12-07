@@ -61,7 +61,7 @@ export function AlertsScreen() {
 const styles = themedStyles(() => ({
   root: {
     flex: 1,
-    backgroundColor: color.bg.base,
+    backgroundColor: color.bg.canvas,
   },
   flex: {
     flex: 1,
@@ -91,6 +91,6 @@ const styles = themedStyles(() => ({
     height: 8,
     borderRadius: 4,
     marginTop: space.sm,
-    backgroundColor: color.text.primary,
+    backgroundColor: color.accent.primary,
   },
 }));

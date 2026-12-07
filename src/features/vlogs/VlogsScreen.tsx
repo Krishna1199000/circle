@@ -43,7 +43,7 @@ function Hero({ v, onPress }: { v: Vlog; onPress: () => void }) {
       <Image source={{ uri: v.thumbnail }} style={styles.fill} contentFit="cover" transition={300} />
       <View style={[styles.fill, styles.heroShade]} />
       <View style={styles.heroTop}>
-        <Tag label="#1 this week" tint="lime" icon="fire" />
+        <Tag label="#1 this week" tint="accent" icon="fire" />
         <Tag label={duration(v.duration_s)} tint="media" />
       </View>
       <View style={styles.heroBottom}>
@@ -255,7 +255,7 @@ export function VlogsScreen() {
 const styles = themedStyles(() => ({
   root: {
     flex: 1,
-    backgroundColor: color.bg.base,
+    backgroundColor: color.bg.canvas,
   },
   flex: {
     flex: 1,

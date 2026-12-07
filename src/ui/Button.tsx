@@ -4,6 +4,7 @@ import Animated from 'react-native-reanimated';
 import { Text } from './Text';
 import { Spinner } from './Spinner';
 import { usePressScale } from './motion';
+import { DropFill, GlassFill, glow } from './Liquid';
 import { color, radius, space, themedStyles } from './tokens';
 import { haptics } from '@/lib/haptics';
 
@@ -13,8 +14,8 @@ interface ButtonProps {
   title: string;
   onPress: () => void;
   /**
-   * primary = ink pill (white on night, black on day). brand = acid lime (send, join, pay).
-   * secondary = soft fill. One primary or brand button per screen.
+   * primary / brand = a violet water drop with a soft glow (send, join, pay, continue).
+   * secondary = a clear glass drop. ghost = text only. One primary or brand button per screen.
    */
   variant?: Variant;
   size?: 'lg' | 'md' | 'sm';
@@ -45,15 +46,8 @@ export function Button({
     onPress();
   };
 
-  const labelTone = disabled
-    ? 'tertiary'
-    : variant === 'primary'
-      ? 'inverse'
-      : variant === 'brand'
-        ? 'onAccent'
-        : variant === 'ghost'
-          ? 'secondary'
-          : 'primary';
+  const drop = variant === 'primary' || variant === 'brand';
+  const labelTone = disabled ? 'tertiary' : drop ? 'onAccent' : variant === 'ghost' ? 'secondary' : 'primary';
 
   return (
     <Animated.View style={[press.style, style]}>
@@ -68,17 +62,14 @@ export function Button({
         style={[
           styles.base,
           size === 'lg' ? styles.lg : size === 'md' ? styles.md : styles.sm,
-          variant === 'primary' && (disabled ? styles.disabled : styles.primary),
-          variant === 'brand' && (disabled ? styles.disabled : styles.brand),
-          variant === 'secondary' && styles.secondary,
+          drop && (disabled ? styles.disabled : styles.drop),
           variant === 'ghost' && styles.ghost,
         ]}
       >
+        {drop && !disabled ? <DropFill corner={radius.full} /> : null}
+        {variant === 'secondary' ? <GlassFill corner={radius.full} /> : null}
         {loading ? (
-          <Spinner
-            size={20}
-            tint={variant === 'primary' ? color.text.inverse : variant === 'brand' ? color.accent.on : color.text.primary}
-          />
+          <Spinner size={20} tint={drop ? color.accent.on : color.text.primary} />
         ) : (
           <View style={styles.content}>
             {icon}
@@ -119,16 +110,8 @@ const styles = themedStyles(() => ({
     alignItems: 'center',
     gap: space.sm,
   },
-  primary: {
-    backgroundColor: color.text.primary,
-  },
-  brand: {
-    backgroundColor: color.accent.primary,
-  },
+  drop: glow(),
   disabled: {
-    backgroundColor: color.fill.secondary,
-  },
-  secondary: {
     backgroundColor: color.fill.secondary,
   },
   ghost: {

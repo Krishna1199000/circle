@@ -80,7 +80,7 @@ function CampusCard() {
       <View style={[styles.fill, styles.campusShade]} />
       <OnMedia>
         <View style={styles.campusBody}>
-          <Tag label={c?.me.verified ? c.me.campus?.short ?? 'Campus' : 'New'} tint="lime" icon="campus" />
+          <Tag label={c?.me.verified ? c.me.campus?.short ?? 'Campus' : 'New'} tint="accent" icon="campus" />
           <Text style={styles.campusTitle}>{c?.me.verified ? `${c.me.campus?.short} on Circle` : 'Campus mode'}</Text>
           <Text variant="secondary" tone="secondary">
             {c?.me.verified
@@ -397,7 +397,7 @@ export function ExploreScreen() {
 const styles = themedStyles(() => ({
   root: {
     flex: 1,
-    backgroundColor: color.bg.base,
+    backgroundColor: color.bg.canvas,
   },
   flex: {
     flex: 1,
