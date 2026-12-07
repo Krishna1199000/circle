@@ -17,7 +17,7 @@ import { haptics } from '@/lib/haptics';
 import { relativeTime } from '@/features/circle/time';
 import { compact } from '@/features/explore/format';
 import { ShareSheet } from '@/features/share/ShareSheet';
-import { useLaugh, useSaveMeme } from '@/features/social/api';
+import { isExternalMeme, useLaugh, useSaveMeme } from '@/features/social/api';
 import type { Meme } from '@/types/social';
 import { MemeView } from './MemeView';
 import { MemeComments } from './MemeComments';
@@ -54,6 +54,27 @@ function Action({ icon, emoji, count, on, onPress, a11y }: { icon?: IconName; em
   );
 }
 
+/** A ready-made meme from the web: shown whole at its own shape (captions are part of the picture). */
+export function WebMemeImage({ uri, width, maxHeight }: { uri: string; width: number; maxHeight?: number }) {
+  const [ratio, setRatio] = useState(1);
+  const height = Math.round(Math.min(width / ratio, maxHeight ?? Infinity));
+  return (
+    <View style={[styles.web, { width, height }]}>
+      <Image
+        source={{ uri }}
+        style={styles.fill}
+        contentFit="contain"
+        transition={200}
+        onLoad={(e) => {
+          const { width: w, height: h } = e.source;
+          if (w > 0 && h > 0) setRatio(w / h);
+        }}
+        accessibilityIgnoresInvertColors
+      />
+    </View>
+  );
+}
+
 /** One meme, one screen, laid out like an Instagram post over a blurred wash of the image. */
 function MemePage({
   meme,
@@ -77,6 +98,7 @@ function MemePage({
   const laugh = useLaugh();
   const save = useSaveMeme();
   const lastTap = useRef(0);
+  const ext = meme.external;
   const burst = useSharedValue(0);
   const burstStyle = useAnimatedStyle(() => ({
     opacity: burst.value,
@@ -109,20 +131,33 @@ function MemePage({
 
       <View style={[styles.post, { height: usable }]}>
         <View style={{ width: memeW }}>
-          <Pressable
-            onPress={() => !meme.author.is_me && router.push({ pathname: '/user/[id]', params: { id: meme.author.id } })}
-            style={styles.by}
-            accessibilityRole="button"
-            accessibilityLabel={`By ${meme.author.name}`}
-          >
-            <Avatar size={32} initial={meme.author.name} uri={meme.author.photo} ring={!!meme.author.photo} />
-            <Text style={styles.author}>{meme.author.is_me ? 'you' : meme.author.name}</Text>
-            <Text style={styles.time}>· {relativeTime(meme.created_at)}</Text>
-            {meme.tag ? <Text style={styles.tag}>#{meme.tag}</Text> : null}
-          </Pressable>
+          {ext ? (
+            <View style={styles.by}>
+              <Avatar size={32} initial={ext.source.replace(/^r\//, '')} />
+              <Text style={styles.author}>{ext.source}</Text>
+              <Text style={styles.time}>· trending</Text>
+              {meme.tag ? <Text style={styles.tag}>#{meme.tag}</Text> : null}
+            </View>
+          ) : (
+            <Pressable
+              onPress={() => !meme.author.is_me && router.push({ pathname: '/user/[id]', params: { id: meme.author.id } })}
+              style={styles.by}
+              accessibilityRole="button"
+              accessibilityLabel={`By ${meme.author.name}`}
+            >
+              <Avatar size={32} initial={meme.author.name} uri={meme.author.photo} ring={!!meme.author.photo} />
+              <Text style={styles.author}>{meme.author.is_me ? 'you' : meme.author.name}</Text>
+              <Text style={styles.time}>· {relativeTime(meme.created_at)}</Text>
+              {meme.tag ? <Text style={styles.tag}>#{meme.tag}</Text> : null}
+            </Pressable>
+          )}
 
           <Pressable onPress={onTap} accessibilityHint="Double tap to laugh">
-            <MemeView image={meme.image} top={meme.top} bottom={meme.bottom} width={memeW} />
+            {ext ? (
+              <WebMemeImage uri={meme.image} width={memeW} maxHeight={Math.max(memeW, usable - CHROME)} />
+            ) : (
+              <MemeView image={meme.image} top={meme.top} bottom={meme.bottom} width={memeW} />
+            )}
             <Animated.View pointerEvents="none" style={[styles.burst, burstStyle]}>
               <Text style={styles.burstText}>😂</Text>
             </Animated.View>
@@ -130,28 +165,38 @@ function MemePage({
 
           <View style={styles.actions}>
             <Action emoji="😂" count={meme.laughs} on={meme.laughed} onPress={doLaugh} a11y={meme.laughed ? 'Un-laugh' : 'Laugh'} />
-            <Action icon="chat" count={meme.comment_count} onPress={onComments} a11y="Comments" />
-            <Action icon="share" count={meme.shares} onPress={onShare} a11y="Send to a friend" />
+            {ext ? null : <Action icon="chat" count={meme.comment_count} onPress={onComments} a11y="Comments" />}
+            <Action icon="share" count={ext ? undefined : meme.shares} onPress={onShare} a11y="Send to a friend" />
             <View style={styles.flex} />
-            <Action
-              icon="bookmark"
-              on={meme.saved}
-              onPress={() => {
-                haptics.selection();
-                save.mutate(meme.id);
-              }}
-              a11y={meme.saved ? 'Unsave' : 'Save'}
-            />
+            {ext ? null : (
+              <Action
+                icon="bookmark"
+                on={meme.saved}
+                onPress={() => {
+                  haptics.selection();
+                  save.mutate(meme.id);
+                }}
+                a11y={meme.saved ? 'Unsave' : 'Save'}
+              />
+            )}
           </View>
 
-          <Text style={styles.caption} numberOfLines={2}>
-            <Text style={styles.author}>{meme.author.is_me ? 'you' : meme.author.name} </Text>
-            {meme.top}
-            {meme.bottom ? ` / ${meme.bottom}` : ''}
-          </Text>
-          <Pressable onPress={onComments} accessibilityRole="button" accessibilityLabel="View comments" style={styles.viewAll}>
-            <Text style={styles.time}>{meme.comment_count ? `view all ${meme.comment_count} comments` : 'add a comment…'}</Text>
-          </Pressable>
+          {ext ? (
+            <Text style={styles.caption} numberOfLines={2}>
+              {ext.title}
+            </Text>
+          ) : (
+            <>
+              <Text style={styles.caption} numberOfLines={2}>
+                <Text style={styles.author}>{meme.author.is_me ? 'you' : meme.author.name} </Text>
+                {meme.top}
+                {meme.bottom ? ` / ${meme.bottom}` : ''}
+              </Text>
+              <Pressable onPress={onComments} accessibilityRole="button" accessibilityLabel="View comments" style={styles.viewAll}>
+                <Text style={styles.time}>{meme.comment_count ? `view all ${meme.comment_count} comments` : 'add a comment…'}</Text>
+              </Pressable>
+            </>
+          )}
         </View>
       </View>
 
@@ -241,8 +286,15 @@ export function MemePager({
       </OnMedia>
       {current ? (
         <>
-          <MemeComments memeId={current.id} count={current.comment_count} visible={commentsOpen} onClose={() => setCommentsOpen(false)} />
-          <ShareSheet payload={`meme:${current.id}`} visible={shareOpen} onClose={() => setShareOpen(false)} title="Send this meme" />
+          {isExternalMeme(current.id) ? null : (
+            <MemeComments memeId={current.id} count={current.comment_count} visible={commentsOpen} onClose={() => setCommentsOpen(false)} />
+          )}
+          <ShareSheet
+            payload={isExternalMeme(current.id) ? `meme:ext:${current.image}` : `meme:${current.id}`}
+            visible={shareOpen}
+            onClose={() => setShareOpen(false)}
+            title="Send this meme"
+          />
         </>
       ) : null}
     </>
@@ -270,6 +322,11 @@ const styles = themedStyles(() => ({
   },
   dim: {
     backgroundColor: color.media.scrim,
+  },
+  web: {
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+    backgroundColor: color.media.bg,
   },
   post: {
     alignItems: 'center',

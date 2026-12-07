@@ -1,7 +1,8 @@
+import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { rpc } from '@/lib/rpc';
 import { supabase } from '@/lib/supabase';
-import { liveGetOrThrow } from '@/lib/liveApi';
+import { liveGet, liveGetOrThrow } from '@/lib/liveApi';
 import { uploadFile } from '@/lib/media';
 import { useUserId } from '@/features/auth/session';
 import type {
@@ -21,6 +22,8 @@ export const socialKeys = {
   invites: ['invites'] as const,
   ice: (other: string) => ['icebreakers', other] as const,
   memes: (tag: string) => ['memes', tag] as const,
+  /** Ready-made memes from the open web (server/memes.js); under 'memes' so laughs patch them too */
+  externalMemes: ['memes', '~external'] as const,
   meme: (id: string) => ['meme', id] as const,
   memeComments: (id: string) => ['meme', id, 'comments'] as const,
   templates: ['meme-templates'] as const,
@@ -67,6 +70,56 @@ export function useMemes(tag = 'all') {
   return useQuery({ queryKey: socialKeys.memes(tag), queryFn: () => rpc<Meme[]>('memes_feed', { tag }) });
 }
 
+/** Ready-made memes from the open web, shaped like Circle memes. They live only in this cache, not the database. */
+interface ExternalMemeItem {
+  id: string;
+  image: string;
+  title: string;
+  source: string;
+  link: string | null;
+  tag: string;
+  ups: number;
+}
+
+export const isExternalMeme = (id: string) => id.startsWith('ext-');
+
+async function fetchExternalMemes(): Promise<Meme[]> {
+  const body = await liveGet<{ items: ExternalMemeItem[] }>('memes/trending');
+  return (body?.items ?? []).map((m) => ({
+    id: m.id,
+    image: m.image,
+    top: '',
+    bottom: '',
+    template_id: null,
+    author: { id: m.source, name: m.source, photo: null, is_me: false },
+    laughs: m.ups,
+    laughed: false,
+    shares: 0,
+    comment_count: 0,
+    saved: false,
+    created_at: '',
+    tag: m.tag,
+    external: { title: m.title, source: m.source, link: m.link },
+  }));
+}
+
+/**
+ * The Memes tab: what people on Circle made (newest first), then a long tail of trending memes so there's
+ * always something to scroll. Circle memes show as soon as they arrive; the trending ones join when ready.
+ */
+export function useMemeFeed() {
+  const mine = useMemes('all');
+  const external = useQuery({ queryKey: socialKeys.externalMemes, staleTime: 30 * 60_000, queryFn: fetchExternalMemes });
+  const data = useMemo(() => [...(mine.data ?? []), ...(external.data ?? [])], [mine.data, external.data]);
+  return {
+    data,
+    isPending: data.length === 0 && (mine.isPending || external.isPending),
+    isError: data.length === 0 && mine.isError && external.isError,
+    isRefetching: mine.isRefetching || external.isRefetching,
+    refetch: () => Promise.all([mine.refetch(), external.refetch()]),
+  };
+}
+
 export function useMeme(id: string) {
   return useQuery({ queryKey: socialKeys.meme(id), queryFn: () => rpc<Meme>('meme_detail', { id }) });
 }
@@ -83,7 +136,8 @@ export function useMemeTemplates() {
 export function useLaugh() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => rpc<boolean>('laugh_meme', { id }),
+    // Laughs on web memes stay on this phone: they aren't in the database
+    mutationFn: async (id: string) => (isExternalMeme(id) ? true : rpc<boolean>('laugh_meme', { id })),
     // Optimistic: the laugh lands instantly
     onMutate: (id) => patchMeme(qc, id, (m) => ({ ...m, laughed: !m.laughed, laughs: m.laughs + (m.laughed ? -1 : 1) })),
   });

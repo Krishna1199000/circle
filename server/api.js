@@ -15,6 +15,7 @@
  *   GET /api/places/autocomplete?q=          address suggestions
  *   GET /api/places/photo?name=&w=           place photo (redirect)
  *   GET /api/meme-templates                  classic meme templates (Imgflip, no key)
+ *   GET /api/memes/trending                  ready-made memes for the feed (meme-api.com, no key)
  *   POST /api/fn/<name>                      Supabase Edge Functions run here until deployed (server/functions.js)
  *
  * A source without its key answers 503 { error: 'not_configured' }; the app then hides that section.
@@ -23,6 +24,7 @@ const liveEvents = require('./liveEvents');
 const artists = require('./artists');
 const movies = require('./movies');
 const places = require('./places');
+const memes = require('./memes');
 const functions = require('./functions');
 const { cached, HOUR } = require('./cache');
 
@@ -126,6 +128,7 @@ async function route(req, res) {
   }
 
   if (p === '/api/meme-templates') return send(res, 200, { items: await memeTemplates() });
+  if (p === '/api/memes/trending') return send(res, 200, { items: await memes.trending() });
 
   return send(res, 404, { error: 'not_found' });
 }

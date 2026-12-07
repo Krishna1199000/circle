@@ -74,6 +74,8 @@ export interface Meme {
   saved: boolean;
   created_at: string;
   tag: string | null;
+  /** Set on ready-made memes from the open web: not made on Circle, so no comments or saves */
+  external?: { title: string; source: string; link: string | null };
 }
 
 /** A comment on a meme. First letter only for people you're not connected to. */

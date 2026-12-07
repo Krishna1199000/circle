@@ -27,7 +27,7 @@ import {
 import { useTabBarInset } from '@/features/navigation/TabBar';
 import { compact } from '@/features/explore/format';
 import { MemePager } from '@/features/memes/MemePager';
-import { useMemes } from '@/features/social/api';
+import { useMemeFeed } from '@/features/social/api';
 import { VLOG_CATEGORIES, duration, useLiveStreams, useVlogFeed } from './api';
 import { LiveCard, VlogCard } from './VlogCard';
 import type { Vlog } from '@/types/vlogs';
@@ -130,7 +130,7 @@ function Live() {
 /** Memes fill the screen and scroll one at a time, like Reels */
 function Memes({ bottom }: { bottom: number }) {
   const router = useRouter();
-  const memes = useMemes('all');
+  const memes = useMemeFeed();
   if (memes.isPending) {
     return (
       <View style={styles.memeLoading}>
@@ -138,7 +138,7 @@ function Memes({ bottom }: { bottom: number }) {
       </View>
     );
   }
-  if (memes.isError || !memes.data?.length) {
+  if (!memes.data.length) {
     return (
       <View style={styles.body}>
         <StateView icon="meme" title="No memes yet." body="Be the main character. Make the first one." actionLabel="Meme it" onAction={() => router.push('/memes/create')} />
@@ -147,7 +147,7 @@ function Memes({ bottom }: { bottom: number }) {
   }
   return (
     <View style={styles.flex}>
-      <MemePager memes={memes.data} bottomInset={bottom} refreshing={memes.isRefetching} onRefresh={memes.refetch} />
+      <MemePager memes={memes.data} bottomInset={bottom} refreshing={memes.isRefetching} onRefresh={() => void memes.refetch()} />
       <Tap onPress={() => router.push('/memes/create')} style={styles.memeIt} accessibilityRole="button" accessibilityLabel="Make a meme">
         <View style={styles.memeItInner}>
           <Icon name="meme" size={16} color={color.accent.on} />

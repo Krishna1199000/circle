@@ -5,6 +5,7 @@ import { useRouter, type Href } from 'expo-router';
 import { Icon, Skeleton, Text, color, font, hairline, radius, space, themedStyles, MediaView } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { MemeView } from '@/features/memes/MemeView';
+import { WebMemeImage } from '@/features/memes/MemePager';
 import { useMeme } from '@/features/social/api';
 import { GAMES } from '@/features/chat/icebreakers';
 import { useEvent, useParty, useVenue } from '@/features/explore/api';
@@ -123,7 +124,25 @@ function PartyShare({ id }: { id: string }) {
   );
 }
 
+/** Only pictures from the meme hosts the feed uses: a hand-made payload can't put any URL in someone's chat */
+const WEB_MEME = /^https:\/\/(i\.redd\.it|preview\.redd\.it|i\.imgur\.com)\//;
+
+/** A trending meme from the web, sent from the Memes tab ("meme:ext:<image url>") */
+function WebMemeShare({ uri }: { uri: string }) {
+  if (!WEB_MEME.test(uri)) return <Unavailable what="Meme" />;
+  return (
+    <View accessibilityLabel="A meme">
+      <WebMemeImage uri={uri} width={WIDTH} maxHeight={WIDTH * 1.5} />
+    </View>
+  );
+}
+
 function MemeShare({ id }: { id: string }) {
+  if (id.startsWith('ext:')) return <WebMemeShare uri={id.slice(4)} />;
+  return <CircleMemeShare id={id} />;
+}
+
+function CircleMemeShare({ id }: { id: string }) {
   const router = useRouter();
   const q = useMeme(id);
   if (q.isPending) return <Loading />;
