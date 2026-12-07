@@ -87,7 +87,7 @@ function ForYou() {
       ) : feed.isError ? (
         <StateView icon="film" title="Vlogs aren't loading." actionLabel="Retry" onAction={() => feed.refetch()} />
       ) : !list.length ? (
-        <StateView icon="film" title={`No ${category.toLowerCase()} vlogs yet.`} body="Film your next night out and be the first." actionLabel="Upload a vlog" onAction={() => router.push('/vlogs/upload')} />
+        <StateView icon="film" title={category === 'All' ? 'No vlogs yet.' : `No ${category.toLowerCase()} vlogs yet.`} body="Film your next night out and be the first." actionLabel="Upload a vlog" onAction={() => router.push('/vlogs/upload')} />
       ) : (
         <Animated.View key={category} entering={FadeIn.duration(300)} style={styles.section}>
           {top ? <Hero v={top} onPress={() => watch(top.id)} /> : null}
