@@ -11,7 +11,12 @@ const { cached, HOUR } = require('./cache');
 const API = 'https://places.googleapis.com/v1';
 const configured = () => !!process.env.GOOGLE_PLACES_KEY;
 
-const PLACE_FIELDS = [
+// Nearby/Text Search field mask. 'editorialSummary' is deliberately left out: Google bills the
+// *whole* search call at its priciest requested field's tier, and editorialSummary is "Enterprise +
+// Atmosphere" ($40/1k) while everything else here is plain "Enterprise" ($35/1k) — and list cards
+// never show it (only the detail screen's `about` does, via DETAIL_FIELDS below). That's a free
+// ~12% cut on every search call.
+const LIST_FIELDS = [
   'id',
   'displayName',
   'location',
@@ -27,10 +32,11 @@ const PLACE_FIELDS = [
   'currentOpeningHours.openNow',
   'regularOpeningHours.weekdayDescriptions',
   'photos',
-  'editorialSummary',
   'googleMapsUri',
 ];
-const DETAIL_FIELDS = [...PLACE_FIELDS, 'websiteUri', 'nationalPhoneNumber', 'internationalPhoneNumber', 'reservable', 'reviews', 'liveMusic', 'goodForGroups'];
+// Place Details already needs reviews/liveMusic/goodForGroups (all "Enterprise + Atmosphere"), so
+// editorialSummary riding along here costs nothing extra — the call is at that tier regardless.
+const DETAIL_FIELDS = [...LIST_FIELDS, 'editorialSummary', 'websiteUri', 'nationalPhoneNumber', 'internationalPhoneNumber', 'reservable', 'reviews', 'liveMusic', 'goodForGroups'];
 
 async function google(pathname, { method = 'GET', fields, body } = {}) {
   const res = await fetch(`${API}${pathname}`, {
@@ -47,7 +53,7 @@ async function google(pathname, { method = 'GET', fields, body } = {}) {
   return json;
 }
 
-const listMask = PLACE_FIELDS.map((f) => `places.${f}`).join(',');
+const listMask = LIST_FIELDS.map((f) => `places.${f}`).join(',');
 
 const nearby = (lat, lng, includedTypes, radius = 8000) =>
   google('/places:searchNearby', {
@@ -194,6 +200,12 @@ async function saveVenues(venues) {
 
 const cell = (n) => Number(n).toFixed(2); // ~1 km grid, so nearby users share a cache entry
 
+// Place data (rating, hours, price, photos) barely moves day to day, so cache it for a week, not a
+// day: same answer for far longer, ~7x fewer billed Google calls for the same coverage. The cache
+// is stale-while-revalidate (server/cache.js), so nobody waits on Google when this expires — a
+// background refresh fills it in while the old answer still renders instantly.
+const PLACE_TTL = 7 * 24 * HOUR;
+
 // Without your location: the same sections, searched by city
 const CITY_QUERY = { clubs: 'best night clubs and bars in', dining: 'best restaurants and cafes in', outdoor: 'pickleball box cricket go karting in', celebrations: 'party venues in' };
 
@@ -207,8 +219,8 @@ async function list(section, lat, lng, origin, city) {
   const hasFix = Number.isFinite(lat) && Number.isFinite(lng);
   if (!hasFix && !city) return [];
   const raw = hasFix
-    ? await cached(`places:${section}:${cell(lat)},${cell(lng)}`, 24 * HOUR, () => def.load(lat, lng))
-    : await cached(`places:${section}:city:${city.toLowerCase()}`, 24 * HOUR, () => cityText(`${CITY_QUERY[section]} ${city}`));
+    ? await cached(`places:${section}:${cell(lat)},${cell(lng)}`, PLACE_TTL, () => def.load(lat, lng))
+    : await cached(`places:${section}:city:${city.toLowerCase()}`, PLACE_TTL, () => cityText(`${CITY_QUERY[section]} ${city}`));
   const seen = new Set();
   const unique = raw
     .filter((p) => (seen.has(p.id) ? false : seen.add(p.id)))
@@ -221,7 +233,7 @@ async function list(section, lat, lng, origin, city) {
 }
 
 async function detail(placeId, lat, lng, origin) {
-  const p = await cached(`places:detail:${placeId}`, 24 * HOUR, () => google(`/places/${encodeURIComponent(placeId)}`, { fields: DETAIL_FIELDS.join(',') }));
+  const p = await cached(`places:detail:${placeId}`, PLACE_TTL, () => google(`/places/${encodeURIComponent(placeId)}`, { fields: DETAIL_FIELDS.join(',') }));
   const type = [p.primaryType, ...(p.types ?? [])];
   const kind = type.includes('night_club') || type.includes('bar') ? 'club' : type.some((t) => /restaurant|cafe|coffee|bakery|food/.test(t ?? '')) ? 'restaurant' : 'outdoor';
   const [v] = await saveVenues([toVenue(p, kind, origin, Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null)]);
@@ -229,7 +241,7 @@ async function detail(placeId, lat, lng, origin) {
 }
 
 async function search(q, lat, lng, origin) {
-  const raw = await cached(`places:q:${q.toLowerCase()}:${cell(lat)},${cell(lng)}`, 24 * HOUR, () => text(lat, lng, q, 20000));
+  const raw = await cached(`places:q:${q.toLowerCase()}:${cell(lat)},${cell(lng)}`, PLACE_TTL, () => text(lat, lng, q, 20000));
   const me = { lat, lng };
   return raw.map((p) => {
     const t = [p.primaryType, ...(p.types ?? [])];
