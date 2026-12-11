@@ -19,6 +19,8 @@ export function useNearby(enabled: boolean) {
   return useQuery({
     queryKey: ['nearby', radius],
     enabled,
+    // Changing the radius keeps the current list up until the new one lands (no collapse to skeletons)
+    placeholderData: (prev) => prev,
     // Not realtime (cheaper): pull-to-refresh plus every 60 s while on screen (§7.5)
     refetchInterval: 60_000,
     queryFn: async (): Promise<NearbyPerson[]> => {

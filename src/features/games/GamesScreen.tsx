@@ -93,7 +93,7 @@ export function GamesScreen() {
           <View style={styles.soon}>
             {games.data?.coming_soon.map((name) => (
               <View key={name} style={styles.soonItem}>
-                <Text variant="secondary" tone="tertiary">
+                <Text numberOfLines={1} variant="secondary" tone="tertiary">
                   {name}
                 </Text>
               </View>

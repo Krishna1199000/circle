@@ -17,7 +17,7 @@ function Row({ item, onPress }: { item: ConversationSummary; onPress: () => void
   return (
     <Pressable onPress={onPress} style={styles.row} accessibilityRole="button" accessibilityLabel={`Send to ${item.first_name}`}>
       <Avatar size={40} uri={photo.data} initial={item.first_name} />
-      <Text variant="body">{item.first_name}</Text>
+      <Text numberOfLines={1} variant="body">{item.first_name}</Text>
     </Pressable>
   );
 }

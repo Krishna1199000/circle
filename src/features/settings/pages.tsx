@@ -241,6 +241,7 @@ export function PasswordSettings() {
             autoCapitalize="none"
             autoCorrect={false}
             error={mismatch ? 'Passwords don’t match.' : undefined}
+            validates
           />
           <Button title="Save password" variant="brand" onPress={save} loading={setPassword.isPending} disabled={pw.length < 8 || pw !== confirm} />
         </View>
@@ -430,7 +431,7 @@ export function BlockedSettings() {
         <SettingsGroup footer="They can't see you in Nearby, at venues, or send you requests. They aren't told.">
           {blocked.data.map((b) => (
             <View key={b.user_id} style={styles.blockedRow}>
-              <Text variant="bodyMedium" style={styles.flex}>
+              <Text numberOfLines={1} variant="bodyMedium" style={styles.flex}>
                 {b.first_name}
               </Text>
               <Button title="Unblock" variant="secondary" size="md" onPress={() => unblock.mutate(b.user_id)} />
@@ -695,8 +696,12 @@ const styles = themedStyles(() => ({
     backgroundColor: color.bg.elevated,
     overflow: 'hidden',
   },
+  // Out of flow and childless, so animating its width lays nothing else out again
   meterFill: {
-    height: 4,
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
     borderRadius: 2,
   },
   strength: {

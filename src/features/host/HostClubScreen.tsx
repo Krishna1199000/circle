@@ -84,8 +84,8 @@ export function HostClubScreen() {
             >
               <Image source={{ uri: v.image }} style={styles.thumb} contentFit="cover" />
               <View style={styles.flex}>
-                <Text variant="bodyMedium">{v.name}</Text>
-                <Text variant="caption" tone="tertiary">
+                <Text numberOfLines={1} variant="bodyMedium">{v.name}</Text>
+                <Text numberOfLines={1} variant="caption" tone="tertiary">
                   {v.area}  ·  {v.tags.slice(0, 2).join(', ')}
                 </Text>
                 <Text variant="caption" tone="secondary">
@@ -115,7 +115,7 @@ export function HostClubScreen() {
           >
             <Text style={styles.tierNum}>{t.tier}</Text>
             <View style={styles.flex}>
-              <Text variant="bodyMedium">{t.name}</Text>
+              <Text numberOfLines={1} variant="bodyMedium">{t.name}</Text>
               <Text variant="caption" tone="tertiary">
                 e.g. {t.examples}  ·  {t.note}
               </Text>

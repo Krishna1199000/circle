@@ -17,7 +17,7 @@ function OutCard({ m, index }: { m: SquadMember; index: number }) {
         <View style={styles.outRow}>
           <Avatar size={56} uri={photo.data} initial={m.first_name} ring live />
           <View style={styles.flex}>
-            <Text variant="title">{m.first_name}</Text>
+            <Text numberOfLines={1} variant="title">{m.first_name}</Text>
             <Text variant="secondary" tone="secondary" numberOfLines={1}>
               at <Text variant="secondaryMedium">{m.place_name}</Text>
             </Text>
@@ -42,7 +42,7 @@ function OutCard({ m, index }: { m: SquadMember; index: number }) {
         <View style={styles.actions}>
           <View style={[styles.action, styles.actionLime]}>
             <Icon name="chat" size={14} color={color.accent.on} />
-            <Text style={styles.actionText} tone="onAccent">
+            <Text numberOfLines={1} style={styles.actionText} tone="onAccent">
               text {m.first_name}
             </Text>
           </View>
@@ -64,7 +64,7 @@ function ChillRow({ m }: { m: SquadMember }) {
       <View style={styles.chillRow}>
         <Avatar size={44} uri={photo.data} initial={m.first_name} />
         <View style={styles.flex}>
-          <Text variant="bodyMedium">{m.first_name}</Text>
+          <Text numberOfLines={1} variant="bodyMedium">{m.first_name}</Text>
           <Text variant="caption" tone="tertiary" numberOfLines={1}>
             {m.place_name ? `last seen at ${m.place_name}${m.min != null ? ` · ${since(m.min)} ago` : ''}` : 'off the grid tonight'}
           </Text>
@@ -176,13 +176,13 @@ const styles = themedStyles(() => ({
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: radius.full,
-    backgroundColor: color.accent.primary,
+    backgroundColor: color.media.scrim,
   },
   crowdText: {
     fontFamily: font.display,
     fontSize: 11,
     lineHeight: 14,
-    color: color.accent.on,
+    color: color.media.text,
   },
   actions: {
     flexDirection: 'row',

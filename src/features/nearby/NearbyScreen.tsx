@@ -22,7 +22,7 @@ import {
 import { useTabBarInset } from '@/features/navigation/TabBar';
 import { useOwnProfile } from '@/features/auth/session';
 import { useLocationPermission } from '@/features/location/store';
-import { HereBanner, VenueBanner } from '@/features/venues/VenueBanner';
+import { BANNER_HEIGHT, HereBanner, VenueBanner } from '@/features/venues/VenueBanner';
 import { PersonRow } from './PersonRow';
 import { RADIUS_OPTIONS, formatRadius, useCurrentVenue, useNearby, useRadius, useVenueSuggestion } from './api';
 
@@ -78,10 +78,11 @@ export function NearbyScreen() {
           </Text>
         </View>
       ) : null}
-
-      {venue.data ? <VenueBanner venue={venue.data} /> : suggestion.data ? <HereBanner venue={suggestion.data} /> : null}
     </View>
   );
+
+  // The venue banner arrives after the list, so it floats above the tab bar and pushes nothing
+  const banner = granted ? venue.data ?? suggestion.data ?? null : null;
 
   const body = () => {
     if (permission === 'unknown') return <Loading />;
@@ -129,7 +130,7 @@ export function NearbyScreen() {
           data={people}
           keyExtractor={(p) => p.user_id}
           ListHeaderComponent={header}
-          contentContainerStyle={{ ...styles.list, paddingBottom: tabInset }}
+          contentContainerStyle={{ ...styles.list, paddingBottom: tabInset + (banner ? BANNER_HEIGHT + space.md : 0) }}
           ItemSeparatorComponent={() => <Divider inset={72} />}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={color.text.secondary} colors={[color.text.secondary]} progressBackgroundColor={color.bg.elevated} />}
           ListEmptyComponent={
@@ -157,6 +158,12 @@ export function NearbyScreen() {
           )}
         />
       )}
+
+      {banner ? (
+        <View style={[styles.floating, { bottom: tabInset - space.sm }]} pointerEvents="box-none">
+          {venue.data ? <VenueBanner venue={venue.data} floating /> : <HereBanner venue={banner} floating />}
+        </View>
+      ) : null}
 
       <Sheet visible={radiusOpen} onClose={() => setRadiusOpen(false)} title="How far should we look?">
         <View style={styles.radiusOptions}>
@@ -195,6 +202,11 @@ const styles = themedStyles(() => ({
   padded: {
     flex: 1,
     paddingHorizontal: screenPadding,
+  },
+  floating: {
+    position: 'absolute',
+    left: screenPadding,
+    right: screenPadding,
   },
   list: {
     paddingHorizontal: screenPadding,

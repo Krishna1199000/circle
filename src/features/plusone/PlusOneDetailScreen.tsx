@@ -272,14 +272,14 @@ const styles = themedStyles(() => ({
     paddingHorizontal: space.sm,
     paddingVertical: 3,
     borderRadius: radius.xs,
-    backgroundColor: color.accent.primary,
+    backgroundColor: color.fill.secondary,
     marginBottom: space.xs,
   },
   ribbonText: {
     fontSize: 11,
     lineHeight: 13,
     letterSpacing: 0.6,
-    color: color.accent.on,
+    color: color.text.primary,
   },
   body: {
     paddingHorizontal: screenPadding,
@@ -328,7 +328,7 @@ const styles = themedStyles(() => ({
     width: 12,
     height: 12,
     borderRadius: 6,
-    backgroundColor: color.accent.primary,
+    backgroundColor: color.text.primary,
   },
   volunteer: {
     paddingVertical: space.sm,

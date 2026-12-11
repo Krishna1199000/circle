@@ -2,7 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import { Avatar, Header, Icon, Screen, Text, color, font, hairline, radius, space, useTheme, type IconName, themedStyles } from '@/ui';
+import Constants from 'expo-constants';
+import { Avatar, Header, Icon, Screen, Text, ToggleRow, color, font, hairline, radius, space, useTheme, type IconName, themedStyles } from '@/ui';
+import { useStress } from '@/ui/stress';
 import { signOut, useOwnProfile, useUserId } from '@/features/auth/session';
 import { useUserView } from '@/features/profile/api';
 import { useSignedUrl } from '@/lib/media';
@@ -151,7 +153,7 @@ export function SettingsScreen() {
               <Text variant="title" numberOfLines={1}>
                 {p?.full_name ?? p?.first_name ?? ' '}
               </Text>
-              <Text variant="caption" tone="secondary">
+              <Text numberOfLines={1} variant="caption" tone="secondary">
                 {p?.username ? `@${p.username}` : 'Add a username'}
               </Text>
             </View>
@@ -189,10 +191,27 @@ export function SettingsScreen() {
         </Text>
       ) : null}
 
+      {__DEV__ ? <StressRow /> : null}
+
       <Text variant="caption" tone="tertiary" align="center" style={styles.version}>
-        Circle · version 1.0
+        {`Circle · version ${Constants.expoConfig?.version ?? '1.1.0'}`}
       </Text>
     </Screen>
+  );
+}
+
+/** Development builds only: the break-ui switch (see src/ui/stress.ts). */
+function StressRow() {
+  const { on, toggle } = useStress();
+  return (
+    <SettingsGroup title="Developer">
+      <ToggleRow
+        title="Worst-case data"
+        description="Triples every text and hides every photo, to see which layouts break."
+        value={on}
+        onChange={toggle}
+      />
+    </SettingsGroup>
   );
 }
 

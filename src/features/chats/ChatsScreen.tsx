@@ -175,7 +175,7 @@ function Dms() {
     return (
       <View>
         {[0, 1, 2, 3].map((i) => (
-          <SkeletonPersonRow key={i} />
+          <SkeletonPersonRow key={i} dense />
         ))}
       </View>
     );

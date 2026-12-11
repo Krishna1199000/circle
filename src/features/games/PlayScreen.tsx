@@ -318,7 +318,7 @@ export function PlayScreen() {
         </Text>
         <View style={styles.player}>
           <Avatar size={48} initial={opponent.name} />
-          <Text variant="secondaryMedium">{opponent.name}</Text>
+          <Text numberOfLines={1} variant="secondaryMedium">{opponent.name}</Text>
           <Text variant="caption" tone="tertiary">
             {game === 'connect4' ? 'Grey' : 'Nought'}
           </Text>

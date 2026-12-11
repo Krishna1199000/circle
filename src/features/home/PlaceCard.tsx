@@ -265,19 +265,19 @@ const styles = themedStyles(() => ({
     paddingHorizontal: space.sm + 2,
     paddingVertical: 5,
     borderRadius: radius.full,
-    backgroundColor: color.accent.primary,
+    backgroundColor: color.media.scrim,
   },
   liveDot: {
     width: 7,
     height: 7,
     borderRadius: 4,
-    backgroundColor: color.accent.on,
+    backgroundColor: color.state.live,
   },
   liveText: {
     fontFamily: font.display,
     fontSize: 12,
     lineHeight: 14,
-    color: color.accent.on,
+    color: color.media.text,
   },
   heroBottom: {
     position: 'absolute',

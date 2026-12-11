@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
@@ -21,25 +21,56 @@ export function InAppBanner() {
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotion();
   const y = useSharedValue(0);
+  const leaving = useSharedValue(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const done = useRef(false);
+
+  // Exactly one hand-off per banner, whichever comes first: the timer, a swipe, or a tap
+  const dismiss = useCallback(() => {
+    if (done.current) return;
+    done.current = true;
+    if (timer.current) clearTimeout(timer.current);
+    next();
+  }, [next]);
+  const hold = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  }, []);
+  const arm = useCallback(() => {
+    hold();
+    timer.current = setTimeout(dismiss, SHOW_MS);
+  }, [hold, dismiss]);
 
   useEffect(() => {
     if (!current) return;
+    done.current = false;
+    leaving.value = false;
     y.value = 0;
-    const t = setTimeout(next, SHOW_MS);
-    return () => clearTimeout(t);
-  }, [current, next, y]);
+    arm();
+    return hold;
+  }, [current, arm, hold, y, leaving]);
 
+  // A finger on the banner pauses its timer, so it never vanishes from under the touch
   const swipe = Gesture.Pan()
     .activeOffsetY([-8, 8])
+    .onBegin(() => {
+      scheduleOnRN(hold);
+    })
     .onUpdate((e) => {
       y.value = Math.min(0, e.translationY);
     })
     .onEnd((e) => {
       if (e.translationY < -30 || e.velocityY < -500) {
-        y.value = withTiming(-200, { duration: 160 }, () => scheduleOnRN(next));
+        leaving.value = true;
+        y.value = withTiming(-200, { duration: 160 }, (finished) => {
+          if (finished) scheduleOnRN(dismiss);
+        });
       } else {
         y.value = withTiming(0, { duration: 160 });
       }
+    })
+    .onFinalize(() => {
+      if (!leaving.value) scheduleOnRN(arm);
     });
 
   const drag = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
@@ -47,7 +78,7 @@ export function InAppBanner() {
   if (!current) return null;
 
   const open = () => {
-    next();
+    dismiss();
     if (current.href) router.push(current.href as never);
   };
 
@@ -65,7 +96,7 @@ export function InAppBanner() {
               <Image source={{ uri: current.image }} style={styles.thumb} contentFit="cover" />
             ) : (
               <View style={[styles.thumb, styles.icon]}>
-                <Icon name="bell" size={18} color={color.accent.on} />
+                <Icon name="bell" size={18} color={color.text.primary} />
               </View>
             )}
             <View style={styles.text}>
@@ -118,7 +149,7 @@ const styles = themedStyles(() => ({
   icon: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: color.accent.primary,
+    backgroundColor: color.fill.secondary,
   },
   text: {
     flex: 1,

@@ -301,8 +301,12 @@ const styles = themedStyles(() => ({
     backgroundColor: color.line.onPhoto,
     overflow: 'hidden',
   },
+  // Out of flow and childless, so animating its width lays nothing else out again
   segmentFill: {
-    height: 2,
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
     backgroundColor: color.text.primary,
   },
   titleCard: {

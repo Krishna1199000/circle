@@ -32,8 +32,12 @@ const styles = themedStyles(() => ({
     backgroundColor: color.line.subtle,
     overflow: 'hidden',
   },
+  // Out of flow and childless, so animating its width lays nothing else out again
   fill: {
-    height: 1,
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
     backgroundColor: color.accent.primary,
   },
 }));

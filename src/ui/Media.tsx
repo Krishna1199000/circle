@@ -159,13 +159,30 @@ function BillboardVideo({ source, playing }: { source: string; playing: boolean 
   return <VideoView player={player} style={styles.fill} contentFit="cover" nativeControls={false} />;
 }
 
-function Dot({ active }: { active: boolean }) {
-  const w = useSharedValue(active ? 18 : 6);
+const DOT_SLOT = 16;
+
+/**
+ * Page dots: fixed slots and one pill that slides over them. Only a transform animates, so
+ * nothing is laid out again and the other dots never move.
+ */
+function Dots({ count, index }: { count: number; index: number }) {
+  const x = useSharedValue(index * DOT_SLOT);
   useEffect(() => {
-    w.value = withSpring(active ? 18 : 6, motion.spring);
-  }, [active, w]);
-  const style = useAnimatedStyle(() => ({ width: w.value }));
-  return <Animated.View style={[styles.dot, active && styles.dotActive, style]} />;
+    x.value = withSpring(index * DOT_SLOT, motion.spring);
+  }, [index, x]);
+  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  return (
+    <View style={styles.dots} accessible accessibilityLabel={`${index + 1} of ${count}`}>
+      <View style={styles.dotRow}>
+        {Array.from({ length: count }, (_, i) => (
+          <View key={i} style={styles.dotSlot}>
+            <View style={styles.dot} />
+          </View>
+        ))}
+        <Animated.View style={[styles.dotPill, pill]} />
+      </View>
+    </View>
+  );
 }
 
 export function Billboard({
@@ -234,11 +251,7 @@ export function Billboard({
         )}
       />
       {items.length > 1 ? (
-        <View style={styles.dots} accessibilityLabel={`${index + 1} of ${items.length}`}>
-          {items.map((it, i) => (
-            <Dot key={it.id} active={i === index} />
-          ))}
-        </View>
+        <Dots count={items.length} index={index} />
       ) : null}
     </View>
   );
@@ -612,15 +625,29 @@ const styles = themedStyles(() => ({
   dots: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: space.xs + 2,
     marginTop: space.md,
   },
+  dotRow: {
+    flexDirection: 'row',
+  },
+  dotSlot: {
+    width: DOT_SLOT,
+    height: 6,
+    alignItems: 'center',
+  },
   dot: {
+    width: 6,
     height: 6,
     borderRadius: 3,
     backgroundColor: color.line.strong,
   },
-  dotActive: {
+  dotPill: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    width: DOT_SLOT,
+    height: 6,
+    borderRadius: 3,
     backgroundColor: color.text.primary,
   },
   // Rows
@@ -662,14 +689,14 @@ const styles = themedStyles(() => ({
     paddingHorizontal: space.sm,
     paddingVertical: 3,
     borderBottomRightRadius: radius.xs,
-    backgroundColor: color.accent.primary,
+    backgroundColor: color.media.scrim,
   },
   ribbonText: {
     fontFamily: font.sansBold,
     fontSize: 11,
     lineHeight: 13,
     letterSpacing: 0.6,
-    color: color.text.primary,
+    color: color.media.text,
   },
   posterBadge: {
     position: 'absolute',
@@ -685,7 +712,7 @@ const styles = themedStyles(() => ({
     width: 22,
     height: 26,
     borderRadius: 2,
-    backgroundColor: color.accent.primary,
+    backgroundColor: color.media.scrim,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -744,16 +771,16 @@ const styles = themedStyles(() => ({
     paddingHorizontal: space.xs + 2,
     paddingVertical: 3,
     borderRadius: radius.xs,
-    backgroundColor: color.accent.primary,
+    backgroundColor: color.media.scrim,
   },
   liveText: {
-    color: color.text.primary,
+    color: color.media.text,
   },
   liveDot: {
     width: 5,
     height: 5,
     borderRadius: 3,
-    backgroundColor: color.text.primary,
+    backgroundColor: color.state.live,
   },
   topTen: {
     flexDirection: 'row',

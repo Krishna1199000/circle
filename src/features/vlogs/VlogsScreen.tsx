@@ -293,7 +293,7 @@ export function VlogsScreen() {
                 <Icon name={o.icon} size={20} />
               </View>
               <View style={styles.flex}>
-                <Text variant="bodyMedium">{o.title}</Text>
+                <Text numberOfLines={2} variant="bodyMedium">{o.title}</Text>
                 <Text variant="caption" tone="tertiary">
                   {o.body}
                 </Text>

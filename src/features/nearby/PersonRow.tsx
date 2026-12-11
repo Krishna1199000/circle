@@ -4,6 +4,7 @@ import Animated from 'react-native-reanimated';
 import { Avatar, Badge, Text, space, usePressScale, type BadgeData, themedStyles } from '@/ui';
 import type { RequestState } from '@/types/models';
 import { PersonAvatar } from '@/features/media/PersonAvatar';
+import { firstGrapheme } from '@/lib/initial';
 
 interface PersonRowProps {
   name: string;
@@ -47,10 +48,15 @@ export function PersonRow({
       >
         <PersonAvatar size={56} initial={name} photo={photo} live={live} />
         <View style={styles.text}>
-          <Text variant="h2" numberOfLines={1}>
-            {isInitial ? name.slice(0, 1) : name}
-            {age ? <Text variant="h2" tone="secondary">{`, ${age}`}</Text> : null}
-          </Text>
+          {/* A long name gives way; the age never does */}
+          <View style={styles.nameLine}>
+            <Text variant="h2" numberOfLines={1} style={styles.name}>
+              {isInitial ? firstGrapheme(name) : name}
+            </Text>
+            {age ? (
+              <Text variant="h2" tone="secondary" style={styles.age}>{`, ${age}`}</Text>
+            ) : null}
+          </View>
           <Text variant="caption" tone="tertiary" numberOfLines={1}>
             <Text variant="caption" tone="live">{`${compatibility}% vibe`}</Text>
             {rest ? `  ·  ${rest}` : ''}
@@ -78,7 +84,18 @@ const styles = themedStyles(() => ({
   },
   text: {
     flex: 1,
+    minWidth: 0,
     gap: space.xs,
+  },
+  nameLine: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+  },
+  name: {
+    flexShrink: 1,
+  },
+  age: {
+    flexShrink: 0,
   },
   badges: {
     flexDirection: 'row',

@@ -177,7 +177,7 @@ const styles = themedStyles(() => ({
     height: 240,
     borderRadius: radius.lg,
     borderWidth: 2,
-    borderColor: color.accent.primary,
+    borderColor: color.media.text,
   },
   sheet: { gap: space.lg },
   guest: { flexDirection: 'row', alignItems: 'center', gap: space.md },

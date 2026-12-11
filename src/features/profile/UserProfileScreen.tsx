@@ -22,6 +22,7 @@ import {
 } from '@/ui';
 import { friendlyError } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
+import { firstGrapheme } from '@/lib/initial';
 import { BadgeShelf } from '@/features/badges/BadgeShelf';
 import { conversationWith, useRespondRequest, useUserView } from './api';
 import { FullProfileView } from './FullProfileView';
@@ -134,7 +135,7 @@ function LimitedProfile({
   const router = useRouter();
   const [requestOpen, setRequestOpen] = useState(false);
   const respond = useRespondRequest();
-  const name = view.is_initial ? view.display_name.slice(0, 1) : view.display_name;
+  const name = view.is_initial ? firstGrapheme(view.display_name) : view.display_name;
   const meta = [`${view.compatibility}% vibe`, view.distance_band, view.at_same_venue ? 'Here now' : null]
     .filter(Boolean)
     .join('  ·  ');

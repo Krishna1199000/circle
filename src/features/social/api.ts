@@ -64,7 +64,8 @@ export function useIcebreakers(other: string | null | undefined) {
 
 // ── Memes ──
 export function useMemes(tag = 'all') {
-  return useQuery({ queryKey: socialKeys.memes(tag), queryFn: () => rpc<Meme[]>('memes_feed', { tag }) });
+  // Switching tags keeps the current memes up until the new ones land
+  return useQuery({ queryKey: socialKeys.memes(tag), queryFn: () => rpc<Meme[]>('memes_feed', { tag }), placeholderData: (prev) => prev });
 }
 
 /**

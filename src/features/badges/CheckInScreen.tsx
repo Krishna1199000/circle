@@ -330,8 +330,8 @@ export function CheckInScreen() {
                   <Icon name={CATEGORY_ICON[p.category] ?? 'pin'} size={20} />
                 </View>
                 <View style={styles.flex}>
-                  <Text variant="bodyMedium">{p.name}</Text>
-                  <Text variant="caption" tone="tertiary">
+                  <Text variant="bodyMedium" numberOfLines={1}>{p.name}</Text>
+                  <Text variant="caption" tone="tertiary" numberOfLines={1}>
                     {p.event_name ? `${p.event_name}  ·  ` : ''}
                     {p.area}
                   </Text>

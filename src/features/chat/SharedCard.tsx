@@ -287,7 +287,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.lg,
     backgroundColor: color.bg.raised,
     borderWidth: 1.5,
-    borderColor: color.accent.line,
+    borderColor: color.line.subtle,
   },
   totMine: {
     backgroundColor: color.bg.elevated,

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, LayoutChangeEvent, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
   Extrapolation,
@@ -157,7 +156,6 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
                 <BlurView intensity={Platform.OS === 'ios' ? 75 : 50} tint={color.blur} style={StyleSheet.absoluteFill} />
               )}
               <View style={[StyleSheet.absoluteFill, styles.panelTint]} pointerEvents="none" />
-              <LinearGradient colors={[color.accent.soft, 'rgba(0, 0, 0, 0)']} locations={[0, 0.6]} style={styles.light} pointerEvents="none" />
               <View style={styles.handle} />
               {title ? (
                 <Text variant="h2" style={styles.title}>
@@ -193,18 +191,10 @@ const styles = themedStyles(() => ({
     borderWidth: 1,
     borderBottomWidth: 0,
     borderColor: color.glassLine,
-    borderTopColor: color.accent.line,
     overflow: 'hidden',
     paddingHorizontal: screenPadding,
     paddingTop: space.md,
     marginBottom: -UNDERHANG,
-  },
-  light: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 160,
   },
   handle: {
     alignSelf: 'center',

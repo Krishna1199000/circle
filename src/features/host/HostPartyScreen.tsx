@@ -9,7 +9,7 @@ import { haptics } from '@/lib/haptics';
 import { friendlyError } from '@/lib/errors';
 import { DateChips, SlotChips, Stepper } from '@/features/explore/components';
 import { nextDays, withSlot } from '@/features/explore/format';
-import { shareInvite, useCreateParty } from '@/features/explore/api';
+import { useCreateParty } from '@/features/explore/api';
 import { PlacePicker, areaFrom, type PickedPlace } from './PlacePicker';
 
 const TIMES = ['7:00 PM', '8:00 PM', '9:00 PM', '10:00 PM', '11:00 PM'];
@@ -127,8 +127,7 @@ export function HostPartyScreen() {
         onSuccess: (party) => {
           haptics.success();
           toast('Your invite is ready.');
-          router.replace({ pathname: '/explore/party/[id]', params: { id: party.id } });
-          setTimeout(() => shareInvite(party), 900);
+          router.replace({ pathname: '/explore/party/[id]', params: { id: party.id, fresh: '1' } });
         },
         onError: (e) => toast(friendlyError(e), 'danger'),
       },
@@ -321,14 +320,14 @@ const styles = themedStyles(() => ({
     paddingHorizontal: space.sm,
     paddingVertical: 2,
     borderRadius: radius.xs,
-    backgroundColor: color.accent.primary,
+    backgroundColor: color.media.scrim,
   },
   coverText: {
     fontFamily: font.sansBold,
     fontSize: 11,
     lineHeight: 14,
     letterSpacing: 0.6,
-    color: color.accent.on,
+    color: color.media.text,
   },
   remove: {
     position: 'absolute',

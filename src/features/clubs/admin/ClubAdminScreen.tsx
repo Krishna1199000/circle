@@ -270,8 +270,8 @@ function TeamTab({ home }: { home: ClubAdminHome }) {
             <View style={styles.guest}>
               <Avatar size={36} initial={s.name?.[0] ?? '?'} />
               <View style={styles.flex}>
-                <Text variant="secondaryMedium">{s.name ?? 'Someone'}</Text>
-                <Text variant="caption" tone="secondary">
+                <Text numberOfLines={1} variant="secondaryMedium">{s.name ?? 'Someone'}</Text>
+                <Text numberOfLines={1} variant="caption" tone="secondary">
                   {s.username ? `@${s.username} · ` : ''}
                   {ROLES.find((r) => r.value === s.role)?.label ?? s.role}
                 </Text>

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View } from 'react-native';
 import { Button, Chip, space, themedStyles } from '@/ui';
 import type { OnboardingQuestion } from '@/types/models';
 
@@ -28,10 +28,20 @@ export function ChoiceComposer({ question, initial, onSubmit }: Props) {
     });
   };
 
+  // The selection changes on the tap; the hand-off waits a beat so the chip visibly fills first.
+  // A second tap inside that beat replaces the first instead of sending two answers.
+  const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (pending.current) clearTimeout(pending.current);
+  }, []);
+
   const choose = (value: string) => {
     setSingle(value);
-    // A beat so the chip visibly fills before the conversation moves on
-    setTimeout(() => onSubmit(value), 180);
+    if (pending.current) clearTimeout(pending.current);
+    pending.current = setTimeout(() => {
+      pending.current = null;
+      onSubmit(value);
+    }, 180);
   };
 
   return (

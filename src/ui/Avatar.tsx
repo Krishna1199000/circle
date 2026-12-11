@@ -1,6 +1,9 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Image } from 'expo-image';
+import { initialOf } from '@/lib/initial';
+import { Icon } from './icons';
+import { useStressOn } from './stress';
 import { Text } from './Text';
 import { color, font, themedStyles } from './tokens';
 
@@ -21,16 +24,19 @@ const TINTS = ['lilac', 'pink', 'sky', 'orange', 'mint'] as const;
 
 /** Stable sticker colour for a letter, so "M" always looks like "M". */
 export function initialTint(initial?: string): { fg: string; bg: string } {
-  const code = (initial ?? '?').toUpperCase().charCodeAt(0) || 0;
+  const code = initialOf(initial || '?').codePointAt(0) ?? 0;
   const k = TINTS[code % TINTS.length];
   const s = color.sticker;
   return { fg: s[k], bg: s[`${k}Soft` as const] };
 }
 
-export function Avatar({ size = 56, initial, uri, live, ring, accessibilityLabel }: AvatarProps) {
+export function Avatar({ size = 56, initial, uri: photoUri, live, ring, accessibilityLabel }: AvatarProps) {
   const r = size / 2;
   const dot = Math.max(8, Math.round(size * 0.18));
-  const tint = initialTint(initial);
+  // Worst-case mode (development only) drops every photo to test the initial fallback
+  const uri = useStressOn() ? null : photoUri;
+  const letter = initialOf(initial);
+  const tint = initialTint(letter);
   const inner = ring ? size - 6 : size;
 
   const face = uri ? (
@@ -44,18 +50,23 @@ export function Avatar({ size = 56, initial, uri, live, ring, accessibilityLabel
   ) : (
     <View style={[styles.disc, { width: inner, height: inner, borderRadius: inner / 2 }]}>
       <View style={[styles.discTint, { backgroundColor: tint.bg, borderRadius: inner / 2 }]} />
-      <Text
-        // The letter is drawn to fit its disc, so it doesn't grow with text size
-        maxFontSizeMultiplier={1}
-        style={{
-          fontFamily: font.black,
-          fontSize: Math.round(inner * 0.46),
-          lineHeight: Math.round(inner * 0.58),
-          color: tint.fg,
-        }}
-      >
-        {(initial ?? '').slice(0, 1).toUpperCase()}
-      </Text>
+      {letter ? (
+        <Text
+          // The letter is drawn to fit its disc, so it doesn't grow with text size
+          maxFontSizeMultiplier={1}
+          style={{
+            fontFamily: font.black,
+            fontSize: Math.round(inner * 0.46),
+            lineHeight: Math.round(inner * 0.58),
+            color: tint.fg,
+          }}
+        >
+          {letter}
+        </Text>
+      ) : (
+        // No name yet (or only spaces): a person glyph rather than an empty disc
+        <Icon name="profile" size={Math.round(inner * 0.5)} color={tint.fg} />
+      )}
     </View>
   );
 
@@ -94,7 +105,7 @@ const styles = themedStyles(() => ({
   },
   ring: {
     borderWidth: 2,
-    borderColor: color.accent.primary,
+    borderColor: color.text.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },

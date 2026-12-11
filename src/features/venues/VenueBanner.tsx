@@ -8,8 +8,12 @@ import { errorCode, friendlyError } from '@/lib/errors';
 import { useConfirmHere } from '@/features/nearby/api';
 import type { CurrentVenue } from '@/types/models';
 
-/** "You're at Soho House. 12 people on Circle are here." (claude.md §7.4) */
-export function VenueBanner({ venue }: { venue: CurrentVenue }) {
+/**
+ * "You're at Soho House. 12 people on Circle are here." (claude.md §7.4)
+ * `floating`: it arrives after the list, so it floats above the tab bar instead of being
+ * inserted above the rows and pushing them down while someone is about to tap one.
+ */
+export function VenueBanner({ venue, floating = false }: { venue: CurrentVenue; floating?: boolean }) {
   const router = useRouter();
   const people = peopleLine(venue.people_here);
 
@@ -19,7 +23,7 @@ export function VenueBanner({ venue }: { venue: CurrentVenue }) {
         onPress={() => router.push({ pathname: '/venue/[id]', params: { id: venue.venue_id } })}
         accessibilityRole="button"
         accessibilityLabel={`You're at ${venue.name}. ${people}`}
-        style={styles.banner}
+        style={[styles.banner, floating && styles.floating]}
       >
         <View style={styles.live} />
         <View style={styles.text}>
@@ -40,7 +44,7 @@ const peopleLine = (n: number) =>
   n === 0 ? 'No one else on Circle is here yet.' : `${n} ${n === 1 ? 'person' : 'people'} on Circle ${n === 1 ? 'is' : 'are'} here.`;
 
 /** Inside a venue's walls but not checked in yet: "Are you at Soho House?" [I'm here] */
-export function HereBanner({ venue }: { venue: CurrentVenue }) {
+export function HereBanner({ venue, floating = false }: { venue: CurrentVenue; floating?: boolean }) {
   const router = useRouter();
   const confirm = useConfirmHere();
 
@@ -60,7 +64,7 @@ export function HereBanner({ venue }: { venue: CurrentVenue }) {
     });
 
   return (
-    <Animated.View entering={enter.rise} style={[styles.banner, styles.ask]}>
+    <Animated.View entering={enter.rise} style={[styles.banner, styles.ask, floating && styles.floating]}>
       <View style={styles.text}>
         <Text variant="secondaryMedium" numberOfLines={1}>
           Are you at {venue.name}?
@@ -98,6 +102,19 @@ const styles = themedStyles(() => ({
     gap: 2,
   },
   ask: {
-    borderColor: color.accent.line,
+    borderColor: color.line.strong,
+  },
+  /** Floating over the list, like a toast: raised surface and a soft shadow, no gap below */
+  floating: {
+    marginBottom: 0,
+    backgroundColor: color.bg.elevated,
+    shadowColor: color.shadow,
+    shadowOpacity: 0.3,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 10,
   },
 }));
+
+/** Height of a banner (padding + two text lines), so a list can leave room under it */
+export const BANNER_HEIGHT = space.lg * 2 + 20 + 2 + 18;

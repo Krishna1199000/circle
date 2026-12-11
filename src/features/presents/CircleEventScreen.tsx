@@ -58,7 +58,7 @@ function Sparks({ e }: { e: CircleEvent }) {
           return (
             <Pressable key={p.user_id} onPress={() => toggle(p)} style={[styles.spark, on && styles.sparkOn]} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${p.initial}, ${p.age}`}>
               <PersonAvatar size={52} initial={p.first_name ?? p.initial} photo={p.photo} />
-              <Text variant="secondaryMedium">
+              <Text numberOfLines={1} variant="secondaryMedium">
                 {p.first_name ?? p.initial}, {p.age}
               </Text>
               {on ? (
@@ -72,10 +72,10 @@ function Sparks({ e }: { e: CircleEvent }) {
       </View>
       {result ? (
         <Animated.View entering={ZoomIn.springify().damping(14)} style={styles.match}>
-          <Text style={styles.matchTitle} tone="onAccent">
+          <Text style={styles.matchTitle}>
             {result.length ? `${result.length} mutual spark${result.length > 1 ? 's' : ''}` : 'sparks sent'}
           </Text>
-          <Text variant="secondary" tone="onAccent">
+          <Text variant="secondary" tone="secondary">
             {result.length ? `${result.map((r) => r.first_name).join(', ')} picked you too. You're connected, chats are open.` : "No mutuals yet. If they pick you later, you'll both get a ping."}
           </Text>
         </Animated.View>
@@ -192,16 +192,16 @@ export function CircleEventScreen() {
 
           {e.status === 'confirmed' && e.pass_code ? (
             <Animated.View entering={reduce ? undefined : ZoomIn.springify().damping(14)} style={styles.pass}>
-              <Text variant="overline" tone="onAccent">
+              <Text variant="overline" tone="secondary">
                 Your pass
               </Text>
               <View style={styles.qr}>
                 <TicketPattern value={e.pass_code} size={150} />
               </View>
-              <Text style={styles.passCode} tone="onAccent">
+              <Text style={styles.passCode}>
                 {e.pass_code}
               </Text>
-              <Text variant="caption" tone="onAccent" align="center">
+              <Text variant="caption" tone="secondary" align="center">
                 scan at the door to check in and earn “{e.badge}”
               </Text>
             </Animated.View>
@@ -231,7 +231,7 @@ export function CircleEventScreen() {
             {e.how.map((h, i) => (
               <Animated.View key={h} entering={riseAt(i, 60)} style={styles.step}>
                 <View style={styles.stepNum}>
-                  <Text style={styles.stepNumText} tone="onAccent">
+                  <Text style={styles.stepNumText}>
                     {i + 1}
                   </Text>
                 </View>
@@ -342,7 +342,7 @@ const styles = themedStyles(() => ({
     marginTop: space.xl,
     padding: space.xl,
     borderRadius: radius.xl,
-    backgroundColor: color.accent.primary,
+    backgroundColor: color.sticker.mintSoft,
   },
   qr: {
     padding: space.md,
@@ -389,7 +389,7 @@ const styles = themedStyles(() => ({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: color.accent.primary,
+    backgroundColor: color.fill.secondary,
   },
   stepNumText: {
     fontFamily: font.display,
@@ -435,7 +435,7 @@ const styles = themedStyles(() => ({
     padding: space.lg,
     gap: space.xs,
     borderRadius: radius.xl,
-    backgroundColor: color.accent.primary,
+    backgroundColor: color.sticker.mintSoft,
   },
   matchTitle: {
     fontFamily: font.black,

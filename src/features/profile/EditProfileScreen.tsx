@@ -119,6 +119,7 @@ export function EditProfileScreen() {
           autoCorrect={false}
           maxLength={24}
           error={usernameError}
+          validates
           hint={usernameChanged && usernameCheck.data?.available ? 'Available.' : 'How people find you on Circle.'}
         />
         <Input label="City" value={city} onChangeText={setCity} autoCapitalize="words" maxLength={80} />

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button, Chip, Divider, Input, Sheet, Text, space, toast, themedStyles } from '@/ui';
@@ -28,14 +28,16 @@ export function SafetySheet({ visible, onClose, userId, name, connected }: Props
   const remove = useRemoveFromCircle();
   const report = useReportUser();
 
-  const close = () => {
-    onClose();
-    setTimeout(() => {
-      setMode('menu');
-      setReason(null);
-      setDetails('');
-    }, 300);
-  };
+  // Start fresh each time it opens. Resetting on open, not on a timer after closing, means a
+  // quick close-and-reopen can't have a stale reset yank the menu back mid-report.
+  useEffect(() => {
+    if (!visible) return;
+    setMode('menu');
+    setReason(null);
+    setDetails('');
+  }, [visible]);
+
+  const close = () => onClose();
 
   const leave = () => {
     close();

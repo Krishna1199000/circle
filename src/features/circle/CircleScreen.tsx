@@ -34,6 +34,7 @@ import { sharePreview } from '@/features/chat/SharedCard';
 import { PersonAvatar } from '@/features/media/PersonAvatar';
 import { useCirclePeople, useConversations, useIncomingRequests } from './api';
 import { relativeTime } from './time';
+import { firstGrapheme } from '@/lib/initial';
 import type { CirclePerson, ConversationSummary, IncomingRequest } from '@/types/models';
 
 type Segment = 'chats' | 'requests' | 'people';
@@ -152,7 +153,7 @@ function Chats({ query }: { query: ReturnType<typeof useConversations> }) {
 function RequestRow({ item }: { item: IncomingRequest }) {
   const router = useRouter();
   const respond = useRespondRequest();
-  const name = item.is_initial ? item.display_name.slice(0, 1) : item.display_name;
+  const name = item.is_initial ? firstGrapheme(item.display_name) : item.display_name;
 
   const act = (accept: boolean) =>
     respond.mutate(
@@ -178,11 +179,16 @@ function RequestRow({ item }: { item: IncomingRequest }) {
       >
         <PersonAvatar size={52} initial={item.display_name} photo={item.photo_path} />
         <View style={styles.rowText}>
-          <Text variant="h2">
-            {name}
-            {item.age ? <Text variant="h2" tone="secondary">{`, ${item.age}`}</Text> : null}
-          </Text>
-          <Text variant="caption" tone="tertiary">
+          {/* A long name gives way; the age never does */}
+          <View style={styles.nameLine}>
+            <Text variant="h2" numberOfLines={1} style={styles.shrink}>
+              {name}
+            </Text>
+            {item.age ? (
+              <Text variant="h2" tone="secondary" style={styles.keep}>{`, ${item.age}`}</Text>
+            ) : null}
+          </View>
+          <Text variant="caption" tone="tertiary" numberOfLines={1}>
             {`${item.compatibility}% vibe  ·  ${relativeTime(item.created_at)}`}
           </Text>
         </View>
@@ -361,7 +367,18 @@ const styles = themedStyles(() => ({
   },
   rowText: {
     flex: 1,
+    minWidth: 0,
     gap: space.xs,
+  },
+  nameLine: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+  },
+  shrink: {
+    flexShrink: 1,
+  },
+  keep: {
+    flexShrink: 0,
   },
   rowTop: {
     flexDirection: 'row',

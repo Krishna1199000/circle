@@ -81,7 +81,7 @@ export function BookArtistScreen() {
           return (
             <Pressable key={p.id} onPress={() => setPkgId(p.id)} style={[styles.pkg, on && styles.pkgOn]} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={p.name}>
               <View style={styles.flex}>
-                <Text variant="bodyMedium">{p.name}</Text>
+                <Text numberOfLines={1} variant="bodyMedium">{p.name}</Text>
                 <Text variant="caption" tone="tertiary">
                   {p.duration}
                 </Text>

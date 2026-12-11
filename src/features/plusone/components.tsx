@@ -81,7 +81,7 @@ export function PlusOneCard({ req, onPress, width }: { req: PlusOneRequest; onPr
             <Text variant="h2" numberOfLines={1}>
               {req.venue.name}
             </Text>
-            <Text variant="caption" tone="secondary">
+            <Text numberOfLines={1} variant="caption" tone="secondary">
               {req.venue.area}
             </Text>
           </View>
@@ -163,14 +163,14 @@ const styles = themedStyles(() => ({
     paddingHorizontal: space.sm,
     paddingVertical: 3,
     borderBottomRightRadius: radius.xs,
-    backgroundColor: color.accent.primary,
+    backgroundColor: color.media.scrim,
   },
   ribbonText: {
     fontFamily: font.sansBold,
     fontSize: 11,
     lineHeight: 13,
     letterSpacing: 0.6,
-    color: color.accent.on,
+    color: color.media.text,
   },
   when: {
     position: 'absolute',

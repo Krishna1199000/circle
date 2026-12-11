@@ -22,7 +22,7 @@ function PersonOption({ person, selected, onToggle }: { person: CirclePerson; se
       accessibilityLabel={person.first_name}
     >
       <Avatar size={40} uri={photo.data} initial={person.first_name} />
-      <Text variant="body" style={styles.flex}>
+      <Text numberOfLines={1} variant="body" style={styles.flex}>
         {person.first_name}
       </Text>
       <View style={[styles.check, selected && styles.checkOn]}>

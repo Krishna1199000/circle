@@ -6,6 +6,8 @@ import { useAroundYou, useSceneRadius } from './api';
 import { PersonTile } from './PersonTile';
 
 const TILE = 150;
+/** PersonTile's height: padding, avatar, name, vibe, badge row and action button */
+const TILE_HEIGHT = 195;
 
 /** People on Circle within the chosen radius, wherever they are (not only at venues). Distance is a band, never exact. */
 export function AroundYou() {
@@ -13,11 +15,23 @@ export function AroundYou() {
   const km = useSceneRadius((s) => s.radius) / 1000;
 
   if (people.isPending) {
+    // The same boxes as the loaded section (label line, tile, distance line), so Home doesn't
+    // jump when people arrive
     return (
-      <View style={styles.row}>
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} width={TILE} height={196} corner={radius.lg} />
-        ))}
+      <View style={styles.wrap} accessibilityLabel="Loading people around you">
+        <View style={styles.labelBox}>
+          <Skeleton width={160} height={10} />
+        </View>
+        <View style={[styles.row, styles.skeletonRow]}>
+          {[0, 1, 2].map((i) => (
+            <View key={i} style={styles.item}>
+              <Skeleton width={TILE} height={TILE_HEIGHT} corner={radius.lg} />
+              <View style={styles.captionBox}>
+                <Skeleton width={72} height={10} />
+              </View>
+            </View>
+          ))}
+        </View>
       </View>
     );
   }
@@ -85,6 +99,19 @@ const styles = themedStyles(() => ({
   },
   item: {
     gap: space.xs,
+  },
+  // Line boxes of the overline (14) and caption (18) text
+  labelBox: {
+    height: 14,
+    justifyContent: 'center',
+  },
+  captionBox: {
+    height: 18,
+    justifyContent: 'center',
+  },
+  skeletonRow: {
+    paddingHorizontal: 0,
+    overflow: 'hidden',
   },
   distance: {
     flexDirection: 'row',

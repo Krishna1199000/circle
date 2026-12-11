@@ -230,7 +230,7 @@ export function MemoriesScreen() {
                       </Text>
                       {p.verified ? <Icon name="verified" size={14} filled color={color.text.primary} /> : null}
                     </View>
-                    <Text variant="caption" tone="tertiary">
+                    <Text numberOfLines={1} variant="caption" tone="tertiary">
                       {p.city} · {p.visits} {p.visits === 1 ? 'moment' : 'moments'}
                     </Text>
                   </View>
@@ -357,7 +357,7 @@ const styles = themedStyles(() => ({
     paddingHorizontal: space.sm,
     paddingVertical: space.xs,
     borderRadius: radius.full,
-    backgroundColor: color.accent.primary,
+    backgroundColor: color.media.scrim,
   },
   kindText: {
     fontFamily: font.sansBold,

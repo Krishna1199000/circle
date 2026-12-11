@@ -32,14 +32,14 @@ export function Badge({ badge, size = 'shelf' }: BadgeProps) {
   const medallion = (
     <View style={{ width: d, height: d }}>
       <Svg width={d} height={d}>
-        <Circle cx={r} cy={r} r={r - 0.75} fill={verified ? color.accent.soft : color.bg.raised} stroke={ring} strokeWidth={1.5} />
+        <Circle cx={r} cy={r} r={r - 0.75} fill={verified ? color.fill.secondary : color.bg.raised} stroke={ring} strokeWidth={1.5} />
         {size === 'shelf' ? (
           <Circle
             cx={r}
             cy={r}
             r={r - 5}
             fill="none"
-            stroke={verified ? color.accent.line : color.line.strong}
+            stroke={verified ? color.text.secondary : color.line.strong}
             strokeWidth={0.5}
             strokeDasharray={verified ? undefined : '2 3'}
           />

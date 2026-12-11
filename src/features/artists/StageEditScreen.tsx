@@ -334,14 +334,14 @@ const styles = themedStyles(() => ({
     bottom: space.xs,
     paddingHorizontal: space.xs,
     borderRadius: radius.xs,
-    backgroundColor: color.accent.primary,
+    backgroundColor: color.media.scrim,
   },
   coverText: {
     fontFamily: font.sansBold,
     fontSize: 11,
     lineHeight: 14,
     letterSpacing: 0.5,
-    color: color.accent.on,
+    color: color.media.text,
   },
   remove: {
     position: 'absolute',

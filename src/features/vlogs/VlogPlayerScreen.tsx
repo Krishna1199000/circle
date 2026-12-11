@@ -82,7 +82,7 @@ function CommentsSheet({ vlogId, visible, onClose }: { vlogId: string; visible: 
             <View key={c.id} style={styles.comment}>
               <Avatar size={32} uri={c.photo} initial={c.name} />
               <View style={styles.flex}>
-                <Text variant="caption" tone="secondary">
+                <Text variant="caption" tone="secondary" numberOfLines={1}>
                   {c.name}
                   {`  ·  ${relativeTime(c.created_at)}`}
                 </Text>
@@ -217,10 +217,12 @@ export function VlogPlayerScreen() {
             <Avatar size={44} uri={v.creator.photo} initial={v.creator.name} />
             <View style={styles.flex}>
               <View style={styles.nameRow}>
-                <Text variant="bodyMedium">{v.creator.name}</Text>
+                <Text variant="bodyMedium" numberOfLines={1} style={styles.shrink}>
+                  {v.creator.name}
+                </Text>
                 {v.creator.verified ? <Icon name="verified" size={14} color={color.text.secondary} /> : null}
               </View>
-              <Text variant="caption" tone="tertiary">
+              <Text numberOfLines={1} variant="caption" tone="tertiary">
                 {v.creator.connected
                   ? `${v.creator.username ? `@${v.creator.username}` : ''}${v.creator.followers ? `  ·  ${compact(v.creator.followers)} followers` : ''}`
                   : 'Connect to see who made this'}
@@ -352,6 +354,10 @@ const styles = themedStyles(() => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.xs,
+  },
+  // A long name truncates; the verified mark after it stays visible
+  shrink: {
+    flexShrink: 1,
   },
   tag: {
     flexDirection: 'row',

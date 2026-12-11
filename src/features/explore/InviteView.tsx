@@ -14,6 +14,7 @@ import {
   GlassSurface,
   Icon,
   MapPreview,
+  Skeleton,
   Spinner,
   Text,
   Wordmark,
@@ -221,14 +222,24 @@ function WeatherCard({ party }: { party: HouseParty }) {
   return (
     <GlassCard icon="cloudSun" title="Weather" subtitle="On the day">
       {!w.data ? (
-        <View style={styles.weatherLoading}>
-          <Spinner size={22} />
+        // Same boxes as the forecast below (city + temperature, then the hours row), so the card
+        // doesn't grow and push the page when the weather arrives
+        <View accessibilityLabel="Loading the weather">
+          <View style={styles.skelCity}>
+            <Skeleton width={72} height={14} />
+          </View>
+          <View style={styles.skelTemp}>
+            <Skeleton width={96} height={48} />
+          </View>
+          <View style={styles.hours}>
+            <Skeleton height={62} />
+          </View>
         </View>
       ) : (
         <Animated.View entering={FadeIn.duration(300)}>
           <View style={styles.weatherTop}>
             <View style={styles.flex}>
-              <Text variant="secondaryMedium">{party.city}</Text>
+              <Text numberOfLines={1} variant="secondaryMedium">{party.city}</Text>
               <Text style={styles.temp}>{w.data.temp}°</Text>
             </View>
             <View style={styles.weatherRight}>
@@ -604,9 +615,14 @@ const styles = themedStyles(() => ({
     borderRadius: radius.full,
     backgroundColor: color.fill.highlight,
   },
-  weatherLoading: {
-    alignItems: 'center',
-    paddingVertical: space.lg,
+  // Line boxes of the real forecast: secondaryMedium (20) and the 62pt temperature
+  skelCity: {
+    height: 20,
+    justifyContent: 'center',
+  },
+  skelTemp: {
+    height: 62,
+    justifyContent: 'center',
   },
   weatherTop: {
     flexDirection: 'row',

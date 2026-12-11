@@ -108,8 +108,8 @@ export function FestScreen() {
 
           {f.my_pass ? (
             <Animated.View entering={reduce ? undefined : ZoomIn.springify().damping(14)} style={styles.got}>
-              <Icon name="ticket" size={22} color={color.accent.on} />
-              <Text variant="bodyMedium" tone="onAccent" style={styles.flex}>
+              <Icon name="ticket" size={22} color={color.sticker.mint} />
+              <Text variant="bodyMedium" style={styles.flex}>
                 pass secured. check in at the gate to earn the {f.name} badge.
               </Text>
             </Animated.View>
@@ -311,7 +311,7 @@ const styles = themedStyles(() => ({
     marginTop: space.md,
     padding: space.lg,
     borderRadius: radius.lg,
-    backgroundColor: color.accent.primary,
+    backgroundColor: color.sticker.mintSoft,
   },
   actions: {
     flexDirection: 'row',

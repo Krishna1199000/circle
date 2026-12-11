@@ -123,7 +123,7 @@ export function ArtistScreen() {
                   accessibilityLabel={`${p.name}, ${p.duration}, ${price(p.price)}`}
                 >
                   <View style={styles.flex}>
-                    <Text variant="bodyMedium">{p.name}</Text>
+                    <Text numberOfLines={1} variant="bodyMedium">{p.name}</Text>
                     <Text variant="caption" tone="tertiary">
                       {p.duration}
                       {p.description ? ` · ${p.description}` : ''}
@@ -161,7 +161,7 @@ export function ArtistScreen() {
               {a.reviews.map((r) => (
                 <View key={r.id} style={styles.review}>
                   <View style={styles.inline}>
-                    <Text variant="secondaryMedium">{r.name}</Text>
+                    <Text numberOfLines={1} variant="secondaryMedium">{r.name}</Text>
                     <Stars rating={r.rating} size={10} />
                   </View>
                   <Text variant="secondary" tone="secondary">

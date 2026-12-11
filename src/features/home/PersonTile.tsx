@@ -35,7 +35,7 @@ export function PersonTile({ person, width }: { person: ScenePerson; width: numb
     >
       {person.compatibility >= 88 && !person.connected ? (
         <View style={styles.hot}>
-          <Icon name="fire" size={11} filled color={color.accent.on} />
+          <Icon name="fire" size={11} filled color={color.text.inverse} />
         </View>
       ) : null}
       <Avatar size={52} initial={person.initial} uri={photo.data} ring={person.connected} />
@@ -83,7 +83,7 @@ const styles = themedStyles(() => ({
   },
   squad: {
     borderWidth: 1.5,
-    borderColor: color.accent.line,
+    borderColor: color.line.strong,
   },
   hot: {
     position: 'absolute',
@@ -94,7 +94,7 @@ const styles = themedStyles(() => ({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: color.accent.primary,
+    backgroundColor: color.text.primary,
   },
   name: {
     marginTop: 2,

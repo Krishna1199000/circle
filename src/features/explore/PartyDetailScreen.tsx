@@ -1,17 +1,30 @@
-import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { IconButton, LoadingView, Screen, StateView, color, themedStyles } from '@/ui';
 import { ShareSheet } from '@/features/share/ShareSheet';
 import { InviteView } from './InviteView';
-import { useParty } from './api';
+import { shareInvite, useParty } from './api';
 
 /** A house party, shown as its invite (iCloud Invites style). */
 export function PartyDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, fresh } = useLocalSearchParams<{ id: string; fresh?: string }>();
   const router = useRouter();
   const party = useParty(id);
   const [shareOpen, setShareOpen] = useState(false);
+  const offered = useRef(false);
+
+  // Just created: offer the share sheet once the invite has settled on screen. The timer lives
+  // with this screen, so leaving before it fires cancels it instead of popping a sheet elsewhere.
+  const data = party.data;
+  useEffect(() => {
+    if (!fresh || !data || offered.current) return;
+    const t = setTimeout(() => {
+      offered.current = true;
+      void shareInvite(data);
+    }, 600);
+    return () => clearTimeout(t);
+  }, [fresh, data]);
 
   if (party.isPending) return <LoadingView />;
   if (party.isError || !party.data) {

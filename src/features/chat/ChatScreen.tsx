@@ -241,8 +241,8 @@ export function ChatScreen() {
           accessibilityLabel={summary ? `${summary.first_name}, view profile` : 'View profile'}
         >
           <Avatar size={36} uri={photo.data} initial={summary?.first_name ?? ''} />
-          <View>
-            <Text variant="bodyMedium">{summary?.first_name ?? ''}</Text>
+          <View style={styles.whoText}>
+            <Text numberOfLines={1} variant="bodyMedium">{summary?.first_name ?? ''}</Text>
             {otherTyping ? (
               <Text variant="caption" tone="secondary">
                 typing…
@@ -469,6 +469,10 @@ const styles = themedStyles(() => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
+  },
+  // Lets a long name truncate instead of pushing the header's buttons off screen
+  whoText: {
+    flexShrink: 1,
   },
   loading: {
     padding: screenPadding,

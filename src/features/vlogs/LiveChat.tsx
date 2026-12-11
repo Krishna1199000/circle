@@ -100,8 +100,8 @@ const styles = themedStyles(() => ({
   hostTag: {
     fontFamily: font.sansBold,
     fontSize: 11,
-    color: color.accent.on,
-    backgroundColor: color.accent.primary,
+    color: color.text.inverse,
+    backgroundColor: color.text.primary,
   },
   hearts: {
     position: 'absolute',

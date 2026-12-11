@@ -137,14 +137,14 @@ const styles = themedStyles(() => ({
     paddingHorizontal: space.sm,
     paddingVertical: 3,
     borderBottomRightRadius: radius.xs,
-    backgroundColor: color.accent.primary,
+    backgroundColor: color.media.scrim,
   },
   ribbonText: {
     fontFamily: font.sansBold,
     fontSize: 11,
     lineHeight: 13,
     letterSpacing: 0.6,
-    color: color.accent.on,
+    color: color.media.text,
   },
   imageText: {
     padding: space.md,

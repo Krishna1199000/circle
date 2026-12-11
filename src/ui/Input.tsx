@@ -9,10 +9,15 @@ export interface InputProps extends Omit<TextInputProps, 'style' | 'placeholderT
   hint?: string;
   prefix?: string;
   trailing?: React.ReactNode;
+  /**
+   * The field shows errors: keep one line under it for the message even while there is none,
+   * so an error appearing never pushes the button below it.
+   */
+  validates?: boolean;
 }
 
 export const Input = forwardRef<TextInput, InputProps>(function Input(
-  { label, error, hint, prefix, trailing, onFocus, onBlur, ...rest },
+  { label, error, hint, prefix, trailing, validates = false, onFocus, onBlur, ...rest },
   ref,
 ) {
   const [focused, setFocused] = useState(false);
@@ -62,6 +67,10 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
       ) : hint ? (
         <Text variant="caption" tone="tertiary" style={styles.message}>
           {hint}
+        </Text>
+      ) : validates ? (
+        <Text variant="caption" style={styles.message} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {' '}
         </Text>
       ) : null}
     </View>

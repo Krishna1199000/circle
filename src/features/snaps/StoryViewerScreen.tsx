@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { scheduleOnRN } from 'react-native-worklets';
 import { Platform, Pressable, TextInput, View, useWindowDimensions, type FlatList } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Image } from 'expo-image';
@@ -45,18 +46,33 @@ function Segment({ state, progress }: { state: 'done' | 'active' | 'todo'; progr
   );
 }
 
-function StoryMedia({ story, active, onEnd, onReady }: { story: StoryItem; active: boolean; onEnd: () => void; onReady: (ms: number) => void }) {
+/**
+ * Reports how long the story runs once it can be shown; the card owns the clock. `playing` only
+ * pauses and resumes: the video keeps its source while paused, so it carries on from the same frame.
+ */
+function StoryMedia({
+  story,
+  active,
+  playing,
+  onEnd,
+  onReady,
+}: {
+  story: StoryItem;
+  active: boolean;
+  playing: boolean;
+  onEnd: () => void;
+  onReady: (ms: number) => void;
+}) {
   const url = useSignedUrl('stories', story.media_key);
-  const player = useVideoPlayer(story.media_type === 'video' && active ? url.data ?? null : null);
+  const video = story.media_type === 'video';
+  const player = useVideoPlayer(video && active ? url.data ?? null : null);
 
   useEffect(() => {
     if (!url.data || !active) return;
-    if (story.media_type === 'photo') {
+    if (!video) {
       onReady(PHOTO_MS);
-      const t = setTimeout(onEnd, PHOTO_MS);
-      return () => clearTimeout(t);
+      return;
     }
-    player.play();
     const status = player.addListener('statusChange', ({ status: s }) => {
       if (s === 'readyToPlay') onReady(player.duration * 1000);
     });
@@ -67,7 +83,13 @@ function StoryMedia({ story, active, onEnd, onReady }: { story: StoryItem; activ
     };
     // onEnd/onReady are recreated per story; the story key remounts this component
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [url.data, story.media_type, player, active]);
+  }, [url.data, video, player, active]);
+
+  useEffect(() => {
+    if (!video || !url.data || !active) return;
+    if (playing) player.play();
+    else player.pause();
+  }, [video, url.data, active, playing, player]);
 
   if (!url.data) return <Skeleton fill corner={0} />;
   return story.media_type === 'photo' || !active ? (
@@ -85,6 +107,7 @@ function StoryCard({
   scrollX,
   cardW,
   cardH,
+  frozen,
   onDone,
   onBack,
 }: {
@@ -94,26 +117,26 @@ function StoryCard({
   scrollX: SharedValue<number>;
   cardW: number;
   cardH: number;
+  /** Paused from outside, e.g. while a reply is being typed */
+  frozen: boolean;
   onDone: () => void;
   onBack: () => void;
 }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [held, setHeld] = useState(false);
+  const [clock, setClock] = useState<{ id: string; ms: number } | null>(null);
   const progress = useSharedValue(0);
   const del = useDeleteStory();
   const avatar = useSignedUrl('profile-photos', group.photo_path);
   const story = group.stories[Math.min(index, group.stories.length - 1)];
+  const ms = clock && story && clock.id === story.id ? clock.ms : 0;
+  const playing = active && !paused && !held && !frozen;
+  const isPhoto = story?.media_type === 'photo';
 
   useEffect(() => {
     if (active && story && !group.is_self) markStoryViewed(story.id).catch(() => undefined);
   }, [active, story, group.is_self]);
-
-  useEffect(() => {
-    if (!active) {
-      cancelAnimation(progress);
-      progress.value = 0;
-    }
-  }, [active, progress]);
 
   const go = (delta: number) => {
     const next = index + delta;
@@ -123,6 +146,28 @@ function StoryCard({
     else if (next < 0) onBack();
     else setIndex(next);
   };
+  const goRef = useRef(go);
+  goRef.current = go;
+  const advance = useCallback(() => goRef.current(1), []);
+
+  // A new story, or leaving this card, starts the bar from empty
+  useEffect(() => {
+    cancelAnimation(progress);
+    progress.value = 0;
+  }, [story?.id, active, progress]);
+
+  // One clock drives both the bar and a photo's advance. A pause stops it where it is and the
+  // resume runs only the time that was left, so the bar never jumps back.
+  useEffect(() => {
+    if (!playing || !ms) {
+      cancelAnimation(progress);
+      return;
+    }
+    const left = Math.max(0, (1 - progress.value) * ms);
+    progress.value = withTiming(1, { duration: left, easing: Easing.linear }, (finished) => {
+      if (finished && isPhoto) scheduleOnRN(advance);
+    });
+  }, [playing, ms, isPhoto, progress, advance]);
 
   const remove = async () => {
     if (!story) return;
@@ -161,12 +206,10 @@ function StoryCard({
           <StoryMedia
             key={story.id}
             story={story}
-            active={active && !paused}
+            active={active}
+            playing={playing}
             onEnd={() => go(1)}
-            onReady={(ms) => {
-              progress.value = 0;
-              progress.value = withTiming(1, { duration: ms, easing: Easing.linear });
-            }}
+            onReady={(d) => setClock({ id: story.id, ms: d })}
           />
         ) : null}
         <View style={styles.cardTop} pointerEvents="none">
@@ -178,8 +221,23 @@ function StoryCard({
         </View>
         {active ? (
           <View style={styles.taps}>
-            <Pressable style={styles.tapLeft} onPress={() => go(-1)} accessibilityLabel="Previous" />
-            <Pressable style={styles.tapRight} onPress={() => go(1)} accessibilityLabel="Next" />
+            {/* Tap to step; press and hold anywhere to pause */}
+            <Pressable
+              style={styles.tapLeft}
+              onPress={() => go(-1)}
+              onLongPress={() => setHeld(true)}
+              onPressOut={() => setHeld(false)}
+              delayLongPress={200}
+              accessibilityLabel="Previous"
+            />
+            <Pressable
+              style={styles.tapRight}
+              onPress={() => go(1)}
+              onLongPress={() => setHeld(true)}
+              onPressOut={() => setHeld(false)}
+              delayLongPress={200}
+              accessibilityLabel="Next"
+            />
           </View>
         ) : null}
       </View>
@@ -212,6 +270,7 @@ export function StoryViewerScreen() {
   const start = Math.max(0, groups.findIndex((g) => g.user_id === userId));
   const [active, setActive] = useState(start);
   const [reply, setReply] = useState('');
+  const [composing, setComposing] = useState(false);
   const list = useRef<FlatList<StoryGroup>>(null);
 
   const cardW = Math.min(width * 0.78, 440);
@@ -301,6 +360,7 @@ export function StoryViewerScreen() {
               scrollX={scrollX}
               cardW={cardW}
               cardH={cardH}
+              frozen={composing}
               onDone={() => goTo(k + 1)}
               onBack={() => goTo(k - 1)}
             />
@@ -314,6 +374,8 @@ export function StoryViewerScreen() {
                 value={reply}
                 onChangeText={setReply}
                 onSubmitEditing={() => sendReply(reply)}
+                onFocus={() => setComposing(true)}
+                onBlur={() => setComposing(false)}
                 placeholder={`Reply to ${current.first_name}…`}
                 placeholderTextColor={color.media.muted}
                 keyboardAppearance="dark"
@@ -400,8 +462,12 @@ const styles = themedStyles(() => ({
     backgroundColor: color.media.track,
     overflow: 'hidden',
   },
+  // Out of flow and childless, so animating its width lays nothing else out again
   segmentFill: {
-    height: 3,
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
     borderRadius: radius.full,
     backgroundColor: color.media.text,
   },

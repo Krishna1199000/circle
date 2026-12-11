@@ -50,7 +50,7 @@ export function FindScreen() {
             >
               <Avatar size={52} initial={match.initial} />
               <View style={styles.flex}>
-                <Text variant="bodyMedium">@{match.username}</Text>
+                <Text numberOfLines={1} variant="bodyMedium">@{match.username}</Text>
                 <Text variant="caption" tone="tertiary">
                   {match.is_self ? "That's you" : 'View profile and badges'}
                 </Text>

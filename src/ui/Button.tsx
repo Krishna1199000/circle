@@ -71,16 +71,18 @@ export function Button({
       >
         {solid && !disabled ? <AccentFill corner={radius.full} /> : null}
         {variant === 'secondary' ? <GlassFill corner={radius.full} /> : null}
+        {/* The label stays in place (hidden) while loading, so the button keeps its width */}
+        <View style={[styles.content, loading && styles.hidden]}>
+          {icon}
+          <Text variant="button" tone={labelTone} style={size === 'sm' ? styles.smLabel : undefined}>
+            {title}
+          </Text>
+        </View>
         {loading ? (
-          <Spinner size={20} tint={solid ? color.accent.on : color.text.primary} />
-        ) : (
-          <View style={styles.content}>
-            {icon}
-            <Text variant="button" tone={labelTone} style={size === 'sm' ? styles.smLabel : undefined}>
-              {title}
-            </Text>
+          <View style={styles.spinner} pointerEvents="none">
+            <Spinner size={20} tint={solid ? color.accent.on : color.text.primary} />
           </View>
-        )}
+        ) : null}
       </Pressable>
     </Animated.View>
   );
@@ -112,6 +114,18 @@ const styles = themedStyles(() => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
+  },
+  hidden: {
+    opacity: 0,
+  },
+  spinner: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   solid: glow(),
   disabled: {

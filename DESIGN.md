@@ -82,6 +82,32 @@ Circle follows Apple's colour model (HIG › Color, Dark Mode):
 - Every animation respects **Reduce Motion** (`.reduceMotion(ReduceMotion.System)` is already on the presets; screen pushes become fades).
 - Fades over photos use `EasedGradient` (13 stops on an eased curve) instead of a 2-stop gradient, which shows a visible band.
 
+**Animate transform and opacity only.** The one exception is a progress fill: it may animate `width` because it is absolutely positioned and has no children, so nothing else is laid out again. Every progress bar (stories, highlights, snaps, montage, onboarding, password meter) is built that way. Page dots move one pill with `translateX` instead of growing a dot.
+
+**Interruptions.** Anything in motion can be grabbed, tapped again or cancelled:
+- Animate from the current value, never from a fixed start. `Sheet` reverses from wherever it is if it's reopened while closing.
+- A "finished" callback only acts if the animation really finished (`if (finished)`), so a cancelled animation never fires its follow-up.
+- Change state on the tap, not after an animation. If something must wait a beat (a chip filling before onboarding moves on), keep the timer in a ref and **cancel it on the next tap and on unmount**.
+- Timers belong to the screen they affect. A share sheet that waits for a screen to settle runs from that screen, so leaving first cancels it.
+- Timed things pause when held. Stories and highlights pause on press-and-hold and while you type a reply. One clock drives both the bar and the advance, and a resume runs only the time that was left.
+- Anything that can end in more than one way (a timer, a swipe, a tap) ends exactly once. `InAppBanner` guards its hand-off so a late timer can't skip the next banner.
+
+## 6b. Layout stability
+
+Nothing on screen should jump once it has appeared.
+- **Skeletons are the size of what replaces them**: same row padding (`SkeletonPersonRow dense` for chat rows), same tile height, same text-line boxes.
+- **`Button` keeps its width while loading**: the label stays (invisible) and the spinner sits on top.
+- **`Input validates`** reserves the error line before there's an error, so typing a bad email doesn't push the form down.
+- **Late banners float.** The "You're at…" and "Who's here" banners float over the list (with matching bottom padding) instead of pushing the list down when location resolves.
+- **Filter and radius changes keep the old results** (`placeholderData: (prev) => prev`) until the new ones arrive, instead of blanking to a skeleton.
+
+## 6c. Worst-case data
+
+Layouts are checked against the worst real data, not the nicest:
+- **Names in rows, tiles and headers have `numberOfLines`**, and their column has `flexShrink: 1` / `minWidth: 0`, so a long name truncates instead of pushing buttons off screen. The age after a name is a separate text that never shrinks. Detail-screen titles and prose wrap instead.
+- **Initials are whole characters.** Use `firstGrapheme` / `initialOf` from `src/lib/initial.ts`, never `slice(0, 1)`, which cuts an emoji or accented letter in half. An avatar with no name shows a person glyph, not an empty disc.
+- **Developer switch:** in a development build, Settings › Developer › *Worst-case data* triples every text and hides every photo across the app (`src/ui/stress.ts`). Turn it on and walk through a screen before calling it done. Release builds never read it.
+
 ## 7. Keyboard
 
 - Screens with an input at the bottom use `KeyboardAvoidingView` from **react-native-keyboard-controller** (`behavior="padding"`), so the input moves with the keyboard frame by frame.
@@ -97,3 +123,6 @@ Circle follows Apple's colour model (HIG › Color, Dark Mode):
 4. Violet only on things you can tap or that are selected, and at most two violet buttons? No meaning carried by colour alone?
 5. Lists seen daily have no entrance animation? Motion under 300ms with the shared curves?
 6. Loading, empty and error states designed, errors saying how to fix?
+7. Nothing jumps when data, errors or banners arrive? Skeletons the same size as the content?
+8. Still holds with *Worst-case data* on (long names, no photos, huge counts)?
+9. Every timer and animation can be interrupted: tapped again, held, or left mid-way?

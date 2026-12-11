@@ -2,6 +2,7 @@ import React from 'react';
 import { Text as RNText, TextProps as RNTextProps, StyleSheet } from 'react-native';
 import { color, typeScale, TypeVariant, themedStyles } from './tokens';
 import { useOnMedia } from './surface';
+import { stretch, useStressOn } from './stress';
 
 type Tone = 'primary' | 'secondary' | 'tertiary' | 'accent' | 'onAccent' | 'danger' | 'live' | 'inverse' | 'media';
 
@@ -70,8 +71,9 @@ const growth: Record<TypeVariant, number> = {
   overline: 1.6,
 };
 
-export function Text({ variant = 'body', tone = 'primary', align, numeric, style, ...rest }: TextProps) {
+export function Text({ variant = 'body', tone = 'primary', align, numeric, style, children, ...rest }: TextProps) {
   const onMedia = useOnMedia();
+  const stress = useStressOn();
   // A hand-set fontSize means chrome sized to a fixed shape (badge, ribbon, bubble): it keeps the gentler cap
   const custom = style ? StyleSheet.flatten(style)?.fontSize !== undefined : false;
   return (
@@ -79,7 +81,9 @@ export function Text({ variant = 'body', tone = 'primary', align, numeric, style
       maxFontSizeMultiplier={custom ? 1.4 : growth[variant]}
       {...rest}
       style={[typeScale[variant], { color: onMedia ? mediaTone(tone) : toneColor(tone) }, align && { textAlign: align }, numeric && textStyles.numeric, style]}
-    />
+    >
+      {stress ? stretch(children) : children}
+    </RNText>
   );
 }
 

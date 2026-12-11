@@ -128,6 +128,8 @@ export function useExploreList(category: ExploreCategory) {
   return useQuery({
     queryKey: exploreKeys.list(category, city, fix),
     enabled: ready,
+    // A new city or location keeps the current list up until the new one lands
+    placeholderData: (prev) => prev,
     queryFn: async (): Promise<ExploreList> => {
       if (category === 'concerts') {
         const live = await liveConcerts(city);

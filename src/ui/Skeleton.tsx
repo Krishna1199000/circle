@@ -42,10 +42,13 @@ export function Skeleton({ width = '100%', height = 14, round, corner = radius.s
   );
 }
 
-/** Skeleton for a person row (avatar + two lines + medallions). */
-export function SkeletonPersonRow() {
+/**
+ * Skeleton for a person row (avatar + two lines). `dense` matches the chat list row
+ * (12pt padding) so rows don't shrink when the real ones arrive.
+ */
+export function SkeletonPersonRow({ dense = false }: { dense?: boolean }) {
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, dense && styles.dense]}>
       <Skeleton width={56} height={56} round />
       <View style={styles.lines}>
         <Skeleton width="45%" height={16} />
@@ -64,6 +67,10 @@ const styles = themedStyles(() => ({
     alignItems: 'center',
     gap: space.lg,
     paddingVertical: space.lg,
+  },
+  dense: {
+    gap: space.md,
+    paddingVertical: space.md,
   },
   lines: {
     flex: 1,

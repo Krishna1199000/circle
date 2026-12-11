@@ -59,7 +59,7 @@ export function GroupChatScreen() {
       <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScrollView ref={scroll} contentContainerStyle={styles.messages} showsVerticalScrollIndicator={false}>
           <View style={styles.intro}>
-            <Text variant="h2" align="center">
+            <Text numberOfLines={1} variant="h2" align="center">
               {group.name}
             </Text>
             <Text variant="secondary" tone="secondary" align="center">
@@ -74,7 +74,7 @@ export function GroupChatScreen() {
                 {!m.sender.is_me ? <View style={styles.avatarSlot}>{first ? <PersonAvatar size={30} initial={m.sender.initial} photo={m.sender.photo} /> : null}</View> : null}
                 <View style={styles.msgCol}>
                   {first && !m.sender.is_me ? (
-                    <Text variant="caption" tone="tertiary" style={styles.sender}>
+                    <Text numberOfLines={1} variant="caption" tone="tertiary" style={styles.sender}>
                       {m.sender.name}
                     </Text>
                   ) : null}

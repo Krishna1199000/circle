@@ -64,8 +64,8 @@ function Verify({ campuses }: { campuses: Campus[] }) {
             <View style={styles.campusPickInner}>
               <Image source={{ uri: c.image }} style={styles.campusThumb} contentFit="cover" />
               <View style={styles.flex}>
-                <Text variant="bodyMedium">{c.name}</Text>
-                <Text variant="caption" tone="tertiary">
+                <Text numberOfLines={1} variant="bodyMedium">{c.name}</Text>
+                <Text numberOfLines={1} variant="caption" tone="tertiary">
                   {c.area} · {c.on_circle.toLocaleString()} on Circle
                 </Text>
               </View>
@@ -152,7 +152,7 @@ function FestCard({ f }: { f: Fest }) {
           {f.i_am_going ? <Tag label="You're going" tint="mint" icon="check" /> : <Tag label={dayLabel(f.starts_at)} tint="media" />}
         </View>
         <View style={styles.festBottom}>
-          <Text style={styles.festTitle}>{f.name}</Text>
+          <Text numberOfLines={2} style={styles.festTitle}>{f.name}</Text>
           <Text variant="caption" tone="secondary" numberOfLines={1}>
             {f.tagline} · {f.going.toLocaleString()} going{f.pro_night ? ` · pro-night: ${f.pro_night}` : ''}
           </Text>

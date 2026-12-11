@@ -93,7 +93,7 @@ export function PassScreen() {
           ) : admitted ? (
             <View style={styles.inside}>
               <View style={styles.inBadge}>
-                <Icon name="check" size={32} color={color.accent.on} />
+                <Icon name="check" size={32} color={color.sticker.mint} />
               </View>
               <Text variant="h1">You're in.</Text>
               <Text variant="secondary" tone="secondary" align="center">
@@ -189,7 +189,7 @@ const styles = themedStyles(() => ({
     width: 64,
     height: 64,
     borderRadius: radius.full,
-    backgroundColor: color.accent.primary,
+    backgroundColor: color.sticker.mintSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },

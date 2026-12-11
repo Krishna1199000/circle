@@ -79,6 +79,7 @@ export function EmailScreen() {
           clearError();
         }}
         error={withPassword ? undefined : error}
+        validates
         placeholder="you@example.com"
         keyboardType="email-address"
         autoCapitalize="none"
@@ -99,6 +100,7 @@ export function EmailScreen() {
               clearError();
             }}
             error={error}
+            validates
             placeholder="Password"
             secureTextEntry
             autoCapitalize="none"

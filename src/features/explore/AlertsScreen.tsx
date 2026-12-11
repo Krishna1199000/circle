@@ -41,7 +41,7 @@ export function AlertsScreen() {
             <Pressable onPress={() => router.push(item.href as never)} style={styles.row} accessibilityRole="button">
               {item.image ? <Image source={{ uri: item.image }} style={styles.thumb} contentFit="cover" /> : <View style={styles.thumb} />}
               <View style={styles.flex}>
-                <Text variant="bodyMedium">{item.title}</Text>
+                <Text numberOfLines={2} variant="bodyMedium">{item.title}</Text>
                 <Text variant="secondary" tone="secondary">
                   {item.body}
                 </Text>

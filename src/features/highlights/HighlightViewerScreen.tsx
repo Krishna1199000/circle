@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { scheduleOnRN } from 'react-native-worklets';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -29,6 +30,7 @@ export function HighlightViewerScreen() {
   const highlights = useHighlights(user ?? 'me');
   const highlight = highlights.data?.find((h) => h.id === id);
   const [index, setIndex] = useState(0);
+  const [held, setHeld] = useState(false);
   const progress = useSharedValue(0);
   const item = highlight?.items[index];
   const count = highlight?.items.length ?? 0;
@@ -40,16 +42,26 @@ export function HighlightViewerScreen() {
     if (next >= count) router.back();
     else setIndex(Math.max(0, next));
   };
+  const goRef = useRef(go);
+  goRef.current = go;
+  const advance = useCallback(() => goRef.current(1), []);
 
   useEffect(() => {
-    if (!item) return;
+    cancelAnimation(progress);
     progress.value = 0;
-    progress.value = withTiming(1, { duration: PHOTO_MS, easing: Easing.linear });
-    const t = setTimeout(() => go(1), PHOTO_MS);
-    return () => clearTimeout(t);
-    // go depends on index, which item already tracks
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item?.id]);
+  }, [item?.id, progress]);
+
+  // One clock for the bar and the advance; holding pauses it, letting go runs only what was left
+  useEffect(() => {
+    if (!item || held) {
+      cancelAnimation(progress);
+      return;
+    }
+    const left = Math.max(0, (1 - progress.value) * PHOTO_MS);
+    progress.value = withTiming(1, { duration: left, easing: Easing.linear }, (finished) => {
+      if (finished) scheduleOnRN(advance);
+    });
+  }, [item?.id, held, progress, advance]);
 
   if (!highlight || !item) {
     return (
@@ -68,8 +80,22 @@ export function HighlightViewerScreen() {
       <EasedGradient colors={color.photoFade} style={styles.fade} pointerEvents="none" />
 
       <View style={styles.taps}>
-        <Pressable style={styles.tapLeft} onPress={() => go(-1)} accessibilityLabel="Previous" />
-        <Pressable style={styles.tapRight} onPress={() => go(1)} accessibilityLabel="Next" />
+        <Pressable
+          style={styles.tapLeft}
+          onPress={() => go(-1)}
+          onLongPress={() => setHeld(true)}
+          onPressOut={() => setHeld(false)}
+          delayLongPress={200}
+          accessibilityLabel="Previous"
+        />
+        <Pressable
+          style={styles.tapRight}
+          onPress={() => go(1)}
+          onLongPress={() => setHeld(true)}
+          onPressOut={() => setHeld(false)}
+          delayLongPress={200}
+          accessibilityLabel="Next"
+        />
       </View>
 
       <SafeAreaView style={styles.header} edges={['top']} pointerEvents="box-none">
@@ -79,7 +105,7 @@ export function HighlightViewerScreen() {
           ))}
         </View>
         <View style={styles.who}>
-          <Text variant="secondaryMedium" style={styles.flex}>
+          <Text numberOfLines={1} variant="secondaryMedium" style={styles.flex}>
             {highlight.title}
           </Text>
           <IconButton name="close" onPress={() => router.back()} accessibilityLabel="Close" />
@@ -150,8 +176,12 @@ const styles = themedStyles(() => ({
     backgroundColor: color.line.onPhoto,
     overflow: 'hidden',
   },
+  // Out of flow and childless, so animating its width lays nothing else out again
   segmentFill: {
-    height: 2,
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
     backgroundColor: color.text.primary,
   },
   who: {

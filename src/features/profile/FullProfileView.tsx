@@ -54,7 +54,7 @@ export function FullProfileView({ view, reveal, actions, topBar, bottomInset = 0
           </Text>
         ) : null}
         {view.username ? (
-          <Text variant="caption" tone="secondary">
+          <Text numberOfLines={1} variant="caption" tone="secondary">
             @{view.username}
           </Text>
         ) : null}
