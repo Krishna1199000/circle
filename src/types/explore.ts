@@ -131,16 +131,23 @@ export interface MovieDetail extends Movie {
   tickets_url: string;
 }
 
-// ── Trending artists (Apple Music chart, India) ──
+// ── Top artists (Spotify: India and worldwide) ──
+export type ArtistBoard = 'india' | 'global';
+
 export interface Artist {
   id: string;
   name: string;
-  /** Position on India's most-played chart */
+  /** Which chart this row is from */
+  board?: ArtistBoard;
+  /** Position on that chart */
   rank: number;
+  /** Since last week (worldwide chart only) */
+  movement?: 'up' | 'down' | 'same' | 'new' | null;
+  spotify_url?: string | null;
   image: string;
   genre: string | null;
   top_song: string | null;
-  /** Songs in India's Top 100 right now */
+  /** Their songs on that chart's song list (India Top 200 / Global Top 50) */
   chart_songs: number;
   /** Their highest song's position */
   peak: number | null;
@@ -288,7 +295,10 @@ export interface ExploreHome {
   festivals: EventItem[];
   /** Events in other cities */
   elsewhere: EventItem[];
+  /** Spotify top artists in India */
   artists: Artist[];
+  /** Spotify top artists worldwide */
+  global_artists: Artist[];
   movies: { now_playing: Movie[]; upcoming: Movie[] };
   clubs: Venue[];
   dining: Venue[];

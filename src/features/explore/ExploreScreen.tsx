@@ -34,6 +34,7 @@ import { CircleEventCard } from '@/features/presents/components';
 import { dayLabel, timeLabel } from './format';
 import { ArtistCard, EventCard, MovieCard, PartyCard, Rail, SectionHeader, VenueCard } from './components';
 import { useExploreHome, useMyBookings } from './api';
+import type { ArtistBoard } from '@/types/explore';
 
 type Tint = 'pink' | 'sky' | 'lilac' | 'orange' | 'mint';
 
@@ -107,13 +108,14 @@ export function ExploreScreen() {
   const openEvent = (id: string) => router.push({ pathname: '/explore/event/[id]', params: { id } });
   const openVenue = (id: string) => router.push({ pathname: '/explore/venue/[id]', params: { id } });
   const openMovie = (id: string) => router.push({ pathname: '/explore/movie/[id]', params: { id } });
-  const openArtist = (id: string) => router.push({ pathname: '/explore/artist/[id]', params: { id } });
+  const openArtist = (id: string, board: ArtistBoard = 'india') => router.push({ pathname: '/explore/artist/[id]', params: { id, chart: board } });
+  const openCharts = (board: ArtistBoard) => router.push({ pathname: '/explore/charts', params: { chart: board } });
   const list = (category: string) => router.push({ pathname: '/explore/list/[category]', params: { category } });
   const data = home.data;
   const near = data?.clubs.some((v) => v.distance_km !== null) ? 'near you' : `in ${data?.city ?? 'your city'}`;
   const nothing =
     data &&
-    !data.tonight.length && !data.concerts.length && !data.festivals.length && !data.artists.length &&
+    !data.tonight.length && !data.concerts.length && !data.festivals.length && !data.artists.length && !data.global_artists.length &&
     !data.movies.now_playing.length && !data.clubs.length && !data.dining.length && !data.parties.length;
 
   return (
@@ -218,10 +220,21 @@ export function ExploreScreen() {
 
             {data.artists.length ? (
               <View style={styles.block}>
-                <SectionHeader title="Trending artists" caption="most played in India right now" action="Charts" onAction={() => router.push('/explore/charts')} />
+                <SectionHeader title="Top artists in India" caption="most streamed on Spotify this week" action="Charts" onAction={() => openCharts('india')} />
                 <Rail>
                   {data.artists.slice(0, 12).map((a) => (
-                    <ArtistCard key={a.id} artist={a} onPress={() => openArtist(a.id)} />
+                    <ArtistCard key={a.id} artist={a} onPress={() => openArtist(a.id, 'india')} />
+                  ))}
+                </Rail>
+              </View>
+            ) : null}
+
+            {data.global_artists.length ? (
+              <View style={styles.block}>
+                <SectionHeader title="Top artists worldwide" caption="Spotify's global chart this week" action="Charts" onAction={() => openCharts('global')} />
+                <Rail>
+                  {data.global_artists.slice(0, 12).map((a) => (
+                    <ArtistCard key={a.id} artist={a} onPress={() => openArtist(a.id, 'global')} />
                   ))}
                 </Rail>
               </View>

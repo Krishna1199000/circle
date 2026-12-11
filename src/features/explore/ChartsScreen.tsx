@@ -1,19 +1,41 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Divider, Header, Icon, Skeleton, StateView, Text, color, radius, screenPadding, space, themedStyles } from '@/ui';
+import { Divider, Header, Icon, Segmented, Skeleton, StateView, Text, color, radius, screenPadding, space, themedStyles } from '@/ui';
 import { useTrendingArtists } from './api';
-import type { Artist } from '@/types/explore';
+import type { Artist, ArtistBoard } from '@/types/explore';
 
-/** India's most-played artists right now, ranked (Apple Music chart, refreshed every few hours). */
+const BOARDS: { value: ArtistBoard; label: string }[] = [
+  { value: 'india', label: 'India' },
+  { value: 'global', label: 'Worldwide' },
+];
+
+const ABOUT: Record<ArtistBoard, string> = {
+  india: 'Ranked from Spotify’s weekly India Top 200 songs. Updated every few hours.',
+  global: 'Spotify’s Weekly Top Artists: Global. Updated every few hours.',
+};
+
+/** Spotify's top artists this week, in India or worldwide. */
 export function ChartsScreen() {
   const router = useRouter();
-  const artists = useTrendingArtists();
+  const params = useLocalSearchParams<{ chart?: string }>();
+  const [board, setBoard] = useState<ArtistBoard>(params.chart === 'global' ? 'global' : 'india');
+  const artists = useTrendingArtists(board);
 
-  const header = <Header back overline="Charts" title="Trending in India" />;
+  const header = (
+    <View style={styles.headerBlock}>
+      <Header back overline="Charts" title="Top artists" />
+      <Segmented items={BOARDS} value={board} onChange={setBoard} />
+    </View>
+  );
+  const footer = (
+    <Text variant="caption" tone="tertiary" style={styles.footer}>
+      {ABOUT[board]} Chart data: Spotify.
+    </Text>
+  );
 
   return (
     <SafeAreaView edges={['top']} style={styles.root}>
@@ -32,28 +54,35 @@ export function ChartsScreen() {
       ) : artists.isError ? (
         <View style={styles.pad}>
           {header}
-          <StateView icon="chart" title="Couldn't load the charts." body="Check your connection and try again." actionLabel="Try again" onAction={() => artists.refetch()} />
+          <StateView icon="chart" title="Couldn't load the chart." body="Check your connection and try again." actionLabel="Try again" onAction={() => artists.refetch()} />
         </View>
       ) : (
         <FlashList
           data={artists.data}
-          keyExtractor={(a) => a.id}
+          keyExtractor={(a) => `${board}-${a.id}`}
           contentContainerStyle={styles.list}
           ListHeaderComponent={header}
+          ListFooterComponent={artists.data?.length ? footer : null}
           ItemSeparatorComponent={Divider}
-          ListEmptyComponent={<StateView icon="chart" title="The chart is empty right now." body="Pull down to refresh in a bit." />}
-          renderItem={({ item }) => <ArtistRow artist={item} onPress={() => router.push({ pathname: '/explore/artist/[id]', params: { id: item.id } })} />}
+          ListEmptyComponent={<StateView icon="chart" title="This chart is empty right now." body="Check back in a little while." />}
+          renderItem={({ item }) => (
+            <ArtistRow artist={item} onPress={() => router.push({ pathname: '/explore/artist/[id]', params: { id: item.id, chart: board } })} />
+          )}
         />
       )}
     </SafeAreaView>
   );
 }
 
+const MOVE: Record<string, string> = { up: 'up this week', down: 'down this week', new: 'new this week' };
+
 function ArtistRow({ artist, onPress }: { artist: Artist; onPress: () => void }) {
-  const meta = [artist.genre, artist.peak ? `peak #${artist.peak}` : null].filter(Boolean).join(' · ');
+  const move = artist.movement ? MOVE[artist.movement] : undefined;
+  const songs = artist.board === 'global' ? 'Global Top 50' : 'India Top 200';
+  const meta = [move, artist.chart_songs ? `${artist.chart_songs} in the ${songs}` : null].filter(Boolean).join(' · ');
   return (
-    <Pressable onPress={onPress} style={styles.row} accessibilityRole="button" accessibilityLabel={`Number ${artist.rank}, ${artist.name}`}>
-      <Text variant="title" tone="tertiary" style={styles.rank}>
+    <Pressable onPress={onPress} style={styles.row} accessibilityRole="button" accessibilityLabel={`Number ${artist.rank}, ${artist.name}${move ? `, ${move}` : ''}`}>
+      <Text variant="title" tone="tertiary" numeric style={styles.rank}>
         {artist.rank}
       </Text>
       <Image source={{ uri: artist.image }} style={styles.photo} contentFit="cover" transition={200} />
@@ -64,7 +93,6 @@ function ArtistRow({ artist, onPress }: { artist: Artist; onPress: () => void })
         {artist.top_song ? (
           <Text variant="caption" tone="secondary" numberOfLines={1}>
             {artist.top_song}
-            {artist.chart_songs > 1 ? `  +${artist.chart_songs - 1} more on the chart` : ''}
           </Text>
         ) : null}
         {meta ? (
@@ -87,12 +115,20 @@ const styles = themedStyles(() => ({
     paddingHorizontal: screenPadding,
     gap: space.md,
   },
+  headerBlock: {
+    gap: space.lg,
+    paddingBottom: space.md,
+  },
   list: {
     paddingHorizontal: screenPadding,
     paddingBottom: space.huge,
   },
+  footer: {
+    paddingTop: space.xl,
+  },
   flex: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   row: {

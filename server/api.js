@@ -3,7 +3,7 @@
  *
  *   GET /api/status                          which sources are configured
  *   GET /api/events…                         gigs & festivals (server/liveEvents.js)
- *   GET /api/artists                         trending artists in India
+ *   GET /api/artists?chart=india|global      Spotify top artists in India or worldwide
  *   GET /api/artists/<id>                    one artist: chart songs, top tracks, upcoming shows we know of
  *   GET /api/movies                          in theatres now + coming soon (TMDB)
  *   GET /api/movies/<id>                     one movie: cast, trailer, where to watch
@@ -88,10 +88,11 @@ async function route(req, res) {
 
   if (p.startsWith('/api/events')) return liveEvents.handle(req, res);
 
-  if (p === '/api/artists') return send(res, 200, { items: await artists.trending() });
+  const board = url.searchParams.get('chart') === 'global' ? 'global' : 'india';
+  if (p === '/api/artists') return send(res, 200, { chart: board, items: await artists.trending(board) });
   const artist = /^\/api\/artists\/([\w-]+)$/.exec(p);
   if (artist) {
-    const a = await artists.detail(artist[1]);
+    const a = await artists.detail(artist[1], board);
     if (!a) return send(res, 404, { error: 'not_found' });
     const name = new RegExp(`(^|[^\\p{L}])${a.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, 'iu');
     const now = Date.now();

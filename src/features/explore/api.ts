@@ -10,8 +10,9 @@ import { useOwnProfile, useUserId } from '@/features/auth/session';
 import { useLastFix } from '@/features/location/store';
 import { toast } from '@/ui';
 import { isLiveEvent, liveConcert, liveConcerts, searchLiveConcerts } from './liveEvents';
-import type {
+import type {
   Artist,
+  ArtistBoard,
   ArtistDetail,
   ArtistTier,
   Booking,
@@ -78,9 +79,10 @@ const sameDay = (iso: string) => new Date(iso).toDateString() === new Date().toD
 
 async function fetchHome(city: string, fix: Fix): Promise<ExploreHome> {
   const venues = (section: string) => liveGet<{ items: Venue[] }>(placesPath(section, city, fix)).then((r) => r?.items ?? null);
-  const [events, artists, movies, clubs, dining, outdoor, celebrations, parties] = await Promise.all([
+  const [events, artists, globalArtists, movies, clubs, dining, outdoor, celebrations, parties] = await Promise.all([
     settle('events', liveConcerts(city), null),
-    settle('artists', fetchTrendingArtists(), null),
+    settle('artists', fetchTrendingArtists('india'), null),
+    settle('global artists', fetchTrendingArtists('global'), null),
     settle('movies', liveGet<{ now_playing: Movie[]; upcoming: Movie[] }>('movies'), null),
     settle('clubs', venues('clubs'), null),
     settle('dining', venues('dining'), null),
@@ -97,6 +99,7 @@ async function fetchHome(city: string, fix: Fix): Promise<ExploreHome> {
     festivals: fests,
     elsewhere: events.value?.elsewhere ?? [],
     artists: artists.value ?? [],
+    global_artists: globalArtists.value ?? [],
     movies: movies.value ?? { now_playing: [], upcoming: [] },
     clubs: clubs.value ?? [],
     dining: dining.value ?? [],
@@ -179,23 +182,33 @@ export const useMovies = () =>
     staleTime: 60 * 60_000,
   });
 
-/** India's most-played artists right now (Apple Music chart). */
-/** India's top artists: read straight from the database (kept fresh by the API server), instant to load. */
-async function fetchTrendingArtists(): Promise<Artist[]> {
-  const { data } = await supabase
+/**
+ * Spotify top artists, India or worldwide: read straight from the database (kept fresh by the API
+ * server), instant to load. Falls back to asking the server directly while the table is empty.
+ */
+async function fetchTrendingArtists(board: ArtistBoard = 'india'): Promise<Artist[]> {
+  const { data, error } = await supabase
     .from('trending_artists')
-    .select('id, rank, name, image, genre, top_song, chart_songs, peak')
+    .select('id, rank, name, image, genre, top_song, chart_songs, peak, movement, spotify_url, chart')
+    .eq('chart', board)
     .order('rank')
-    .limit(30);
-  if (data?.length) return data as Artist[];
-  return (await liveGetOrThrow<{ items: Artist[] }>('artists')).items;
+    .limit(board === 'global' ? 50 : 30);
+  if (!error && data?.length) return data.map(({ chart, ...a }) => ({ ...a, board: chart as ArtistBoard }));
+  const live = await liveGetOrThrow<{ chart?: ArtistBoard; items: Artist[] }>(`artists?chart=${board}`);
+  // An older server ignores ?chart= and always answers India: never show that as the world chart
+  if ((live.chart ?? 'india') !== board) return [];
+  return live.items;
 }
 
-export const useTrendingArtists = () =>
-  useQuery({ queryKey: ['explore', 'artists'] as const, queryFn: fetchTrendingArtists, staleTime: 30 * 60_000 });
+export const useTrendingArtists = (board: ArtistBoard = 'india') =>
+  useQuery({ queryKey: ['explore', 'artists', board] as const, queryFn: () => fetchTrendingArtists(board), staleTime: 30 * 60_000 });
 
-export const useArtist = (id: string) =>
-  useQuery({ queryKey: exploreKeys.artist(id), queryFn: () => liveGetOrThrow<ArtistDetail>(`artists/${encodeURIComponent(id)}`), staleTime: 30 * 60_000 });
+export const useArtist = (id: string, board: ArtistBoard = 'india') =>
+  useQuery({
+    queryKey: [...exploreKeys.artist(id), board],
+    queryFn: () => liveGetOrThrow<ArtistDetail>(`artists/${encodeURIComponent(id)}?chart=${board}`),
+    staleTime: 30 * 60_000,
+  });
 
 export const useParty = (id: string) =>
   useQuery({
@@ -220,7 +233,11 @@ export function useSearch(query: string) {
       if (!q) return { ...EMPTY, events: (home?.concerts ?? []).slice(0, 6), movies: (home?.movies.now_playing ?? []).slice(0, 6), artists: (home?.artists ?? []).slice(0, 6) };
       const lower = q.toLowerCase();
       const parties = (home?.parties ?? []).filter((p) => `${p.title} ${p.area}`.toLowerCase().includes(lower));
-      const artists = (home?.artists ?? []).filter((a) => a.name.toLowerCase().includes(lower));
+      // Both charts, each artist once (India first)
+      const seenArtist = new Set<string>();
+      const artists = [...(home?.artists ?? []), ...(home?.global_artists ?? [])]
+        .filter((a) => a.name.toLowerCase().includes(lower))
+        .filter((a) => (seenArtist.has(a.id) ? false : (seenArtist.add(a.id), true)));
       // Each live search spends provider quota, so skip one- and two-letter queries
       if (q.length < 3) return { ...EMPTY, parties, artists };
       const [events, movies, places] = await Promise.all([

@@ -10,11 +10,12 @@ import { useArtist } from './api';
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-/** One trending artist: where they sit on India's chart, their top songs and any shows coming up. */
+/** One chart artist: where they sit on Spotify's India or worldwide chart, their songs and any shows coming up. */
 export function ArtistDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, chart } = useLocalSearchParams<{ id: string; chart?: string }>();
+  const board = chart === 'global' ? 'global' : 'india';
   const router = useRouter();
-  const artist = useArtist(id);
+  const artist = useArtist(id, board);
 
   if (artist.isPending) {
     return (
@@ -38,7 +39,9 @@ export function ArtistDetailScreen() {
   }
 
   const a = artist.data;
-  const stats = [`#${a.rank} in India`, a.chart_songs ? `${a.chart_songs} in the Top 100` : null, a.genre].filter(Boolean).join('  ·  ');
+  const worldwide = (a.board ?? board) === 'global';
+  const songChart = worldwide ? 'Spotify Global Top 50' : 'Spotify India Top 200';
+  const stats = [`#${a.rank} ${worldwide ? 'worldwide' : 'in India'}`, a.chart_songs ? `${a.chart_songs} in the ${worldwide ? 'Global Top 50' : 'India Top 200'}` : null, a.genre].filter(Boolean).join('  ·  ');
   const searchShows = () => router.push({ pathname: '/explore/search', params: { q: a.name } });
 
   return (
@@ -53,17 +56,21 @@ export function ArtistDetailScreen() {
         </DetailHero>
 
         <View style={styles.body}>
+          {a.spotify_url ? (
+            <Button title="Open in Spotify" variant="secondary" onPress={() => Linking.openURL(a.spotify_url as string)} />
+          ) : null}
+
           {a.chart.length ? (
             <View style={styles.section}>
               <Text variant="overline" tone="tertiary">
-                On the chart now
+                {`On the ${songChart} this week`}
               </Text>
               {a.chart.map((s) => (
                 <Pressable key={s.url} onPress={() => Linking.openURL(s.url)} style={styles.song} accessibilityRole="link" accessibilityLabel={`${s.title}, number ${s.rank}`}>
                   <Text variant="title" tone="tertiary" style={styles.rank}>
                     {s.rank}
                   </Text>
-                  <Image source={{ uri: s.artwork }} style={styles.art} contentFit="cover" />
+                  {s.artwork ? <Image source={{ uri: s.artwork }} style={styles.art} contentFit="cover" /> : null}
                   <Text variant="bodyMedium" numberOfLines={1} style={styles.flex}>
                     {s.title}
                   </Text>
