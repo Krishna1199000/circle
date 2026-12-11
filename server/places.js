@@ -198,7 +198,14 @@ async function saveVenues(venues) {
   }
 }
 
-const cell = (n) => Number(n).toFixed(2); // ~1 km grid, so nearby users share a cache entry
+// Everyone in the same square shares one cached answer, and the search is run from the square's
+// centre, so the bill grows with how much of a city is covered, not with how many people use the
+// app. Clubs and food search 8 km around, so a ~5.5 km square (0.05°) loses nothing; the specialty
+// sections (4 + 3 text searches per load) cover a whole metro area at ~22 km (0.2°).
+// A ~1 km grid meant ~25x more squares, each re-billing up to 9 searches a week.
+const GRID = { clubs: 0.05, dining: 0.05, outdoor: 0.2, celebrations: 0.2, search: 0.05 };
+const snap = (n, step) => Math.round(Number(n) / step) * step;
+const square = (lat, lng, step) => ({ lat: snap(lat, step), lng: snap(lng, step), key: `${snap(lat, step).toFixed(2)},${snap(lng, step).toFixed(2)}` });
 
 // Place data (rating, hours, price, photos) barely moves day to day, so cache it for a week, not a
 // day: same answer for far longer, ~7x fewer billed Google calls for the same coverage. The cache
@@ -218,8 +225,9 @@ async function list(section, lat, lng, origin, city) {
   if (!def) return null;
   const hasFix = Number.isFinite(lat) && Number.isFinite(lng);
   if (!hasFix && !city) return [];
-  const raw = hasFix
-    ? await cached(`places:${section}:${cell(lat)},${cell(lng)}`, PLACE_TTL, () => def.load(lat, lng))
+  const sq = hasFix ? square(lat, lng, GRID[section]) : null;
+  const raw = sq
+    ? await cached(`places:${section}:g${GRID[section]}:${sq.key}`, PLACE_TTL, () => def.load(sq.lat, sq.lng))
     : await cached(`places:${section}:city:${city.toLowerCase()}`, PLACE_TTL, () => cityText(`${CITY_QUERY[section]} ${city}`));
   const seen = new Set();
   const unique = raw
@@ -241,7 +249,8 @@ async function detail(placeId, lat, lng, origin) {
 }
 
 async function search(q, lat, lng, origin) {
-  const raw = await cached(`places:q:${q.toLowerCase()}:${cell(lat)},${cell(lng)}`, PLACE_TTL, () => text(lat, lng, q, 20000));
+  const sq = square(lat, lng, GRID.search);
+  const raw = await cached(`places:q:${q.toLowerCase().trim()}:g${GRID.search}:${sq.key}`, PLACE_TTL, () => text(sq.lat, sq.lng, q, 20000));
   const me = { lat, lng };
   return raw.map((p) => {
     const t = [p.primaryType, ...(p.types ?? [])];
