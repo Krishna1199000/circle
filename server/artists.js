@@ -1,21 +1,24 @@
 /**
- * Top artists, two charts, both from Spotify (no keys):
- *   Worldwide → Spotify's own "Weekly Top Artists: Global" (top 50), from the public endpoint behind
- *     charts.spotify.com. Exactly Spotify's list, with their photos and artist links.
- *   India → Spotify's "Weekly Top Artists: India" needs a signed-in Spotify account, so it is built from
- *     Spotify's weekly India Top 200 *songs* (as republished on kworb.net): every song gives points to its
- *     lead artist (half to anyone featured), higher places worth more. That tracks Spotify's India artist
- *     chart closely but is not an exact copy of it.
- *   Photos for India artists come from Spotify's public oEmbed endpoint.
+ * Top artists by Spotify monthly listeners, two charts (no keys):
+ *   Worldwide → the 50 artists with the most Spotify monthly listeners (kworb.net republishes the
+ *     figure from every artist's Spotify page, daily).
+ *   India → Spotify publishes one worldwide listener count per artist, never a per-country one. So the
+ *     India chart is: Indian (South Asian) artists with a song on Spotify's weekly India Top 200 right
+ *     now, ranked by their monthly listeners. International stars charting in India are left out; an
+ *     artist's home country comes from MusicBrainz, looked up by their Spotify ID.
+ *   Photos come from Spotify's public oEmbed endpoint.
  * If a Spotify source is down, India falls back to the Apple Music India chart (the old method), so the
  * section is never empty. iTunes Search (India store) still supplies popular songs with 30 s previews.
  * Both lists are saved to Supabase (public.trending_artists, one row per artist per chart).
  */
-const { cached, HOUR } = require('./cache');
+const { cached, remember, HOUR } = require('./cache');
 
 const SPOTIFY_CHARTS = 'https://charts-spotify-com-service.spotify.com/public/v0/charts';
 const KWORB_INDIA = 'https://kworb.net/spotify/country/in_weekly.html';
+const KWORB_LISTENERS = 'https://kworb.net/spotify/listeners.html';
 const UA = 'Mozilla/5.0 (compatible; CircleApp/1.1)';
+// MusicBrainz asks every client to name itself and give a way to reach it
+const MB_UA = 'CircleApp/1.1 ( https://circle-ectg.onrender.com )';
 
 const CHART_URL = 'https://rss.marketingtools.apple.com/api/v2/in/music/most-played/100/songs.json';
 
@@ -71,21 +74,6 @@ const spotifyPublic = () =>
 const chartByAlias = async (alias) => (await spotifyPublic()).find((c) => c.displayChart?.chartMetadata?.alias === alias);
 const idFromUri = (uri) => (uri ?? '').split(':').pop() ?? '';
 
-/** Spotify's movement marker → a word the app can show ('up', 'down', 'same', 'new'). */
-function movement(status) {
-  switch (status) {
-    case 'MOVED_UP':
-      return 'up';
-    case 'MOVED_DOWN':
-      return 'down';
-    case 'NEW_ENTRY':
-    case 'RE_ENTRY':
-      return 'new';
-    default:
-      return 'same';
-  }
-}
-
 /** Weekly Top Songs: Global (top 50), to show which of an artist's songs are charting worldwide. */
 async function globalSongs() {
   const chart = await chartByAlias('REGIONAL_GLOBAL_WEEKLY');
@@ -102,35 +90,13 @@ async function globalSongs() {
   });
 }
 
-/** Weekly Top Artists: Global, exactly as Spotify publishes it. */
-async function globalList() {
-  const chart = await chartByAlias('ARTIST_GLOBAL_WEEKLY');
-  const entries = chart?.entries ?? [];
-  if (!entries.length) throw new Error('spotify: no global artist chart');
-  const songsNow = await globalSongs().catch(() => []);
-  return entries.slice(0, 50).map((e) => {
-    const a = e.artistMetadata ?? {};
-    const name = a.artistName ?? '';
-    const id = idFromUri(a.artistUri);
-    const hits = songsNow.filter((s) => s.artists.some((n) => norm(n) === norm(name)));
-    return {
-      id: slug(name),
-      board: 'global',
-      name,
-      rank: e.chartEntryData?.currentRank ?? 0,
-      image: a.displayImageUri ?? '',
-      genre: null,
-      top_song: hits[0]?.title ?? null,
-      chart_songs: hits.length,
-      peak: hits[0]?.rank ?? null,
-      movement: movement(e.chartEntryData?.entryStatus),
-      spotify_url: id ? `https://open.spotify.com/artist/${id}` : null,
-      songs: hits,
-    };
-  });
+/** Artist names on Spotify's Weekly Top Artists: Global, a hint that someone is an international act. */
+async function globalArtistNames() {
+  const chart = await chartByAlias('ARTIST_GLOBAL_WEEKLY').catch(() => null);
+  return new Set((chart?.entries ?? []).map((e) => norm(e.artistMetadata?.artistName ?? '')));
 }
 
-// ── Spotify: India ────────────────────────────────────────────────
+// ── Spotify: monthly listeners ────────────────────────────────────
 
 const decode = (s) =>
   s
@@ -140,6 +106,65 @@ const decode = (s) =>
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .trim();
+
+const LISTENER_ROW =
+  /<td>(\d+)<\/td><td class="text"><div><a href="artist\/(\w+)_songs\.html">([^<]+)<\/a><\/div><\/td><td>([\d,]+)<\/td><td>(-?[\d,]+)<\/td>/g;
+const count = (s) => Number(s.replace(/,/g, ''));
+
+/**
+ * The 2,500 artists with the most Spotify monthly listeners, biggest first (kworb.net copies the number
+ * from each artist's Spotify page every day). Refreshed every 6 hours.
+ */
+const listeners = () =>
+  cached('spotify:listeners', 6 * HOUR, async () => {
+    const res = await fetch(KWORB_LISTENERS, { headers: { 'User-Agent': UA } });
+    if (!res.ok) throw new Error(`kworb listeners: ${res.status}`);
+    const html = await res.text();
+    const rows = [...html.matchAll(LISTENER_ROW)].map((m) => ({ id: m[2], name: decode(m[3]), listeners: count(m[4]), change: count(m[5]) }));
+    // A page that changed shape would parse to almost nothing: treat that as a failure, not a chart
+    if (rows.length < 500) throw new Error(`kworb listeners: parsed only ${rows.length} rows`);
+    return rows.sort((a, b) => b.listeners - a.listeners);
+  });
+
+// ── MusicBrainz: where an artist is from ──────────────────────────
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// MusicBrainz allows one request a second: every lookup waits its turn in this queue
+let mbQueue = Promise.resolve();
+function musicbrainz(path) {
+  const run = mbQueue.then(async () => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await sleep(attempt ? 2500 : 1100);
+      const res = await fetch(`https://musicbrainz.org/ws/2/${path}`, { headers: { 'User-Agent': MB_UA, Accept: 'application/json' } });
+      if (res.status === 404) return null;
+      if (res.ok) return res.json();
+      if (res.status !== 503) throw new Error(`musicbrainz: ${res.status}`);
+    }
+    throw new Error('musicbrainz: busy');
+  });
+  mbQueue = run.catch(() => {});
+  return run;
+}
+
+/**
+ * The artist's home country as an ISO code ('IN', 'CA'…), or '' if MusicBrainz doesn't know. Found by
+ * their Spotify link first (exact), else by an exact-name search. Kept for 30 days.
+ */
+const homeCountry = (spotifyId, name) =>
+  cached(`mb:country:${spotifyId}`, 30 * 24 * HOUR, async () => {
+    const link = await musicbrainz(`url?resource=${encodeURIComponent(`https://open.spotify.com/artist/${spotifyId}`)}&inc=artist-rels&fmt=json`);
+    const linked = link?.relations?.find((r) => r.artist)?.artist;
+    if (linked) return linked.country ?? '';
+    const found = await musicbrainz(`artist?query=${encodeURIComponent(`artist:"${name}"`)}&limit=5&fmt=json`);
+    const same = (found?.artists ?? []).find((a) => norm(a.name) === norm(name) && (a.score ?? 0) >= 90);
+    return same?.country ?? '';
+  });
+
+// India, Pakistan, Bangladesh, Nepal, Sri Lanka: the artists Indian listeners think of as their own
+const SOUTH_ASIA = new Set(['IN', 'PK', 'BD', 'NP', 'LK']);
+
+// ── Spotify: India ────────────────────────────────────────────────
 
 const ARTIST_LINK = /href="\.\.\/artist\/(\w+)\.html">([^<]+)<\/a>/g;
 
@@ -181,40 +206,108 @@ const spotifyPhoto = (artistId) =>
     return r.thumbnail_url ?? null;
   });
 
-/**
- * India's top artists from Spotify's India Top 200: a song at #1 is worth 200 points to its lead
- * artist(s), #200 worth 1; featured artists get half. Many strong songs beat one big hit, as on
- * Spotify's own artist chart.
- */
-async function indiaList() {
-  const songsNow = await indiaSongs();
-  const score = new Map();
-  for (const s of songsNow) {
-    for (const a of s.artists) {
-      const cur = score.get(a.id) ?? { id: a.id, name: a.name, points: 0, songs: [] };
-      cur.points += Math.round((201 - s.rank) * (a.lead ? 1 : 0.5));
-      cur.songs.push(s);
-      score.set(a.id, cur);
-    }
-  }
-  const top = [...score.values()].sort((a, b) => b.points - a.points || a.songs[0].rank - b.songs[0].rank).slice(0, 30);
+/** Spotify photo, else Deezer's. */
+async function photoFor(id, name) {
+  const photo = await spotifyPhoto(id).catch(() => null);
+  if (photo) return photo;
+  const dz = await deezerArtist(name).catch(() => null);
+  return dz?.picture || '';
+}
+
+/** Listener count + daily change → the card fields both charts share. */
+const listenerFields = (a) => ({
+  monthly_listeners: a.listeners,
+  movement: a.change > 0 ? 'up' : a.change < 0 ? 'down' : 'same',
+  spotify_url: `https://open.spotify.com/artist/${a.id}`,
+});
+
+/** The 50 artists with the most Spotify monthly listeners worldwide. */
+async function globalList() {
+  const top = (await listeners()).slice(0, 50);
+  const songsNow = await globalSongs().catch(() => []);
   return Promise.all(
     top.map(async (a, i) => {
-      const photo = await spotifyPhoto(a.id).catch(() => null);
-      const dz = photo ? null : await deezerArtist(a.name).catch(() => null);
+      const hits = songsNow.filter((s) => s.artists.some((n) => norm(n) === norm(a.name)));
+      return {
+        id: slug(a.name),
+        board: 'global',
+        name: a.name,
+        rank: i + 1,
+        image: await photoFor(a.id, a.name),
+        genre: null,
+        top_song: hits[0]?.title ?? null,
+        chart_songs: hits.length,
+        peak: hits[0]?.rank ?? null,
+        ...listenerFields(a),
+        songs: hits,
+      };
+    }),
+  );
+}
+
+// Lookups that hadn't finished when India's list was last built (they keep going in the background)
+let indiaUnsure = false;
+const LOOKUP_BUDGET_MS = 15_000;
+
+/**
+ * Indian artists on Spotify's India Top 200 this week, ranked by their Spotify monthly listeners.
+ * International acts are left out: by MusicBrainz's home country where it's known, otherwise by
+ * whether they're on Spotify's global weekly artist chart (Indian artists rarely are, bar the biggest,
+ * whom MusicBrainz knows).
+ */
+async function indiaList() {
+  const [songsNow, everyone, worldNames] = await Promise.all([indiaSongs(), listeners(), globalArtistNames()]);
+  const reach = new Map(everyone.map((a) => [a.id, a]));
+  const charting = new Map();
+  for (const s of songsNow) {
+    for (const a of s.artists) {
+      const cur = charting.get(a.id) ?? { id: a.id, name: a.name, songs: [] };
+      cur.songs.push(s);
+      charting.set(a.id, cur);
+    }
+  }
+  const ranked = [...charting.values()]
+    .filter((a) => reach.has(a.id))
+    .map((a) => ({ ...a, ...reach.get(a.id), name: a.name }))
+    .sort((a, b) => b.listeners - a.listeners);
+
+  // Look up home countries in listener order until 30 Indian artists are found. Don't keep the list
+  // waiting on MusicBrainz past the budget: anyone not looked up yet is left out for now (rather than
+  // risk an international act), their lookup carries on, and the list is rebuilt once it's done.
+  const deadline = Date.now() + LOOKUP_BUDGET_MS;
+  const kept = [];
+  let unsure = false;
+  for (const a of ranked.slice(0, 80)) {
+    if (kept.length >= 30) break;
+    const lookup = homeCountry(a.id, a.name).catch(() => null);
+    // Past the budget, only answers already cached (they resolve before a zero-length timer)
+    const home = await Promise.race([lookup, sleep(Math.max(deadline - Date.now(), 0)).then(() => null)]);
+    if (home === null) {
+      unsure = true;
+      continue;
+    }
+    // '' = MusicBrainz doesn't know them: count them as Indian unless they're on the global artist chart
+    if (home ? SOUTH_ASIA.has(home) : !worldNames.has(norm(a.name))) kept.push(a);
+  }
+  indiaUnsure = unsure;
+  // Too short to show (lookups still running on a cold start, or the sources changed shape): the
+  // caller uses Apple Music India until the rebuild
+  if (kept.length < 10) throw new Error(`only ${kept.length} Indian artists confirmed so far`);
+
+  return Promise.all(
+    kept.map(async (a, i) => {
       const best = [...a.songs].sort((x, y) => x.rank - y.rank);
       return {
         id: slug(a.name),
         board: 'india',
         name: a.name,
         rank: i + 1,
-        image: photo || dz?.picture || '',
+        image: await photoFor(a.id, a.name),
         genre: null,
         top_song: best[0]?.title ?? null,
         chart_songs: best.length,
         peak: best[0]?.rank ?? null,
-        movement: null,
-        spotify_url: `https://open.spotify.com/artist/${a.id}`,
+        ...listenerFields(a),
         songs: best.map((s) => ({ rank: s.rank, title: s.title, artwork: '', url: s.url })),
       };
     }),
@@ -270,6 +363,7 @@ async function appleList() {
         chart_songs: hits.length,
         peak: hits[0]?.rank ?? null,
         movement: null,
+        monthly_listeners: null,
         spotify_url: null,
         songs: hits.map((s) => ({ rank: s.rank, title: s.title, artwork: s.artwork, url: s.url })),
       };
@@ -281,20 +375,37 @@ async function appleList() {
 
 const strip = ({ songs: _songs, ...card }) => card;
 
-/** India's top 30 on Spotify (Apple Music India if Spotify's data can't be reached). */
-const india = () =>
-  cached('artists:india:v3', 3 * HOUR, async () => {
-    const items = await indiaList().catch((err) => {
-      console.warn('[artists] Spotify India unavailable, using Apple Music India:', err.message);
-      return appleList();
-    });
-    persist('india', items).catch((err) => console.warn('[artists] could not save India chart:', err.message));
-    return items;
-  });
+const INDIA_KEY = 'artists:india:v4';
+let settling = false;
+let rebuilds = 0;
 
-/** Spotify's worldwide top 50. */
+async function buildIndia() {
+  const items = await indiaList().catch((err) => {
+    console.warn('[artists] Spotify India unavailable, using Apple Music India:', err.message);
+    return appleList();
+  });
+  persist('india', items).catch((err) => console.warn('[artists] could not save India chart:', err.message));
+  if (!indiaUnsure) rebuilds = 0;
+  else if (!settling && rebuilds < 5) {
+    // Some home-country lookups were still running: rebuild in 2 minutes, when they've landed (at most
+    // 5 times in a row, so a MusicBrainz outage doesn't keep us asking it every 2 minutes)
+    settling = true;
+    rebuilds++;
+    setTimeout(async () => {
+      settling = false;
+      const fresh = await buildIndia().catch(() => null);
+      if (fresh) remember(INDIA_KEY, fresh);
+    }, 2 * 60 * 1000).unref?.();
+  }
+  return items;
+}
+
+/** India's top 30 by Spotify monthly listeners (Apple Music India if Spotify's data can't be reached). */
+const india = () => cached(INDIA_KEY, 3 * HOUR, buildIndia);
+
+/** The worldwide top 50 by Spotify monthly listeners. */
 const global = () =>
-  cached('artists:global:v1', 3 * HOUR, async () => {
+  cached('artists:global:v2', 3 * HOUR, async () => {
     const items = await globalList();
     persist('global', items).catch((err) => console.warn('[artists] could not save global chart:', err.message));
     return items;
@@ -324,6 +435,7 @@ async function persist(chart, items) {
     chart_songs: a.chart_songs,
     peak: a.peak,
     movement: a.movement,
+    monthly_listeners: a.monthly_listeners ?? null,
     spotify_url: a.spotify_url,
     score: 0,
     updated_at: now,

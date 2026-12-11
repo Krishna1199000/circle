@@ -14,6 +14,13 @@ export const fromPrice = (e: { price_from: number; currency?: string; ticket_url
 export const compact = (n: number) =>
   n >= 100000 ? `${(n / 100000).toFixed(n >= 1000000 ? 0 : 1)}L` : n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n);
 
+/** "57.1M monthly listeners" ("57.1M listeners" when short), in millions the way Spotify shows it */
+export const listenersLabel = (n: number | null | undefined, short = false) => {
+  if (!n) return null;
+  const amount = n >= 1_000_000 ? `${(n / 1_000_000).toFixed(n >= 100_000_000 ? 0 : 1)}M` : `${Math.round(n / 1000)}K`;
+  return short ? `${amount} listeners` : `${amount} monthly listeners`;
+};
+
 export function dayLabel(iso: string, now = new Date()) {
   const d = new Date(iso);
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());

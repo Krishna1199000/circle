@@ -5,7 +5,7 @@ import Animated from 'react-native-reanimated';
 import Svg, { Circle, Rect } from 'react-native-svg';
 import { Avatar, Icon, type IconName, Text, categoryTint, color, font, hairline, radius, screenPadding, space, usePressScale, themedStyles, MediaView, EasedGradient } from '@/ui';
 import { haptics } from '@/lib/haptics';
-import { compact, dayLabel, distance, fromPrice, price, timeLabel } from './format';
+import { compact, dayLabel, distance, fromPrice, listenersLabel, price, timeLabel } from './format';
 import type { Artist, Crowd, EventItem, Face, HouseParty, Movie, Package, Venue, Verdict } from '@/types/explore';
 
 // ─────────────────────────────────────────────────────────────
@@ -306,6 +306,7 @@ export function MovieCard({ movie, onPress, soon, width }: { movie: Movie; onPre
 
 /** Trending artist: photo, chart position, their biggest song right now */
 export function ArtistCard({ artist, onPress }: { artist: Artist; onPress: () => void }) {
+  const line = listenersLabel(artist.monthly_listeners, true) ?? artist.top_song;
   return (
     <PressCard onPress={onPress} label={`${artist.name}, number ${artist.rank} on the charts`} style={styles.artistCard}>
       <View style={styles.artistImage}>
@@ -318,9 +319,9 @@ export function ArtistCard({ artist, onPress }: { artist: Artist; onPress: () =>
         <Text variant="secondaryMedium" numberOfLines={1} align="center">
           {artist.name}
         </Text>
-        {artist.top_song ? (
+        {line ? (
           <Text variant="caption" tone="tertiary" numberOfLines={1} align="center">
-            {artist.top_song}
+            {line}
           </Text>
         ) : null}
       </View>

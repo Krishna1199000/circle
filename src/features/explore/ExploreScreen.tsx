@@ -220,7 +220,7 @@ export function ExploreScreen() {
 
             {data.artists.length ? (
               <View style={styles.block}>
-                <SectionHeader title="Top artists in India" caption="most streamed on Spotify this week" action="Charts" onAction={() => openCharts('india')} />
+                <SectionHeader title="Top artists in India" caption="most monthly listeners on Spotify" action="Charts" onAction={() => openCharts('india')} />
                 <Rail>
                   {data.artists.slice(0, 12).map((a) => (
                     <ArtistCard key={a.id} artist={a} onPress={() => openArtist(a.id, 'india')} />
@@ -231,7 +231,7 @@ export function ExploreScreen() {
 
             {data.global_artists.length ? (
               <View style={styles.block}>
-                <SectionHeader title="Top artists worldwide" caption="Spotify's global chart this week" action="Charts" onAction={() => openCharts('global')} />
+                <SectionHeader title="Top artists worldwide" caption="most monthly listeners on Spotify" action="Charts" onAction={() => openCharts('global')} />
                 <Rail>
                   {data.global_artists.slice(0, 12).map((a) => (
                     <ArtistCard key={a.id} artist={a} onPress={() => openArtist(a.id, 'global')} />

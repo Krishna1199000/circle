@@ -10,7 +10,7 @@ import { useOwnProfile, useUserId } from '@/features/auth/session';
 import { useLastFix } from '@/features/location/store';
 import { toast } from '@/ui';
 import { isLiveEvent, liveConcert, liveConcerts, searchLiveConcerts } from './liveEvents';
-import type {
+import type {
   Artist,
   ArtistBoard,
   ArtistDetail,
@@ -189,7 +189,7 @@ export const useMovies = () =>
 async function fetchTrendingArtists(board: ArtistBoard = 'india'): Promise<Artist[]> {
   const { data, error } = await supabase
     .from('trending_artists')
-    .select('id, rank, name, image, genre, top_song, chart_songs, peak, movement, spotify_url, chart')
+    .select('id, rank, name, image, genre, top_song, chart_songs, peak, movement, spotify_url, monthly_listeners, chart')
     .eq('chart', board)
     .order('rank')
     .limit(board === 'global' ? 50 : 30);

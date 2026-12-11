@@ -139,9 +139,11 @@ export interface Artist {
   name: string;
   /** Which chart this row is from */
   board?: ArtistBoard;
-  /** Position on that chart */
+  /** Position on that chart (by Spotify monthly listeners) */
   rank: number;
-  /** Since last week (worldwide chart only) */
+  /** Spotify monthly listeners, worldwide (null on the Apple Music fallback) */
+  monthly_listeners?: number | null;
+  /** Monthly listeners since yesterday */
   movement?: 'up' | 'down' | 'same' | 'new' | null;
   spotify_url?: string | null;
   image: string;

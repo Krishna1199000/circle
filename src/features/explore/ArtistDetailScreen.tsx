@@ -7,6 +7,7 @@ import { Button, Divider, Icon, IconButton, Screen, Skeleton, StateView, Text, c
 import { DetailHero } from './DetailHero';
 import { EventCard, Rail } from './components';
 import { useArtist } from './api';
+import { listenersLabel } from './format';
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
@@ -41,7 +42,7 @@ export function ArtistDetailScreen() {
   const a = artist.data;
   const worldwide = (a.board ?? board) === 'global';
   const songChart = worldwide ? 'Spotify Global Top 50' : 'Spotify India Top 200';
-  const stats = [`#${a.rank} ${worldwide ? 'worldwide' : 'in India'}`, a.chart_songs ? `${a.chart_songs} in the ${worldwide ? 'Global Top 50' : 'India Top 200'}` : null, a.genre].filter(Boolean).join('  ·  ');
+  const stats = [`#${a.rank} ${worldwide ? 'worldwide' : 'in India'}`, listenersLabel(a.monthly_listeners), a.genre].filter(Boolean).join('  ·  ');
   const searchShows = () => router.push({ pathname: '/explore/search', params: { q: a.name } });
 
   return (

@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Divider, Header, Icon, Segmented, Skeleton, StateView, Text, color, radius, screenPadding, space, themedStyles } from '@/ui';
 import { useTrendingArtists } from './api';
+import { listenersLabel } from './format';
 import type { Artist, ArtistBoard } from '@/types/explore';
 
 const BOARDS: { value: ArtistBoard; label: string }[] = [
@@ -14,8 +15,9 @@ const BOARDS: { value: ArtistBoard; label: string }[] = [
 ];
 
 const ABOUT: Record<ArtistBoard, string> = {
-  india: 'Ranked from Spotify’s weekly India Top 200 songs. Updated every few hours.',
-  global: 'Spotify’s Weekly Top Artists: Global. Updated every few hours.',
+  india:
+    'Indian artists with a song on Spotify’s India Top 200 this week, ranked by monthly listeners. Spotify counts listeners worldwide, not per country. Updated every few hours.',
+  global: 'The artists with the most monthly listeners on Spotify. Updated every few hours.',
 };
 
 /** Spotify's top artists this week, in India or worldwide. */
@@ -74,14 +76,12 @@ export function ChartsScreen() {
   );
 }
 
-const MOVE: Record<string, string> = { up: 'up this week', down: 'down this week', new: 'new this week' };
-
 function ArtistRow({ artist, onPress }: { artist: Artist; onPress: () => void }) {
-  const move = artist.movement ? MOVE[artist.movement] : undefined;
+  const listeners = listenersLabel(artist.monthly_listeners);
   const songs = artist.board === 'global' ? 'Global Top 50' : 'India Top 200';
-  const meta = [move, artist.chart_songs ? `${artist.chart_songs} in the ${songs}` : null].filter(Boolean).join(' · ');
+  const meta = listeners ?? (artist.chart_songs ? `${artist.chart_songs} in the ${songs}` : null);
   return (
-    <Pressable onPress={onPress} style={styles.row} accessibilityRole="button" accessibilityLabel={`Number ${artist.rank}, ${artist.name}${move ? `, ${move}` : ''}`}>
+    <Pressable onPress={onPress} style={styles.row} accessibilityRole="button" accessibilityLabel={`Number ${artist.rank}, ${artist.name}${listeners ? `, ${listeners}` : ''}`}>
       <Text variant="title" tone="tertiary" numeric style={styles.rank}>
         {artist.rank}
       </Text>
