@@ -82,6 +82,8 @@ export function CreateMontageScreen() {
       orderedSelection: true,
       quality: 0.85,
       videoMaxDuration: 60,
+      // iPhone re-encodes clips to 720p while picking (smaller uploads, cheaper views)
+      videoExportPreset: ImagePicker.VideoExportPreset.H264_1280x720,
     });
     if (!res.canceled) add(res.assets);
   };

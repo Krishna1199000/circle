@@ -13,6 +13,8 @@ import { VLOG_CATEGORIES, duration, useCreateVlog } from './api';
 import type { Vlog, VlogCategory } from '@/types/vlogs';
 
 const MAX_MINUTES = 10;
+/** Upload ceiling. Supabase's free plan refuses any file over 50 MB; raise this with the Pro plan. */
+const MAX_VLOG_BYTES = 200_000_000;
 
 interface Picked {
   uri: string;
@@ -42,12 +44,23 @@ export function UploadVlogScreen() {
   }, [home.data]);
 
   const pick = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], videoMaxDuration: MAX_MINUTES * 60, quality: 1 });
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['videos'],
+      videoMaxDuration: MAX_MINUTES * 60,
+      // iPhone re-encodes to 720p while picking: about a third of the size of a 4K/1080p original,
+      // so uploads finish on mobile data and every view costs less. Android sends the original.
+      videoExportPreset: ImagePicker.VideoExportPreset.H264_1280x720,
+    });
     if (result.canceled) return;
     const a = result.assets[0];
     const durationS = a.duration ? a.duration / 1000 : 0;
     if (durationS > MAX_MINUTES * 60 + 1) {
       toast(`Vlogs can be up to ${MAX_MINUTES} minutes.`, 'danger');
+      return;
+    }
+    // Say so now, not after a long upload that the server would refuse anyway
+    if (a.fileSize && a.fileSize > MAX_VLOG_BYTES) {
+      toast(`That video is ${Math.round(a.fileSize / 1_000_000)} MB. Vlogs can be up to ${MAX_VLOG_BYTES / 1_000_000} MB, so trim it or record at 720p.`, 'danger');
       return;
     }
     let thumbnail: string | null = null;

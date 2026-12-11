@@ -5,7 +5,9 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
-      retry: 1,
+      // Two retries with growing gaps (1s, 2s): rides out a busy moment on the server instead of
+      // showing an error on the first hiccup, without hammering it when it's struggling
+      retry: 2,
     },
   },
 });

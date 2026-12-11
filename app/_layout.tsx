@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import { Stack, usePathname, useRouter, type Href } from 'expo-router';
+import { View } from 'react-native';
+import { Stack, usePathname, useRouter, type ErrorBoundaryProps, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
@@ -16,7 +17,7 @@ import {
   Figtree_900Black,
 } from '@expo-google-fonts/figtree';
 import { Anton_400Regular } from '@expo-google-fonts/anton';
-import { ThemeProvider, ToastHost, color, themedStyles } from '@/ui';
+import { Button, Text, ThemeProvider, ToastHost, color, screenPadding, space, themedStyles } from '@/ui';
 import { queryClient } from '@/lib/queryClient';
 import { startAuthListener } from '@/features/auth/session';
 
@@ -94,9 +95,36 @@ export default function RootLayout() {
   );
 }
 
+/**
+ * Last line of defence: if any screen throws while drawing, show this instead of a blank screen
+ * or the app closing. "Try again" re-renders the screen; most errors are a one-off bad response.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    // Hook for crash reporting (e.g. Sentry) once it's added
+    console.error('[circle] screen error', error);
+  }, [error]);
+  return (
+    <View style={styles.crash}>
+      <Text variant="h1">Something went wrong.</Text>
+      <Text variant="body" tone="secondary">
+        This screen hit a problem. Try again, and if it keeps happening, restart the app.
+      </Text>
+      <Button title="Try again" onPress={retry} />
+    </View>
+  );
+}
+
 const styles = themedStyles(() => ({
   root: {
     flex: 1,
+    backgroundColor: color.bg.base,
+  },
+  crash: {
+    flex: 1,
+    justifyContent: 'center',
+    gap: space.lg,
+    padding: screenPadding,
     backgroundColor: color.bg.base,
   },
 }));

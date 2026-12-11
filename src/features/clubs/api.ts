@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
 import { supabase } from '@/lib/supabase';
+import { uploadFile } from '@/lib/media';
 import { rpc } from '@/lib/rpc';
 import { liveOrigin } from '@/lib/liveApi';
 import { env } from '@/lib/env';
@@ -210,11 +211,8 @@ export function useSetStaff(venue: string) {
 
 /** Photos for a club (floor plan, night posters) go to the public club-media bucket, under the venue's folder. */
 export async function uploadClubImage(venue: string, uri: string, contentType = 'image/jpeg'): Promise<string> {
-  const ext = contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg';
-  const path = `${venue}/${Crypto.randomUUID()}.${ext}`;
-  const body = await (await fetch(uri)).arrayBuffer();
-  const { error } = await supabase.storage.from('club-media').upload(path, body, { contentType, upsert: false });
-  if (error) throw error;
+  // Through the shared uploader, so posters and floor plans are shrunk and streamed like every other photo
+  const path = await uploadFile({ bucket: 'club-media', folder: venue, uri, contentType });
   return supabase.storage.from('club-media').getPublicUrl(path).data.publicUrl;
 }
 

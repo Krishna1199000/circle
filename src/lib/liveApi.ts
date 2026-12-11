@@ -20,7 +20,16 @@ export class NotConfigured extends Error {
 /** GET /api/<path>. Resolves to null when that source has no key yet (503 not_configured). */
 export async function liveGet<T>(path: string): Promise<T | null> {
   if (origin === null) return null;
-  const res = await fetch(`${origin}/api/${path}`);
+  // Give up after 20s instead of hanging (e.g. the server waking up); the query retries and the
+  // screen shows its error state with a retry button rather than loading forever.
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 20_000);
+  let res: Response;
+  try {
+    res = await fetch(`${origin}/api/${path}`, { signal: abort.signal });
+  } finally {
+    clearTimeout(timer);
+  }
   if (res.status === 503) return null;
   if (!res.ok) throw new Error(`live_api_${res.status}`);
   return (await res.json()) as T;
