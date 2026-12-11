@@ -66,7 +66,7 @@ function GuestRow({ g, partyId }: { g: Guest; partyId: string }) {
           <Text variant="bodyMedium">
             {g.first_name ?? g.initial}
             {g.age ? <Text variant="bodyMedium" tone="secondary">{`, ${g.age}`}</Text> : null}
-            <Text variant="caption" tone="accent">{`  ${g.compatibility}% vibe`}</Text>
+            <Text variant="caption" tone="secondary">{`  ${g.compatibility}% vibe`}</Text>
           </Text>
           {g.note ? (
             <Text variant="caption" tone="secondary" numberOfLines={2}>
@@ -165,7 +165,7 @@ function HostingCard({ h, index }: { h: HostedInvite; index: number }) {
           <View style={styles.heroScrim} />
           <View style={styles.heroTop}>
             <Tag label={h.kind === 'club' ? 'Club night' : 'House party'} kind={h.kind === 'club' ? 'club' : 'house_party'} icon={h.kind === 'club' ? 'music' : 'house'} style={styles.heroTag} />
-            <Tag label="You're hosting" tint="accent" />
+            <Tag label="You're hosting" />
           </View>
           <View style={styles.heroText}>
             <Text style={styles.heroTitle} numberOfLines={2}>
@@ -182,7 +182,7 @@ function HostingCard({ h, index }: { h: HostedInvite; index: number }) {
         <View style={styles.stats}>
           {(['going', 'maybe', 'requested', 'invited'] as GuestStatus[]).map((k) => (
             <View key={k} style={styles.stat}>
-              <Text style={[styles.statNum, k === 'requested' && h.counts.requested ? { color: color.accent.text } : null]}>
+              <Text style={styles.statNum}>
                 {k === 'going' ? h.party.going : h.counts[k]}
               </Text>
               <Text style={styles.statLabel} tone="tertiary">
@@ -288,7 +288,7 @@ export function InvitesView() {
                     {p.host.name} · {whenLabel(p.starts_at)}
                   </Text>
                 </View>
-                {p.my_status === 'going' ? <Tag label="Going" tint="mint" /> : p.my_status === 'requested' ? <Tag label="Requested" /> : <Tag label="RSVP" tint="accent" />}
+                {p.my_status === 'going' ? <Tag label="Going" tint="mint" /> : p.my_status === 'requested' ? <Tag label="Requested" /> : <Tag label="RSVP" />}
               </View>
             </Tap>
           ))}

@@ -105,7 +105,7 @@ export function PlacePicker({ value, onChange }: { value: PickedPlace | null; on
       <Animated.View entering={FadeIn.duration(250)} style={styles.picked}>
         <MapPreview lat={value.lat} lng={value.lng} label={value.address} height={160} interactive={false} />
         <View style={styles.pickedRow}>
-          <Icon name="pin" size={18} filled color={color.accent.text} />
+          <Icon name="pin" size={18} filled color={color.text.primary} />
           <View style={styles.flex}>
             <Text variant="bodyMedium" numberOfLines={1}>
               {value.name}

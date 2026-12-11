@@ -80,7 +80,7 @@ function CampusCard() {
       <View style={[styles.fill, styles.campusShade]} />
       <OnMedia>
         <View style={styles.campusBody}>
-          <Tag label={c?.me.verified ? c.me.campus?.short ?? 'Campus' : 'New'} tint="accent" icon="campus" />
+          <Tag label={c?.me.verified ? c.me.campus?.short ?? 'Campus' : 'New'} tint="media" icon="campus" />
           <Text style={styles.campusTitle}>{c?.me.verified ? `${c.me.campus?.short} on Circle` : 'Campus mode'}</Text>
           <Text variant="secondary" tone="secondary">
             {c?.me.verified
@@ -122,7 +122,7 @@ export function ExploreScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: bottom }}
-        refreshControl={<RefreshControl refreshing={home.isRefetching} onRefresh={home.refetch} tintColor={color.accent.text} colors={[color.accent.text]} />}
+        refreshControl={<RefreshControl refreshing={home.isRefetching} onRefresh={home.refetch} tintColor={color.text.secondary} colors={[color.text.secondary]} />}
       >
         <View style={styles.header}>
           <Text variant="display" style={styles.flex}>

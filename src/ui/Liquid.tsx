@@ -7,8 +7,8 @@ import { color, themedStyles } from './tokens';
 /**
  * The frosted-glass material.
  *
- * - `Backdrop` is the light behind every screen: a violet glow from above, indigo from the side and a
- *   lavender haze from below, soft as if seen through frosted glass.
+ * - `Backdrop` is the plain system background behind every screen (Apple: no tint, no glow).
+ *   It can still draw soft ambient light if a theme sets `color.ambient`.
  * - `Canvas` is a screen-sized holder for it; navigators wrap every screen in one, so screen roots
  *   stay transparent (`color.bg.canvas`) and the light runs continuously behind them.
  * - `AccentFill` paints solid violet (selected state, primary actions), with a faint rim.
@@ -29,6 +29,10 @@ export const Backdrop = React.memo(function Backdrop() {
   const top = stop(color.ambient.top);
   const side = stop(color.ambient.side);
   const low = stop(color.ambient.low);
+  // Apple: plain system backgrounds. The glow only draws if a theme sets an ambient colour.
+  if (top.stopOpacity === 0 && side.stopOpacity === 0 && low.stopOpacity === 0) {
+    return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color.bg.base }]} />;
+  }
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color.bg.base }]}>
       <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
@@ -65,21 +69,9 @@ export function Canvas({ children, style }: { children?: React.ReactNode; style?
   );
 }
 
-/** Solid violet, a touch lighter at the top-left corner, with a faint rim. */
+/** Flat violet, like Apple's prominent buttons: the accent colour on the background, nothing else. */
 export function AccentFill({ corner }: { corner: number }) {
-  const round = { borderRadius: corner };
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <LinearGradient
-        colors={[color.accent.sheen, color.accent.primary]}
-        locations={[0, 0.65]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[StyleSheet.absoluteFill, round]}
-      />
-      <View style={[StyleSheet.absoluteFill, round, styles.accentRim]} />
-    </View>
-  );
+  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: corner, backgroundColor: color.accent.primary }]} />;
 }
 
 /**
@@ -87,7 +79,7 @@ export function AccentFill({ corner }: { corner: number }) {
  * - `strong` (functional layer: the tab bar, bars floating over content): a frosted pane, a
  *   translucent tint with light washing in from the top-left and a thin bright edge.
  * - default (a control sitting in content: chips, secondary buttons, segmented controls): a solid
- *   violet-tinted fill with a hairline edge. Apple keeps glass off the content layer.
+ *   grey fill with a hairline edge. Apple keeps glass off the content layer.
  */
 export function GlassFill({ corner, strong = false }: { corner: number; strong?: boolean }) {
   const round = { borderRadius: corner };
@@ -110,24 +102,15 @@ export function GlassFill({ corner, strong = false }: { corner: number; strong?:
 }
 
 /**
- * The soft violet light an accent element throws behind it. Put it on the holder of an AccentFill:
- * it also gives the holder a violet background, which Android needs to cast the shadow at all.
+ * The holder style for an AccentFill. Apple's prominent buttons cast no coloured light, so this
+ * is the violet background only; the strength argument stays for existing callers.
  */
-export const glow = (strength: 'soft' | 'strong' = 'strong'): ViewStyle => ({
+export const glow = (_strength: 'soft' | 'strong' = 'strong'): ViewStyle => ({
   backgroundColor: color.accent.primary,
-  shadowColor: color.accent.primary,
-  shadowOpacity: strength === 'strong' ? 0.55 : 0.35,
-  shadowRadius: strength === 'strong' ? 16 : 10,
-  shadowOffset: { width: 0, height: strength === 'strong' ? 6 : 3 },
-  elevation: strength === 'strong' ? 10 : 5,
 });
 
 const styles = themedStyles(() => ({
   flex: { flex: 1 },
-  accentRim: {
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.14)',
-  },
   glassRim: {
     borderWidth: 1,
     borderColor: color.glassLine,

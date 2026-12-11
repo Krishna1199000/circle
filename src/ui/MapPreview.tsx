@@ -111,7 +111,7 @@ export function MapPreview({
         {exact ? (
           <View style={styles.pinWrap}>
             <View style={styles.pinHalo} />
-            <Icon name="pin" size={34} filled color={color.accent.text} />
+            <Icon name="pin" size={34} filled color={color.sticker.pink} />
           </View>
         ) : (
           <View style={styles.area} />
@@ -172,9 +172,9 @@ const styles = themedStyles(() => ({
     width: 110,
     height: 110,
     borderRadius: 55,
-    backgroundColor: color.accent.soft,
+    backgroundColor: color.fill.highlight,
     borderWidth: 1,
-    borderColor: color.accent.line,
+    borderColor: color.line.strong,
   },
   attribution: {
     position: 'absolute',

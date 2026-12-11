@@ -23,7 +23,7 @@ function Heart({ onDone }: { onDone: () => void }) {
   }));
   return (
     <Animated.View style={[styles.heart, style]} pointerEvents="none">
-      <Icon name="heart" size={26} filled color={color.accent.text} />
+      <Icon name="heart" size={26} filled color={color.sticker.pink} />
     </Animated.View>
   );
 }
@@ -63,7 +63,7 @@ export function LiveChatOverlay({ messages, onSend }: { messages: LiveChatMessag
           <Animated.View entering={enter.rise} style={styles.line}>
             <Text variant="secondary">
               {item.host ? <Text style={styles.hostTag}>{' HOST '}</Text> : null}
-              <Text variant="secondaryMedium" tone={item.mine ? 'primary' : item.host ? 'accent' : 'secondary'}>
+              <Text variant="secondaryMedium" tone={item.mine || item.host ? 'primary' : 'secondary'}>
                 {item.host ? ' ' : ''}
                 {item.mine ? 'You' : item.name}
               </Text>

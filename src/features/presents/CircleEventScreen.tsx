@@ -182,7 +182,7 @@ export function CircleEventScreen() {
               ...(e.dress ? [{ icon: 'sparkle' as const, label: `Dress code: ${e.dress}` }] : []),
             ].map((f) => (
               <View key={f.label} style={styles.fact}>
-                <Icon name={f.icon} size={18} color={color.accent.text} />
+                <Icon name={f.icon} size={18} color={color.text.primary} />
                 <Text variant="secondary" style={styles.flex}>
                   {f.label}
                 </Text>
@@ -320,7 +320,7 @@ const styles = themedStyles(() => ({
     lineHeight: 15,
     letterSpacing: 1.2,
     textTransform: 'uppercase',
-    color: color.accent.text,
+    color: color.text.secondary,
   },
   facts: {
     gap: space.md,

@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0B0914",
+    "backgroundColor": "#000000",
     "scheme": "circleone",
     "ios": {
       "supportsTablet": false,
@@ -58,7 +58,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0B0914",
+          "backgroundColor": "#000000",
           "image": "./assets/splash-icon.png",
           "imageWidth": 120
         }
@@ -87,7 +87,7 @@
       [
         "expo-notifications",
         {
-          "color": "#C8A96A"
+          "color": "#7C3AED"
         }
       ]
     ],

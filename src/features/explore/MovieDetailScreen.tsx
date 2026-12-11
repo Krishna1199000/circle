@@ -63,7 +63,7 @@ export function MovieDetailScreen() {
             <View style={styles.flex}>
               {m.rating ? (
                 <View style={styles.rating}>
-                  <Icon name="star" size={16} filled color={color.accent.text} />
+                  <Icon name="star" size={16} filled color={color.text.primary} />
                   <Text variant="h2">{m.rating.toFixed(1)}</Text>
                   <Text variant="caption" tone="tertiary">
                     /10 · {m.votes.toLocaleString('en-IN')} {noun(m.votes, 'vote')}

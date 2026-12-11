@@ -36,7 +36,7 @@ function IncomingRow({ r, index }: { r: IncomingCard; index: number }) {
           </Text>
         </View>
         <View style={styles.vibe}>
-          <Text style={styles.vibeNum} tone="accent">
+          <Text style={styles.vibeNum} tone="secondary">
             {r.compatibility}%
           </Text>
           <Text style={styles.vibeLabel} tone="tertiary">

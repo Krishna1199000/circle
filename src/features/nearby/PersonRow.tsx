@@ -54,7 +54,7 @@ export function PersonRow({
           <Text variant="caption" tone="tertiary" numberOfLines={1}>
             <Text variant="caption" tone="live">{`${compatibility}% vibe`}</Text>
             {rest ? `  ·  ${rest}` : ''}
-            {requestState === 'received' ? <Text variant="caption" tone="accent">{'  ·  Wants to connect'}</Text> : null}
+            {requestState === 'received' ? <Text variant="caption" tone="primary">{'  ·  Wants to connect'}</Text> : null}
           </Text>
         </View>
         {badges.length > 0 ? (

@@ -285,7 +285,7 @@ function EntryRow({ entry, selected, onPress }: { entry: NightEntry; selected: b
       </View>
       <View style={styles.spend}>
         <Text variant="bodyMedium">{price(entry.price)}</Text>
-        <Text variant="caption" tone={soldOut ? 'danger' : entry.left <= 10 ? 'accent' : 'tertiary'}>
+        <Text variant="caption" tone={soldOut ? 'danger' : entry.left <= 10 ? 'primary' : 'tertiary'}>
           {soldOut ? 'Sold out' : entry.left <= 10 ? `${entry.left} left` : 'Available'}
         </Text>
       </View>
@@ -384,8 +384,8 @@ function HoldSheet({
     <Sheet visible onClose={close} title={expired ? 'Time ran out' : 'Almost there'}>
       <View style={styles.sheet}>
         <View style={styles.timer}>
-          <Icon name="clock" size={18} color={expired ? color.state.danger : color.accent.text} />
-          <Text variant="secondaryMedium" tone={expired ? 'danger' : 'accent'} numeric>
+          <Icon name="clock" size={18} color={expired ? color.state.danger : color.text.primary} />
+          <Text variant="secondaryMedium" tone={expired ? 'danger' : 'primary'} numeric>
             {expired ? 'Released. Try again?' : `Held for ${mm}:${ss}`}
           </Text>
         </View>

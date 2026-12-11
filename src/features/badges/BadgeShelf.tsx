@@ -49,7 +49,7 @@ export function BadgeShelf({ badges, emptyText = 'No badges yet.', action }: Pro
                   {open.subtitle}
                 </Text>
               ) : null}
-              <Text variant="caption" tone={open.status === 'verified' ? 'accent' : 'tertiary'}>
+              <Text variant="caption" tone={open.status === 'verified' ? 'primary' : 'tertiary'}>
                 {open.status === 'verified'
                   ? ['Verified', tierLabel(open.tier)].filter(Boolean).join('  ·  ')
                   : 'Pending verification'}

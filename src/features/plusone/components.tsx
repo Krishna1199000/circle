@@ -132,7 +132,7 @@ const styles = themedStyles(() => ({
     color: color.text.primary,
   },
   priceOff: {
-    color: color.accent.text,
+    color: color.text.primary,
     fontSize: 15,
   },
   person: {

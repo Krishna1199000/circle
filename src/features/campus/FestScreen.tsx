@@ -40,12 +40,12 @@ export function FestScreen() {
             <OnMedia>
               <View style={styles.barRow}>
                 <IconButton name="back" onPress={() => router.back()} accessibilityLabel="Back" />
-                <Tag label={`${days} days to go`} tint="accent" icon="hourglass" />
+                <Tag label={`${days} days to go`} tint="media" icon="hourglass" />
               </View>
             </OnMedia>
           </SafeAreaView>
           <View style={styles.heroText}>
-            <Text variant="overline" tone="accent">
+            <Text variant="overline" tone="secondary">
               {f.campus}
             </Text>
             <Text style={styles.title}>{f.name}</Text>
@@ -279,7 +279,7 @@ const styles = themedStyles(() => ({
     fontFamily: font.black,
     fontSize: 22,
     lineHeight: 26,
-    color: color.accent.text,
+    color: color.text.primary,
     width: 34,
   },
   passes: {

@@ -37,8 +37,15 @@ All of it is built into `src/ui`. Use the primitives and tokens there and most o
 - Long-press on a row opens an `ActionSheet`. Destructive actions go last in red, and there's always a Cancel. Ask for confirmation before anything destructive.
 - No horizontal swipe gestures inside the tab pager. They fight the pager. Use long-press instead.
 
-## 4. Colour budget
+## 4. Colour
 
+Circle follows Apple's colour model (HIG › Color, Dark Mode):
+
+- **Neutral surfaces.** Backgrounds, cards, lines and text are the iOS system neutrals: black / `#1C1C1E` / `#2C2C2E` in dark, `#F2F2F7` / white in light, grey labels. No tint and no glow behind screens.
+- **Violet is the app accent, and only for things you can act on or that are selected**: primary buttons, links, selected options and tabs, toggles, the text cursor. *Why:* if violet also colours plain labels, people can't tell what's tappable.
+- Status words and icons (verified, "you're here", counts, vibe %) are white/grey. Use `mint` for "you're in / going", `state.live` for "here now", and `state.danger` for errors. Each colour means one thing.
+- **Never rely on colour alone.** Every coloured dot has a word next to it ("Live", "You're here"), or the same meaning in its accessibility label (the avatar's active dot says "active now").
+- Every colour has dark, light and Increase Contrast versions in `tokens.ts`. Add new colours there, never inline.
 - **One or two violet primary buttons per view, never a row of them.** Repeated per-row actions ("Join", "Accept", "Pick") are `secondary`.
 - No emoji used as icons in the interface. Use `Icon`. Emoji the user picks (reactions, meme captions, the chat emoji keyboard) are content and stay.
 
@@ -87,6 +94,6 @@ All of it is built into `src/ui`. Use the primitives and tokens there and most o
 1. Content solid, glass only on bars, sheets and media?
 2. Text 11pt or larger, contrast checked, still OK at the largest text size?
 3. Every target 44pt or larger, every icon button labelled?
-4. At most two violet buttons?
+4. Violet only on things you can tap or that are selected, and at most two violet buttons? No meaning carried by colour alone?
 5. Lists seen daily have no entrance animation? Motion under 300ms with the shared curves?
 6. Loading, empty and error states designed, errors saying how to fix?

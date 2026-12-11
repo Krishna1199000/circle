@@ -5,7 +5,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { color, themedStyles } from './tokens';
 
 /** A violet arc spinning. For waits; typing uses LoadingDots and content uses Skeleton. */
-export function Spinner({ size = 32, tint = color.accent.text, stroke }: { size?: number; tint?: string; stroke?: number }) {
+export function Spinner({ size = 32, tint = color.text.secondary, stroke }: { size?: number; tint?: string; stroke?: number }) {
   const turn = useSharedValue(0);
   const w = stroke ?? Math.max(2, Math.round(size / 11));
   const r = (size - w) / 2;

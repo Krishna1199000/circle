@@ -214,7 +214,7 @@ function DoorTab({ home }: { home: ClubAdminHome }) {
                   {b.amount > 0 ? ` · ${price(b.amount)}` : ''}
                 </Text>
               </View>
-              <Text variant="caption" tone={b.admitted >= b.guests ? 'live' : b.admitted > 0 ? 'accent' : 'tertiary'}>
+              <Text variant="caption" tone={b.admitted >= b.guests ? 'live' : b.admitted > 0 ? 'primary' : 'tertiary'}>
                 {b.admitted >= b.guests ? 'In' : `${b.admitted}/${b.guests}`}
               </Text>
             </View>

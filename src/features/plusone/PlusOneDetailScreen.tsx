@@ -125,7 +125,7 @@ export function PlusOneDetailScreen() {
         <Animated.View entering={enter.fade} style={styles.body}>
           {matched && partner ? (
             <View style={styles.match}>
-              <Text variant="overline" tone="accent">
+              <Text variant="overline" tone="secondary">
                 You’re going together
               </Text>
               <PersonLine person={partner} size={56} />
@@ -294,8 +294,8 @@ const styles = themedStyles(() => ({
     padding: space.lg,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: color.accent.line,
-    backgroundColor: color.accent.soft,
+    borderColor: color.line.subtle,
+    backgroundColor: color.bg.raised,
   },
   note: {
     fontStyle: 'italic',
@@ -322,7 +322,7 @@ const styles = themedStyles(() => ({
     height: RADAR,
     borderRadius: RADAR / 2,
     borderWidth: 1,
-    borderColor: color.accent.text,
+    borderColor: color.line.strong,
   },
   core: {
     width: 12,

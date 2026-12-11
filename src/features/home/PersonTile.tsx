@@ -43,7 +43,7 @@ export function PersonTile({ person, width }: { person: ScenePerson; width: numb
         {name}
         {person.age ? <Text variant="title" tone="secondary">{`, ${person.age}`}</Text> : null}
       </Text>
-      <Text style={styles.vibe} tone="accent">
+      <Text style={styles.vibe} tone="secondary">
         {person.connected ? 'your squad' : `${person.compatibility}% vibe`}
       </Text>
       <View style={styles.badges}>

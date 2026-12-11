@@ -51,8 +51,8 @@ export function IcebreakerPanel({
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
               {ice.data.common.map((c) => (
                 <View key={c} style={styles.common}>
-                  <Icon name="sparkle" size={12} color={color.accent.text} filled />
-                  <Text style={styles.commonText} tone="accent">
+                  <Icon name="sparkle" size={12} color={color.text.secondary} filled />
+                  <Text style={styles.commonText} tone="primary">
                     {c}
                   </Text>
                 </View>
@@ -142,7 +142,7 @@ const styles = themedStyles(() => ({
     paddingHorizontal: space.md,
     paddingVertical: 6,
     borderRadius: radius.full,
-    backgroundColor: color.accent.soft,
+    backgroundColor: color.fill.secondary,
   },
   commonText: {
     fontFamily: font.sansBold,

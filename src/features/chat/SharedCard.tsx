@@ -169,8 +169,8 @@ function ThisOrThatCard({ id, mine, onAnswer }: { id: string; mine: boolean; onA
   return (
     <View style={[styles.tot, mine && styles.totMine]}>
       <View style={styles.totHead}>
-        <Icon name="shuffle" size={14} color={color.accent.text} />
-        <Text style={styles.totLabel} tone="accent">
+        <Icon name="shuffle" size={14} color={color.text.secondary} />
+        <Text style={styles.totLabel} tone="secondary">
           this or that?
         </Text>
       </View>
@@ -193,7 +193,7 @@ function ThisOrThatCard({ id, mine, onAnswer }: { id: string; mine: boolean; onA
 function Wave() {
   return (
     <View style={styles.wave} accessibilityLabel="A wave">
-      <Icon name="wave" size={56} color={color.accent.text} />
+      <Icon name="wave" size={56} color={color.text.primary} />
     </View>
   );
 }

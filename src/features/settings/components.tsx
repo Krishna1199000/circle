@@ -186,7 +186,7 @@ const styles = themedStyles(() => ({
     backgroundColor: color.bg.elevated,
   },
   iconDanger: {
-    backgroundColor: color.accent.soft,
+    backgroundColor: color.fill.secondary,
   },
   text: {
     flex: 1,

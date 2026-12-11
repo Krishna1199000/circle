@@ -46,7 +46,7 @@ export function ArtistScreen() {
             <Text variant="display" numberOfLines={2} style={styles.shrink}>
               {a.stage_name}
             </Text>
-            {a.verified ? <Icon name="verified" size={24} filled color={color.accent.text} /> : null}
+            {a.verified ? <Icon name="verified" size={24} filled color={color.text.primary} /> : null}
           </View>
         </DetailHero>
 

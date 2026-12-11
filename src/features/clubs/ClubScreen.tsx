@@ -95,7 +95,7 @@ function NightRow({ night, onPress }: { night: ClubNight; onPress: () => void })
   return (
     <Pressable onPress={onPress} style={styles.row} accessibilityRole="button" accessibilityLabel={`${night.title || 'Club night'}, ${d.toDateString()}`}>
       <View style={styles.date}>
-        <Text variant="overline" tone={live ? 'live' : 'accent'}>
+        <Text variant="overline" tone={live ? 'live' : 'secondary'}>
           {live ? 'Now' : d.toLocaleDateString('en-IN', { weekday: 'short' })}
         </Text>
         <Text variant="h2">{d.getDate()}</Text>

@@ -68,7 +68,7 @@ function MoveBubble({ c, onPress }: { c: ConversationSummary; onPress: () => voi
     <Pressable onPress={onPress} style={styles.bubble} accessibilityRole="button" accessibilityLabel={`Say hi to ${c.first_name}`}>
       <Avatar size={64} uri={photo.data} initial={c.first_name} ring />
       <View style={styles.hi}>
-        <Icon name="wave" size={15} color={color.accent.text} />
+        <Icon name="wave" size={15} color={color.text.primary} />
       </View>
       <Text variant="caption" numberOfLines={1}>
         {c.first_name}
@@ -137,8 +137,8 @@ function ChatRow({ item, index }: { item: ConversationSummary; index: number }) 
           </View>
           {stale ? (
             <View style={styles.nudge}>
-              <Icon name="sparkle" size={12} color={color.accent.text} filled />
-              <Text style={styles.nudgeText} tone="accent">
+              <Icon name="sparkle" size={12} color={color.text.secondary} filled />
+              <Text style={styles.nudgeText} tone="secondary">
                 gone quiet? try an icebreaker
               </Text>
             </View>
@@ -203,7 +203,7 @@ function Groups() {
   if (!campus.data?.me.verified) {
     return (
       <View style={styles.campusCta}>
-        <Icon name="campus" size={32} color={color.accent.text} />
+        <Icon name="campus" size={32} color={color.text.secondary} />
         <Text variant="h2">Your campus is on Circle.</Text>
         <Text variant="secondary" tone="secondary">
           Verify your college email to join class groups, clubs and fest squads.
@@ -288,7 +288,7 @@ export function ChatsScreen() {
       <ScrollView
         contentContainerStyle={[styles.body, { paddingBottom: bottom }]}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={color.accent.text} colors={[color.accent.text]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={color.text.secondary} colors={[color.text.secondary]} />}
       >
         {seg === 'dms' ? <Dms /> : seg === 'invites' ? <InvitesView /> : <Groups />}
       </ScrollView>

@@ -149,8 +149,8 @@ export function PlaceCard({ place, index }: { place: ScenePlace; index: number }
           <View style={styles.metaRow}>
             <Faces place={place} />
             <View style={styles.verified}>
-              <Icon name="verified" size={14} filled color={color.accent.text} />
-              <Text style={styles.verifiedText} tone="accent">
+              <Icon name="verified" size={14} filled color={color.text.primary} />
+              <Text style={styles.verifiedText} tone="primary">
                 verified check-ins
               </Text>
             </View>

@@ -147,8 +147,8 @@ const styles = themedStyles(() => ({
   },
   shadow: {
     borderRadius: radius.full,
-    shadowColor: color.accent.deep,
-    shadowOpacity: 0.35,
+    shadowColor: color.shadow,
+    shadowOpacity: 0.3,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 10 },
     elevation: 16,

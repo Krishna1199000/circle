@@ -27,7 +27,7 @@ export function Badge({ badge, size = 'shelf' }: BadgeProps) {
   const verified = badge.status === 'verified';
   const d = size === 'mini' ? 28 : 64;
   const r = d / 2;
-  const ring = verified ? color.accent.text : color.text.tertiary;
+  const ring = verified ? color.text.primary : color.text.tertiary;
 
   const medallion = (
     <View style={{ width: d, height: d }}>

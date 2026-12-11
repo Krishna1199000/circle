@@ -149,7 +149,7 @@ function FestCard({ f }: { f: Fest }) {
       <OnMedia>
         <View style={styles.festTop}>
           <Tag label={f.campus} tint="media" icon="campus" />
-          {f.i_am_going ? <Tag label="You're going" tint="accent" /> : <Tag label={dayLabel(f.starts_at)} tint="media" />}
+          {f.i_am_going ? <Tag label="You're going" tint="mint" icon="check" /> : <Tag label={dayLabel(f.starts_at)} tint="media" />}
         </View>
         <View style={styles.festBottom}>
           <Text style={styles.festTitle}>{f.name}</Text>
@@ -253,7 +253,7 @@ export function CampusScreen() {
           </SafeAreaView>
           <OnMedia>
             <Animated.View entering={reduce ? undefined : ZoomIn.springify().damping(16)} style={styles.heroText}>
-              <Tag label="Verified student" tint="accent" icon="checkCircle" />
+              <Tag label="Verified student" icon="checkCircle" />
               <Text style={styles.heroTitle}>{c.short}</Text>
               <Text variant="secondary" tone="secondary">
                 {c.on_circle.toLocaleString()} students on Circle · {c.area}

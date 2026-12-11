@@ -233,7 +233,7 @@ export function MontagePlayer({
         </Animated.View>
       ) : clip.caption && !ended ? (
         <Animated.View key={`cap-${index}`} entering={FadeInDown.duration(400)} style={styles.caption} pointerEvents="none">
-          <Icon name="pin" size={13} filled color={color.accent.text} />
+          <Icon name="pin" size={13} filled color={color.media.text} />
           <Text variant="caption" numberOfLines={1}>
             {clip.caption}
           </Text>

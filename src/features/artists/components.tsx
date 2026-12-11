@@ -33,7 +33,7 @@ export function ArtistCard({ artist, onPress, width }: { artist: Artist; onPress
               <Text variant="h2" numberOfLines={1} style={styles.shrink}>
                 {artist.stage_name}
               </Text>
-              {artist.verified ? <Icon name="verified" size={16} filled color={color.accent.text} /> : null}
+              {artist.verified ? <Icon name="verified" size={16} filled color={color.text.primary} /> : null}
             </View>
             <Text variant="caption" tone="secondary" numberOfLines={1}>
               {artist.tags.slice(0, 3).join(' · ')}

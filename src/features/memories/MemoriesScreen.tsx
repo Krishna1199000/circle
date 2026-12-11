@@ -209,7 +209,7 @@ export function MemoriesScreen() {
                             <Text style={styles.stampMonth}>{d.month.toUpperCase()}</Text>
                           </View>
                           <View style={styles.kindIcon}>
-                            <Icon name={KIND_ICON[m.kind]} size={13} filled={m.kind === 'checkin'} color={m.kind === 'checkin' ? color.accent.text : color.text.primary} />
+                            <Icon name={KIND_ICON[m.kind]} size={13} filled={m.kind === 'checkin'} color={color.text.primary} />
                           </View>
                         </Pressable>
                       );
@@ -228,7 +228,7 @@ export function MemoriesScreen() {
                       <Text variant="bodyMedium" numberOfLines={1} style={styles.shrink}>
                         {p.name}
                       </Text>
-                      {p.verified ? <Icon name="verified" size={14} filled color={color.accent.text} /> : null}
+                      {p.verified ? <Icon name="verified" size={14} filled color={color.text.primary} /> : null}
                     </View>
                     <Text variant="caption" tone="tertiary">
                       {p.city} · {p.visits} {p.visits === 1 ? 'moment' : 'moments'}

@@ -96,7 +96,7 @@ export function HomeScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: bottom }}
         stickyHeaderIndices={[2]}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={color.accent.text} colors={[color.accent.text]} progressBackgroundColor={color.bg.elevated} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={color.text.secondary} colors={[color.text.secondary]} progressBackgroundColor={color.bg.elevated} />}
       >
         <Animated.View entering={enter.fade} style={styles.top}>
           <View style={styles.bar}>

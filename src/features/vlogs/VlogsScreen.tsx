@@ -48,7 +48,7 @@ function Hero({ v, onPress }: { v: Vlog; onPress: () => void }) {
       <Image source={{ uri: v.thumbnail }} style={styles.fill} contentFit="cover" transition={300} />
       <View style={[styles.fill, styles.heroShade]} />
       <View style={styles.heroTop}>
-        <Tag label="#1 this week" tint="accent" icon="fire" />
+        <Tag label="#1 this week" tint="media" icon="fire" />
         <Tag label={duration(v.duration_s)} tint="media" />
       </View>
       <View style={styles.heroBottom}>
@@ -270,7 +270,7 @@ export function VlogsScreen() {
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[styles.body, { paddingBottom: bottom }]}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={color.accent.text} colors={[color.accent.text]} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={color.text.secondary} colors={[color.text.secondary]} />}
         >
           {seg === 'foryou' ? <ForYou /> : <Live />}
         </ScrollView>

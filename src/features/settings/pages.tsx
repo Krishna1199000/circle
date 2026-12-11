@@ -154,7 +154,7 @@ function StrengthBar({ value }: { value: number }) {
   const style = useAnimatedStyle(() => ({ width: `${w.value * 100}%` }));
   return (
     <View style={styles.meter}>
-      <Animated.View style={[styles.meterFill, { backgroundColor: value >= 3 ? color.state.live : value >= 2 ? color.text.secondary : color.accent.text }, style]} />
+      <Animated.View style={[styles.meterFill, { backgroundColor: value >= 3 ? color.state.live : value >= 2 ? color.text.secondary : color.state.warning }, style]} />
     </View>
   );
 }
@@ -662,7 +662,7 @@ export function AboutSettings() {
         <SettingsRow icon="globe" title="Open-source licences" />
       </SettingsGroup>
       <View style={styles.about}>
-        <Icon name="circle" size={28} color={color.accent.text} />
+        <Icon name="circle" size={28} color={color.text.primary} />
         <Text variant="caption" tone="tertiary" align="center">
           Circle is for adults 18 and over.{'\n'}Version 1.0
         </Text>

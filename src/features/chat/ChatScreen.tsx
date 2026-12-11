@@ -286,7 +286,7 @@ export function ChatScreen() {
             }
             ListEmptyComponent={
               <View style={styles.empty}>
-                <Icon name="confetti" size={48} color={color.accent.text} />
+                <Icon name="confetti" size={48} color={color.text.secondary} />
                 <Text variant="h1" align="center">
                   you're linked{summary ? ` with ${summary.first_name}` : ''}
                 </Text>
@@ -322,7 +322,7 @@ export function ChatScreen() {
 
         {editing ? (
           <View style={styles.editBar}>
-            <Icon name="edit" size={16} color={color.accent.text} />
+            <Icon name="edit" size={16} color={color.text.secondary} />
             <View style={styles.flex}>
               <Text variant="caption" tone="secondary">
                 Editing message

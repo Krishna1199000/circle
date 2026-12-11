@@ -69,7 +69,7 @@ const statusPill = (): Record<RsvpStatus, { label: string; dot: string } | null>
 function Cover({ party, width, status }: { party: HouseParty; width: number; status: RsvpStatus | 'host' }) {
   const [page, setPage] = useState(0);
   const height = Math.round(width * 1.28);
-  const pill = status === 'host' ? { label: 'Hosting', dot: color.accent.text } : statusPill()[status];
+  const pill = status === 'host' ? { label: 'Hosting', dot: color.text.primary } : statusPill()[status];
   return (
     <View style={[styles.cover, { width, height }]}>
       <FlatList

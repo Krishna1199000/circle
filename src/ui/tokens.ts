@@ -1,12 +1,14 @@
 /**
  * Circle design tokens. Every screen reads from here — no inline hex or magic numbers.
  *
- * Violet glass, in Apple's two layers:
- * - Content (cards, rows, chips, inputs): solid, violet-tinted surfaces with hairline edges.
- * - Functional (tab bar, sheets, toasts, bars floating over content): frosted glass with a
- *   thin bright edge; content scrolls under it.
- * The canvas is ink-violet lit by soft ambient glows, and one electric-violet signature colour
- * is saved for what matters (primary actions, selected state, "you're in").
+ * Apple's colour model (HIG › Color, Dark Mode, Materials):
+ * - Neutral surfaces: the iOS system backgrounds and greys (base, then brighter elevated
+ *   layers), and neutral label colours. No tint and no ambient glow behind content.
+ * - One app accent, Circle violet, used only on things you can act on or that are selected:
+ *   prominent buttons, links, selected tabs and toggles. Never on plain text.
+ * - Two layers: solid content (cards, rows, chips, inputs) and frosted glass only on the
+ *   functional layer floating above it (tab bar, sheets, toasts, bars over content).
+ * - Every colour has light, dark and Increase Contrast variants.
  * Every text colour reads at least 4.5:1 on every surface it can sit on, in both themes.
  * Two themes (night / day) share one shape; `color` always holds the active one.
  */
@@ -18,81 +20,86 @@ type Fade = [string, string];
 
 const dark = {
   bg: {
-    base: '#0B0914',
-    /** Cards and tiles: solid, violet-tinted. Content is never glass (Apple: glass is for floating controls only) */
-    raised: '#17132A',
-    elevated: '#1D1929',
+    /** systemBackground */
+    base: '#000000',
+    /** secondarySystemBackground: cards and tiles. Content is never glass. */
+    raised: '#1C1C1E',
+    /** tertiarySystemBackground: menus, popovers, things above cards */
+    elevated: '#2C2C2E',
     /** Screen roots: see-through to the shared backdrop (ui/Liquid.tsx) */
     canvas: 'transparent',
   },
   line: {
-    subtle: '#272236',
-    strong: '#3A3350',
+    /** separator */
+    subtle: '#38383A',
+    strong: '#48484A',
     onPhoto: 'rgba(255, 255, 255, 0.28)',
   },
   text: {
-    primary: '#F6F3FF',
-    secondary: '#B9B2CE',
-    /** The faintest text that still reads 4.5:1 on every surface, the violet glow included */
-    tertiary: '#9A93B2',
-    inverse: '#0B0914',
+    /** label */
+    primary: '#FFFFFF',
+    /** secondaryLabel, as a solid colour so it reads 4.5:1 on every surface */
+    secondary: '#AEAEB2',
+    tertiary: '#98989F',
+    inverse: '#000000',
   },
-  /** Electric violet: the signature. Fill with `on` text; use `text` for violet words/icons on the canvas. */
+  /** Circle violet, the app accent. Fill with `on` text; use `text` for violet links and selected icons. */
   accent: {
     primary: '#7C3AED',
     on: '#FFFFFF',
     text: '#BC9CFF',
     dim: '#6D28D9',
-    soft: 'rgba(124, 58, 237, 0.18)',
+    soft: 'rgba(124, 58, 237, 0.22)',
     line: 'rgba(167, 139, 250, 0.55)',
-    /** The lighter corner of a violet fill, a deeper shade, and the light it throws */
     sheen: '#9B74FF',
     deep: '#5B21B6',
     glow: 'rgba(124, 58, 237, 0.6)',
   },
-  /** Sticker colours: kinds of places and moods. Tag backgrounds use the matching `soft`. */
+  /** Kinds of places, in iOS system hues (pink, cyan, purple, orange, green). Tag backgrounds use `soft`. */
   sticker: {
-    pink: '#FF6FAE',
-    sky: '#5CB9FF',
-    lilac: '#C4A1FF',
-    orange: '#FF9A4D',
-    mint: '#3DDC97',
-    pinkSoft: 'rgba(255, 111, 174, 0.16)',
-    skySoft: 'rgba(92, 185, 255, 0.16)',
-    lilacSoft: 'rgba(196, 161, 255, 0.16)',
-    orangeSoft: 'rgba(255, 154, 77, 0.16)',
-    mintSoft: 'rgba(61, 220, 151, 0.16)',
+    pink: '#FF6482',
+    sky: '#64D2FF',
+    lilac: '#C38CFF',
+    orange: '#FFA94D',
+    mint: '#30D158',
+    pinkSoft: 'rgba(255, 55, 95, 0.16)',
+    skySoft: 'rgba(100, 210, 255, 0.16)',
+    lilacSoft: 'rgba(191, 90, 242, 0.16)',
+    orangeSoft: 'rgba(255, 159, 10, 0.16)',
+    mintSoft: 'rgba(48, 209, 88, 0.16)',
   },
+  /** systemGreen, systemRed (lightened to 4.5:1), systemOrange */
   state: {
-    live: '#3DDC97',
-    danger: '#FF6B7D',
-    warning: '#FFB547',
+    live: '#30D158',
+    danger: '#FF6961',
+    warning: '#FF9F0A',
   },
+  /** Apple's fill colours: grey at low opacity */
   fill: {
-    secondary: 'rgba(255, 255, 255, 0.08)',
-    onPhoto: 'rgba(11, 9, 20, 0.55)',
-    highlight: 'rgba(255, 255, 255, 0.10)',
+    secondary: 'rgba(120, 120, 128, 0.24)',
+    onPhoto: 'rgba(0, 0, 0, 0.55)',
+    highlight: 'rgba(120, 120, 128, 0.32)',
   },
   chart: {
-    context: '#7E7896',
+    context: '#636366',
   },
-  scrim: 'rgba(8, 5, 20, 0.6)',
+  scrim: 'rgba(0, 0, 0, 0.6)',
   /**
    * Frosted glass is the functional layer only: tab bar, sheets, toasts, bars over content.
    * `glassCard` is the solid fill for controls that sit in content (chips, secondary buttons, inputs).
    */
-  glass: 'rgba(36, 28, 62, 0.66)',
-  glassCard: '#221C3A',
-  glassLine: 'rgba(255, 255, 255, 0.24)',
-  glassSheen: 'rgba(255, 255, 255, 0.22)',
-  /** The light behind every screen: violet from above, lavender haze from below */
+  glass: 'rgba(37, 37, 40, 0.72)',
+  glassCard: '#2C2C2E',
+  glassLine: 'rgba(255, 255, 255, 0.16)',
+  glassSheen: 'rgba(255, 255, 255, 0.10)',
+  /** No ambient light: Apple's backgrounds are plain. Kept as tokens so a screen can opt in later. */
   ambient: {
-    top: 'rgba(124, 58, 237, 0.36)',
-    side: 'rgba(91, 33, 182, 0.30)',
-    low: 'rgba(192, 132, 252, 0.16)',
+    top: 'rgba(0, 0, 0, 0)',
+    side: 'rgba(0, 0, 0, 0)',
+    low: 'rgba(0, 0, 0, 0)',
   },
-  photoFade: ['rgba(11, 9, 20, 0)', 'rgba(11, 9, 20, 0.92)'] as Fade,
-  topFade: ['rgba(11, 9, 20, 0.85)', 'rgba(11, 9, 20, 0)'] as Fade,
+  photoFade: ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0.92)'] as Fade,
+  topFade: ['rgba(0, 0, 0, 0.85)', 'rgba(0, 0, 0, 0)'] as Fade,
   shadow: '#000000',
   blur: 'dark' as 'dark' | 'light',
   statusBar: 'light' as 'light' | 'dark',
@@ -114,20 +121,21 @@ export type Palette = typeof dark;
 
 const light: Palette = {
   bg: {
-    base: '#F3F0FA',
+    /** systemGroupedBackground, with white cards on it */
+    base: '#F2F2F7',
     raised: '#FFFFFF',
     elevated: '#FFFFFF',
     canvas: 'transparent',
   },
   line: {
-    subtle: '#E5E0F0',
-    strong: '#D2CAE4',
+    subtle: '#E5E5EA',
+    strong: '#C6C6C8',
     onPhoto: 'rgba(255, 255, 255, 0.6)',
   },
   text: {
-    primary: '#16122A',
-    secondary: '#4F4966',
-    tertiary: '#5D5773',
+    primary: '#000000',
+    secondary: '#4A4A50',
+    tertiary: '#5E5E64',
     inverse: '#FFFFFF',
   },
   accent: {
@@ -160,26 +168,26 @@ const light: Palette = {
     warning: '#804A00',
   },
   fill: {
-    secondary: 'rgba(22, 18, 42, 0.06)',
+    secondary: 'rgba(120, 120, 128, 0.12)',
     onPhoto: 'rgba(255, 255, 255, 0.8)',
-    highlight: 'rgba(22, 18, 42, 0.07)',
+    highlight: 'rgba(120, 120, 128, 0.16)',
   },
   chart: {
-    context: '#B4AEC6',
+    context: '#AEAEB2',
   },
-  scrim: 'rgba(22, 18, 42, 0.35)',
-  glass: 'rgba(255, 255, 255, 0.68)',
+  scrim: 'rgba(0, 0, 0, 0.35)',
+  glass: 'rgba(255, 255, 255, 0.72)',
   glassCard: '#FFFFFF',
   glassLine: 'rgba(255, 255, 255, 0.95)',
-  glassSheen: 'rgba(255, 255, 255, 0.85)',
+  glassSheen: 'rgba(255, 255, 255, 0.6)',
   ambient: {
-    top: 'rgba(167, 139, 250, 0.24)',
-    side: 'rgba(124, 58, 237, 0.16)',
-    low: 'rgba(216, 180, 254, 0.40)',
+    top: 'rgba(0, 0, 0, 0)',
+    side: 'rgba(0, 0, 0, 0)',
+    low: 'rgba(0, 0, 0, 0)',
   },
-  photoFade: ['rgba(243, 240, 250, 0)', 'rgba(243, 240, 250, 0.95)'],
-  topFade: ['rgba(243, 240, 250, 0.9)', 'rgba(243, 240, 250, 0)'],
-  shadow: '#2A2040',
+  photoFade: ['rgba(242, 242, 247, 0)', 'rgba(242, 242, 247, 0.95)'],
+  topFade: ['rgba(242, 242, 247, 0.9)', 'rgba(242, 242, 247, 0)'],
+  shadow: '#000000',
   blur: 'light',
   statusBar: 'dark',
   media: dark.media,
@@ -197,8 +205,8 @@ export const color: Palette = clone(dark);
  * see-through surface.
  */
 const solidGlass: Record<ThemeName, Partial<Palette>> = {
-  dark: { glass: '#1D1929', glassLine: '#3A3350', glassSheen: 'rgba(255, 255, 255, 0)' },
-  light: { glass: '#FFFFFF', glassLine: '#D2CAE4', glassSheen: 'rgba(255, 255, 255, 0)' },
+  dark: { glass: '#1C1C1E', glassLine: '#38383A', glassSheen: 'rgba(255, 255, 255, 0)' },
+  light: { glass: '#FFFFFF', glassLine: '#C6C6C8', glassSheen: 'rgba(255, 255, 255, 0)' },
 };
 
 /**
@@ -208,15 +216,15 @@ const solidGlass: Record<ThemeName, Partial<Palette>> = {
 const highContrast: Record<ThemeName, Partial<Palette>> = {
   dark: {
     ...solidGlass.dark,
-    glassLine: '#5A5275',
-    line: { ...dark.line, subtle: '#3A3350', strong: '#5A5275' },
-    text: { ...dark.text, secondary: '#D3CDE6', tertiary: '#B9B2CE' },
+    glassLine: '#636366',
+    line: { ...dark.line, subtle: '#48484A', strong: '#636366' },
+    text: { ...dark.text, secondary: '#D1D1D6', tertiary: '#AEAEB2' },
   },
   light: {
     ...solidGlass.light,
-    glassLine: '#A59BC0',
-    line: { ...light.line, subtle: '#C9C0DC', strong: '#A59BC0' },
-    text: { ...light.text, secondary: '#2E2945', tertiary: '#4F4966' },
+    glassLine: '#8E8E93',
+    line: { ...light.line, subtle: '#C7C7CC', strong: '#8E8E93' },
+    text: { ...light.text, secondary: '#2C2C2E', tertiary: '#3A3A3C' },
   },
 };
 

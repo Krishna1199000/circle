@@ -131,7 +131,7 @@ export function NearbyScreen() {
           ListHeaderComponent={header}
           contentContainerStyle={{ ...styles.list, paddingBottom: tabInset }}
           ItemSeparatorComponent={() => <Divider inset={72} />}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={color.accent.text} colors={[color.accent.text]} progressBackgroundColor={color.bg.elevated} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={color.text.secondary} colors={[color.text.secondary]} progressBackgroundColor={color.bg.elevated} />}
           ListEmptyComponent={
             <StateView
               icon="nearby"
