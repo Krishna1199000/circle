@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeOutUp, ReduceMotion } from 'react-native-reanimated';
+import { ease } from './motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
 import { Text } from './Text';
@@ -27,6 +28,14 @@ export const useToast = create<ToastState>((set) => ({
 /** Imperative helper for non-component code (mutations, realtime handlers). */
 export const toast = (message: string, tone?: Tone) => useToast.getState().show(message, tone);
 
+/**
+ * It drops in from the top edge and leaves back up the way it came (one path, not two), on an
+ * ease-out curve with no bounce: a toast is uninvited, so it should be quick and quiet. The exit
+ * is ~20% faster than the entry; by then the message has been read.
+ */
+const TOAST_ENTER = FadeInDown.duration(300).easing(ease.out).reduceMotion(ReduceMotion.System);
+const TOAST_EXIT = FadeOutUp.duration(240).easing(ease.out).reduceMotion(ReduceMotion.System);
+
 /** Mounted once at the root. */
 export function ToastHost() {
   const { message, tone, key, hide } = useToast();
@@ -44,8 +53,8 @@ export function ToastHost() {
     <View pointerEvents="none" style={[styles.host, { top: insets.top + space.sm }]}>
       <Animated.View
         key={key}
-        entering={FadeInUp.springify().damping(16).stiffness(220)}
-        exiting={FadeOutUp.duration(180)}
+        entering={TOAST_ENTER}
+        exiting={TOAST_EXIT}
         style={styles.toast}
         accessibilityLiveRegion="polite"
       >

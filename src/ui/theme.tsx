@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { Platform, useColorScheme } from 'react-native';
+import { AccessibilityInfo, Platform, useColorScheme } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { getTheme, setTheme, type ThemeName } from './tokens';
+import { getTheme, isSolidGlass, setTheme, type ThemeName } from './tokens';
 
 export type ThemeMode = 'system' | ThemeName;
 
@@ -42,9 +42,17 @@ export const useTheme = () => useContext(Ctx);
  * new theme as its key, so every `themedStyles` sheet and inline `color.*` read picks it up.
  * `onSwitch` lets the host restore the current route after the remount.
  */
-export function ThemeProvider({ children, onReady }: { children: (theme: ThemeName) => React.ReactNode; onReady?: () => void }) {
+export function ThemeProvider({
+  children,
+  onReady,
+}: {
+  /** `skin` changes whenever the palette does (theme or Reduce Transparency): key the tree on it. */
+  children: (theme: ThemeName, skin: string) => React.ReactNode;
+  onReady?: () => void;
+}) {
   const system = useColorScheme();
   const [mode, setModeState] = useState<ThemeMode | null>(null);
+  const opaque = useReduceTransparency();
 
   useEffect(() => {
     store.get().then((v) => setModeState(v === 'light' || v === 'dark' || v === 'system' ? v : 'system'));
@@ -52,7 +60,8 @@ export function ThemeProvider({ children, onReady }: { children: (theme: ThemeNa
 
   const resolved: ThemeName = (mode ?? 'system') === 'system' ? (system === 'light' ? 'light' : 'dark') : (mode as ThemeName);
   // Swap before children render, so the very first frame is in the right theme
-  if (getTheme() !== resolved) setTheme(resolved);
+  if (getTheme() !== resolved || isSolidGlass() !== opaque) setTheme(resolved, opaque);
+  const skin = opaque ? `${resolved}-solid` : resolved;
 
   useEffect(() => {
     if (mode) onReady?.();
@@ -65,5 +74,21 @@ export function ThemeProvider({ children, onReady }: { children: (theme: ThemeNa
 
   const value = useMemo(() => ({ mode: mode ?? 'system', resolved, setMode }), [mode, resolved, setMode]);
   if (!mode) return null;
-  return <Ctx.Provider value={value}>{children(resolved)}</Ctx.Provider>;
+  return <Ctx.Provider value={value}>{children(resolved, skin)}</Ctx.Provider>;
+}
+
+/** The OS Reduce Transparency setting (iOS; Android has none, so it stays false there). */
+function useReduceTransparency() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    let live = true;
+    AccessibilityInfo.isReduceTransparencyEnabled().then((v) => live && setOn(v));
+    const sub = AccessibilityInfo.addEventListener('reduceTransparencyChanged', setOn);
+    return () => {
+      live = false;
+      sub.remove();
+    };
+  }, []);
+  return on;
 }

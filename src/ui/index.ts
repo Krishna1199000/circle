@@ -22,7 +22,7 @@ export { Segmented } from './Segmented';
 export { Header } from './Header';
 export { StateView } from './StateView';
 export { ToggleRow } from './ToggleRow';
-export { usePressScale, spring } from './motion';
+export { ease, project, rubberband, usePressScale, spring } from './motion';
 export {
   AmbientBackdrop,
   Billboard,

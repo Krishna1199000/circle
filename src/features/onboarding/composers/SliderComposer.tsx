@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { Button, Text, color, hairline, motion, space, themedStyles } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import type { OnboardingQuestion } from '@/types/models';
@@ -41,7 +42,7 @@ export function SliderComposer({ question, initial, onSubmit }: Props) {
     if (step <= 0) return;
     const index = Math.max(0, Math.min(stops - 1, Math.round(px / step)));
     x.value = withSpring(index * step, motion.spring);
-    runOnJS(commit)(index);
+    scheduleOnRN(commit, index);
   };
 
   const pan = Gesture.Pan()

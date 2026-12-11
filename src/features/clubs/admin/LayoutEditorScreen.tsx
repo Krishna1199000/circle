@@ -1,9 +1,9 @@
+import { scheduleOnRN } from 'react-native-worklets';
 import React, { useCallback, useRef, useState } from 'react';
 import { LayoutChangeEvent, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Image as SvgImage, Rect } from 'react-native-svg';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { runOnJS } from 'react-native-reanimated';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
@@ -148,13 +148,13 @@ function Editor({ venue, home }: { venue: string; home: ClubAdminHome }) {
   const tap = Gesture.Tap()
     .maxDuration(350)
     .onEnd((e, ok) => {
-      if (ok) runOnJS(onTap)(e.x, e.y);
+      if (ok) scheduleOnRN(onTap, e.x, e.y);
     });
   const pan = Gesture.Pan()
     .minDistance(4)
-    .onStart((e) => runOnJS(onDragStart)(e.x, e.y))
-    .onUpdate((e) => runOnJS(onDrag)(e.translationX, e.translationY))
-    .onEnd(() => runOnJS(haptics.selection)());
+    .onStart((e) => scheduleOnRN(onDragStart, e.x, e.y))
+    .onUpdate((e) => scheduleOnRN(onDrag, e.translationX, e.translationY))
+    .onEnd(() => scheduleOnRN(haptics.selection));
   const gesture = Gesture.Exclusive(pan, tap);
 
   // ── editing ──

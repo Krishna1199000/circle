@@ -1,5 +1,6 @@
 import React from 'react';
 import { Redirect, Stack } from 'expo-router';
+import { useReducedMotion } from 'react-native-reanimated';
 import { canvasLayout, color } from '@/ui';
 import { useOwnProfile, useSession } from '@/features/auth/session';
 import { useLocationSync } from '@/features/location/useLocationSync';
@@ -12,6 +13,9 @@ export default function AppLayout() {
   const { session, ready } = useSession();
   const profile = useOwnProfile();
   const active = !!session && !!profile.data?.onboarding_completed;
+  // Reduce Motion: pushes and rising modals become cross-fades (no sliding across the screen)
+  const reduced = useReducedMotion();
+  const rise = reduced ? 'fade' : 'slide_from_bottom';
 
   useLocationSync(active);
   useRealtimeInbox();
@@ -23,11 +27,14 @@ export default function AppLayout() {
 
   return (
     <>
-    <Stack screenLayout={canvasLayout} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.base } }}>
-      <Stack.Screen name="camera" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+    <Stack
+      screenLayout={canvasLayout}
+      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.base }, animation: reduced ? 'fade' : 'default' }}
+    >
+      <Stack.Screen name="camera" options={{ presentation: 'fullScreenModal', animation: rise }} />
       <Stack.Screen name="checkin" options={{ presentation: 'fullScreenModal' }} />
       <Stack.Screen name="vlogs/upload" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="vlogs/go-live" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="vlogs/go-live" options={{ presentation: 'fullScreenModal', animation: rise }} />
       <Stack.Screen name="vlogs/live/[id]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
       <Stack.Screen name="highlight/[id]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
       <Stack.Screen name="games/play" options={{ gestureEnabled: false }} />
@@ -36,7 +43,7 @@ export default function AppLayout() {
       <Stack.Screen name="view-snap/[id]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
       <Stack.Screen name="story/[userId]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
       <Stack.Screen name="memes/create" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="club-admin/door" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="club-admin/door" options={{ presentation: 'fullScreenModal', animation: rise }} />
       <Stack.Screen name="club-admin/layout/[id]" options={{ gestureEnabled: false }} />
     </Stack>
     <InAppBanner />

@@ -18,7 +18,7 @@ interface ChipProps {
 }
 
 export function Chip({ label, selected = false, onPress, disabled, kind = 'radio', size = 'md' }: ChipProps) {
-  const press = usePressScale(0.95);
+  const press = usePressScale(0.97);
 
   // Selected: solid violet. Not selected: frosted glass.
   const content = (
@@ -45,6 +45,9 @@ export function Chip({ label, selected = false, onPress, disabled, kind = 'radio
         }}
         onPressIn={press.onPressIn}
         onPressOut={press.onPressOut}
+        // Small chips are 32pt tall: stretch the touch area to the 44pt minimum without growing them
+        hitSlop={size === 'sm' ? 6 : 1}
+        pressRetentionOffset={16}
         disabled={disabled}
         accessibilityRole={kind}
         accessibilityState={{ checked: selected, disabled }}

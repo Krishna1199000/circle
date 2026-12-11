@@ -4,7 +4,8 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { FadeOutUp, SlideInUp, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { FadeOutUp, SlideInUp, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { Icon, Text, color, radius, screenPadding, space, themedStyles } from '@/ui';
 import { useBanner } from './api';
 
@@ -35,7 +36,7 @@ export function InAppBanner() {
     })
     .onEnd((e) => {
       if (e.translationY < -30 || e.velocityY < -500) {
-        y.value = withTiming(-200, { duration: 160 }, () => runOnJS(next)());
+        y.value = withTiming(-200, { duration: 160 }, () => scheduleOnRN(next));
       } else {
         y.value = withTiming(0, { duration: 160 });
       }

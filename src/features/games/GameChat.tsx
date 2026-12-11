@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import Animated, { Easing, FadeInDown, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeInDown, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { Icon, IconButton, Sheet, Text, color, font, hairline, radius, space, themedStyles } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { isEmojiOnly, type GameChatMessage } from './api';
@@ -16,7 +17,7 @@ function Floater({ emoji, x, onDone }: { emoji: string; x: number; onDone: () =>
   const t = useSharedValue(0);
   useEffect(() => {
     t.value = withTiming(1, { duration: 1700, easing: Easing.out(Easing.cubic) }, (f) => {
-      if (f) runOnJS(onDone)();
+      if (f) scheduleOnRN(onDone);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

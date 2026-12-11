@@ -17,6 +17,7 @@
         "NSPhotoLibraryUsageDescription": "Choose photos and videos to share with your Circle.",
         "NSCameraUsageDescription": "Take snaps, and live photos that verify your badges.",
         "NSMicrophoneUsageDescription": "Record sound with video snaps.",
+        "CADisableMinimumFrameDurationOnPhone": true,
         "LSApplicationQueriesSchemes": [
           "instagram",
           "instagram"

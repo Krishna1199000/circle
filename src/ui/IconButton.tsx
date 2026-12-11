@@ -4,7 +4,6 @@ import Animated from 'react-native-reanimated';
 import { Icon, IconName } from './icons';
 import { usePressScale } from './motion';
 import { color, hairline, hitSlop, radius, themedStyles } from './tokens';
-import { haptics } from '@/lib/haptics';
 
 interface IconButtonProps {
   name: IconName;
@@ -30,10 +29,10 @@ export function IconButton({
   return (
     <Animated.View style={press.style}>
       <Pressable
-        onPress={() => {
-          haptics.light();
-          onPress();
-        }}
+        // No haptic: icons are back/close/more, taps that happen all day. Haptics are kept for
+        // moments that mean something (send, accept, select), or people learn to ignore them.
+        onPress={onPress}
+        pressRetentionOffset={16}
         onPressIn={press.onPressIn}
         onPressOut={press.onPressOut}
         hitSlop={hitSlop}

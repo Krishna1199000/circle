@@ -37,7 +37,7 @@ export function Button({
   style,
   accessibilityLabel,
 }: ButtonProps) {
-  const press = usePressScale(0.96);
+  const press = usePressScale(0.97);
   const inactive = disabled || loading;
 
   const handlePress = () => {
@@ -55,6 +55,9 @@ export function Button({
         onPress={handlePress}
         onPressIn={press.onPressIn}
         onPressOut={press.onPressOut}
+        // The small size is 34pt tall: reach the 44pt touch minimum without growing it
+        hitSlop={size === 'sm' ? 5 : undefined}
+        pressRetentionOffset={16}
         disabled={inactive}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? title}

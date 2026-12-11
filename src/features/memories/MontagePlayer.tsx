@@ -1,3 +1,4 @@
+import { scheduleOnRN } from 'react-native-worklets';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
@@ -10,7 +11,6 @@ import Animated, {
   FadeInDown,
   FadeOut,
   cancelAnimation,
-  runOnJS,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -154,7 +154,7 @@ export function MontagePlayer({
     }
     const remaining = Math.max(60, (1 - progress.value) * clip.duration_s * 1000);
     progress.value = withTiming(1, { duration: remaining, easing: Easing.linear }, (finished) => {
-      if (finished) runOnJS(next)();
+      if (finished) scheduleOnRN(next);
     });
     return () => cancelAnimation(progress);
   }, [index, playing, clip, next, progress]);

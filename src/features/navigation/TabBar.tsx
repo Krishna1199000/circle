@@ -3,7 +3,7 @@ import { LayoutChangeEvent, Platform, Pressable, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated from 'react-native-reanimated';
-import { AccentFill, GlassFill, Icon, IconName, Text, color, font, glow, radius, space, usePressScale, themedStyles } from '@/ui';
+import { AccentFill, GlassFill, Icon, IconName, Text, color, font, glow, isSolidGlass, radius, space, usePressScale, themedStyles } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { useBadgeCounts } from '@/features/notifications/api';
 
@@ -39,7 +39,7 @@ export function useTabBarInset() {
 }
 
 function Tab({ icon, label, focused, count, onPress }: { icon: IconName; label: string; focused: boolean; count: number; onPress: () => void }) {
-  const press = usePressScale(0.86);
+  const press = usePressScale(0.94);
   const tint = focused ? color.accent.on : color.text.secondary;
   return (
     <Pressable
@@ -97,7 +97,7 @@ export function TabBar({ state, navigation, position }: TabBarProps) {
     <View style={[styles.wrap, { bottom: barBottom(insets.bottom) }]} pointerEvents="box-none">
       <View style={styles.shadow}>
         <View style={styles.bar} onLayout={onLayout} accessibilityRole="tablist">
-          <BlurView intensity={Platform.OS === 'ios' ? 85 : 60} tint={color.blur} style={styles.fill} />
+          {isSolidGlass() ? null : <BlurView intensity={Platform.OS === 'ios' ? 85 : 60} tint={color.blur} style={styles.fill} />}
           <GlassFill corner={radius.full} strong />
           {itemW ? (
             <View style={[styles.highlight, { width: itemW, left: INNER + shown * itemW }]}>

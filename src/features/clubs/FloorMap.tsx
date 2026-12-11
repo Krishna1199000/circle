@@ -2,7 +2,8 @@ import React, { useCallback, useState } from 'react';
 import { LayoutChangeEvent, View } from 'react-native';
 import Svg, { Circle, G, Image as SvgImage, Line, Rect, Text as SvgText } from 'react-native-svg';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { color, font, radius, themedStyles } from '@/ui';
 import type { ClubTable, FloorLayout, FloorShape, ShapeKind, TableState } from '@/types/clubs';
 
@@ -228,7 +229,7 @@ export function FloorMap({ layout, tables, selectedId, onPressTable, showBackgro
     .onEnd(() => {
       const s = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, scale.value));
       scale.value = withSpring(s, SPRING);
-      runOnJS(setZoomed)(s > 1.01);
+      scheduleOnRN(setZoomed, s > 1.01);
       tx.value = withSpring(clampPan(s, tx.value, box.w), SPRING);
       ty.value = withSpring(clampPan(s, ty.value, box.h), SPRING);
     });
@@ -249,7 +250,7 @@ export function FloorMap({ layout, tables, selectedId, onPressTable, showBackgro
   const tap = Gesture.Tap()
     .maxDuration(400)
     .onEnd((e, ok) => {
-      if (ok) runOnJS(hit)(e.x, e.y, scale.value, tx.value, ty.value);
+      if (ok) scheduleOnRN(hit, e.x, e.y, scale.value, tx.value, ty.value);
     });
 
   const doubleTap = Gesture.Tap()
@@ -257,7 +258,7 @@ export function FloorMap({ layout, tables, selectedId, onPressTable, showBackgro
     .onEnd(() => {
       const isZoomed = scale.value > 1.2;
       scale.value = withSpring(isZoomed ? 1 : 2, SPRING);
-      runOnJS(setZoomed)(!isZoomed);
+      scheduleOnRN(setZoomed, !isZoomed);
       tx.value = withSpring(0, SPRING);
       ty.value = withSpring(0, SPRING);
     });

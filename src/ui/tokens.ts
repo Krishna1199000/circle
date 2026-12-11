@@ -181,16 +181,41 @@ const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 /** The active palette. Always read at render (or inside `themedStyles`), never cached. */
 export const color: Palette = clone(dark);
 
+/**
+ * Reduce Transparency (iOS accessibility setting): the frosted panes turn opaque and get a
+ * defined edge, so text never sits on a see-through surface.
+ */
+const solidGlass: Record<ThemeName, Partial<Palette>> = {
+  dark: {
+    bg: { ...dark.bg, raised: '#17132A' },
+    glass: '#1D1929',
+    glassCard: '#17132A',
+    glassLine: '#3A3350',
+    glassSheen: 'rgba(255, 255, 255, 0)',
+  },
+  light: {
+    bg: { ...light.bg, raised: '#FFFFFF' },
+    glass: '#FFFFFF',
+    glassCard: '#FFFFFF',
+    glassLine: '#D2CAE4',
+    glassSheen: 'rgba(255, 255, 255, 0)',
+  },
+};
+
 let active: ThemeName = 'dark';
+let solid = false;
 let version = 0;
 
 export const getTheme = () => active;
+/** True while Reduce Transparency is on: skip BlurViews, the glass tokens are already opaque. */
+export const isSolidGlass = () => solid;
 
 /** Switch palettes in place; styles made with `themedStyles` rebuild on next read. */
-export function setTheme(name: ThemeName) {
-  if (name === active) return;
+export function setTheme(name: ThemeName, opaque = solid) {
+  if (name === active && opaque === solid) return;
   active = name;
-  const next = clone(palettes[name]);
+  solid = opaque;
+  const next = clone({ ...palettes[name], ...(opaque ? solidGlass[name] : {}) });
   (Object.keys(next) as (keyof Palette)[]).forEach((k) => {
     (color as Record<string, unknown>)[k] = next[k];
   });
@@ -278,12 +303,21 @@ export const typeScale = {
 
 export type TypeVariant = keyof typeof typeScale;
 
-/** Motion: lively, a little bounce, never cartoonish. */
+/**
+ * Motion, in Apple's two spring knobs (damping ratio + response) rather than mass/stiffness.
+ * Default is critically damped: it settles without overshoot. Bounce is earned only when the
+ * user's own gesture carried momentum into it (a flick, a drag release): that is `momentum`.
+ * Easing curves live in ui/motion.ts (they need Reanimated).
+ */
 export const motion = {
-  spring: { damping: 18, stiffness: 210 },
-  /** For things that should land softly (sheets, big panels) */
-  soft: { damping: 26, stiffness: 180 },
+  spring: { duration: 380, dampingRatio: 1 },
+  /** After a flick or drag release: a touch of give, because the finger threw it */
+  momentum: { duration: 320, dampingRatio: 0.8 },
+  /** Big surfaces that should land softly (sheets, large panels) */
+  soft: { duration: 450, dampingRatio: 1 },
   duration: {
+    /** Press feedback: inside the 100–150ms budget, so it never feels like waiting */
+    press: 120,
     fast: 180,
     base: 280,
     slow: 600,

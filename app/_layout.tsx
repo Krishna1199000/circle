@@ -15,14 +15,14 @@ import {
   Figtree_900Black,
 } from '@expo-google-fonts/figtree';
 import { Anton_400Regular } from '@expo-google-fonts/anton';
-import { ThemeProvider, ToastHost, color, themedStyles, type ThemeName } from '@/ui';
+import { ThemeProvider, ToastHost, color, themedStyles } from '@/ui';
 import { queryClient } from '@/lib/queryClient';
 import { startAuthListener } from '@/features/auth/session';
 
 SplashScreen.preventAutoHideAsync();
 
 /** Re-opens the route the user was on after a theme switch remounts the navigator. */
-function useRestoreOnThemeChange(theme: ThemeName) {
+function useRestoreOnThemeChange(theme: string) {
   const path = usePathname();
   const router = useRouter();
   const last = useRef(path);
@@ -38,10 +38,10 @@ function useRestoreOnThemeChange(theme: ThemeName) {
   }, [theme, path, router]);
 }
 
-function Navigator({ theme }: { theme: ThemeName }) {
-  useRestoreOnThemeChange(theme);
+function Navigator({ skin }: { skin: string }) {
+  useRestoreOnThemeChange(skin);
   return (
-    <GestureHandlerRootView key={theme} style={styles.root}>
+    <GestureHandlerRootView key={skin} style={styles.root}>
       <StatusBar style={color.statusBar} />
       <Stack
         screenOptions={{
@@ -84,7 +84,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <ThemeProvider onReady={hide}>{(theme) => <Navigator theme={theme} />}</ThemeProvider>
+        <ThemeProvider onReady={hide}>{(_theme, skin) => <Navigator skin={skin} />}</ThemeProvider>
       </QueryClientProvider>
     </SafeAreaProvider>
   );

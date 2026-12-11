@@ -6,13 +6,13 @@ import Animated from 'react-native-reanimated';
 import { Text } from './Text';
 import { Icon, type IconName } from './icons';
 import { usePressScale } from './motion';
-import { color, hairline, radius, space, themedStyles } from './tokens';
+import { color, hairline, isSolidGlass, radius, space, themedStyles } from './tokens';
 
 /** Frosted glass over artwork or the canvas: blurred, tinted, light washing in from the top-left, a thin bright edge. */
 export function GlassSurface({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.surface, style]}>
-      <BlurView intensity={Platform.OS === 'ios' ? 75 : 50} tint={color.blur} style={StyleSheet.absoluteFill} />
+      {isSolidGlass() ? null : <BlurView intensity={Platform.OS === 'ios' ? 75 : 50} tint={color.blur} style={StyleSheet.absoluteFill} />}
       <View style={[StyleSheet.absoluteFill, styles.tint]} />
       <LinearGradient colors={[color.glassSheen, 'rgba(255, 255, 255, 0)']} locations={[0, 0.7]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} pointerEvents="none" />
       {children}
@@ -75,7 +75,7 @@ export function GlassCard({
 
 /** Round frosted icon button for use over photos (back, share). */
 export function GlassIconButton({ name, onPress, accessibilityLabel, size = 40 }: { name: IconName; onPress: () => void; accessibilityLabel: string; size?: number }) {
-  const press = usePressScale(0.9);
+  const press = usePressScale(0.94);
   return (
     <Animated.View style={press.style}>
       <Pressable onPress={onPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut} accessibilityRole="button" accessibilityLabel={accessibilityLabel} hitSlop={space.xs}>

@@ -93,7 +93,7 @@ export function AmbientBackdrop({ image, height = 640 }: { image: string | null 
 // Pills (the "TV Shows · Movies · Categories" row)
 // ─────────────────────────────────────────────────────────────
 export function Pill({ label, onPress, selected, icon }: { label: string; onPress: () => void; selected?: boolean; icon?: IconName }) {
-  const press = usePressScale(0.95);
+  const press = usePressScale(0.97);
   return (
     <Animated.View style={press.style}>
       <Pressable

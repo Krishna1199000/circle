@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
-import Animated, { Easing, FadeInDown, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeInDown, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { Icon, IconButton, Text, color, font, radius, space, themedStyles, MediaView } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import type { LiveChatMessage } from '@/types/vlogs';
@@ -11,7 +12,7 @@ function Heart({ onDone }: { onDone: () => void }) {
   const drift = useRef((Math.random() - 0.5) * 40).current;
   useEffect(() => {
     t.value = withTiming(1, { duration: 1900, easing: Easing.out(Easing.quad) }, (f) => {
-      if (f) runOnJS(onDone)();
+      if (f) scheduleOnRN(onDone);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
