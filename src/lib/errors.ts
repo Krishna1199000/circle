@@ -43,7 +43,7 @@ export function errorCode(error: unknown): string | null {
   return match ?? null;
 }
 
-export function friendlyError(error: unknown, fallback = 'Something went wrong. Please try again.'): string {
+export function friendlyError(error: unknown, fallback = "That didn't go through. Check your connection and try again."): string {
   const code = errorCode(error);
   return code ? COPY[code] : fallback;
 }

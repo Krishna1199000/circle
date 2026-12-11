@@ -1,4 +1,4 @@
-import { themedStyles } from '@/ui';
+import { themedStyles, enter } from '@/ui';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Pressable,
@@ -11,7 +11,7 @@ import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import Animated, { FadeIn } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import {
   AmbientBackdrop,
   Button,
@@ -131,7 +131,7 @@ export function MemoryScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scroll}
         >
-          <Animated.View entering={FadeIn.duration(400)}>
+          <Animated.View entering={enter.fade}>
             <MontagePlayer
               key={clips.map((c) => c.id).join()}
               clips={clips}
@@ -381,7 +381,7 @@ const styles = themedStyles(() => ({
     backgroundColor: color.fill.onPhoto,
   },
   clipText: {
-    fontSize: 10,
+    fontSize: 11,
     lineHeight: 14,
     color: color.text.primary,
   },

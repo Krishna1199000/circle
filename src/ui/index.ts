@@ -22,7 +22,8 @@ export { Segmented } from './Segmented';
 export { Header } from './Header';
 export { StateView } from './StateView';
 export { ToggleRow } from './ToggleRow';
-export { ease, project, rubberband, usePressScale, spring } from './motion';
+export { ease, enter, project, reflow, riseAt, rubberband, usePressScale, spring } from './motion';
+export { ActionSheet, type SheetAction } from './ActionSheet';
 export {
   AmbientBackdrop,
   Billboard,
@@ -42,3 +43,4 @@ export { ThemeProvider, useTheme, type ThemeMode } from './theme';
 export { Tag, Tap } from './Tag';
 export { MediaView, OnMedia, useOnMedia } from './surface';
 export { AccentFill, Backdrop, Canvas, GlassFill, canvasLayout, glow } from './Liquid';
+export { EasedGradient } from './EasedGradient';

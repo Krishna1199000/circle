@@ -193,7 +193,7 @@ function ThisOrThatCard({ id, mine, onAnswer }: { id: string; mine: boolean; onA
 function Wave() {
   return (
     <View style={styles.wave} accessibilityLabel="A wave">
-      <Text style={styles.waveEmoji}>👋</Text>
+      <Icon name="wave" size={56} color={color.accent.text} />
     </View>
   );
 }
@@ -227,7 +227,7 @@ export function SharedCard({ payload, mine = false, onAnswer }: { payload: strin
 
 /** One-line preview for the chat list. */
 export function sharePreview(payload: string | null | undefined) {
-  if (payload === 'wave') return 'Waved 👋';
+  if (payload === 'wave') return 'Waved';
   const kind = payload?.split(':')[0];
   switch (kind) {
     case 'vlog':
@@ -237,7 +237,7 @@ export function sharePreview(payload: string | null | undefined) {
     case 'party':
       return 'Shared a party';
     case 'meme':
-      return 'Sent a meme 💀';
+      return 'Sent a meme';
     case 'tot':
       return 'This or that?';
     default:

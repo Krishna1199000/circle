@@ -209,7 +209,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.sm,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
     marginTop: -space.md,
   },
   searchInput: {

@@ -385,7 +385,7 @@ function HoldSheet({
       <View style={styles.sheet}>
         <View style={styles.timer}>
           <Icon name="clock" size={18} color={expired ? color.state.danger : color.accent.text} />
-          <Text variant="secondaryMedium" tone={expired ? 'danger' : 'accent'}>
+          <Text variant="secondaryMedium" tone={expired ? 'danger' : 'accent'} numeric>
             {expired ? 'Released. Try again?' : `Held for ${mm}:${ss}`}
           </Text>
         </View>

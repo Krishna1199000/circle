@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeIn, FadeInRight, LinearTransition } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInRight } from 'react-native-reanimated';
 import {
   Button,
   Chip,
@@ -21,6 +21,7 @@ import {
   space,
   toast,
   themedStyles,
+  reflow,
 } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { friendlyError } from '@/lib/errors';
@@ -29,6 +30,7 @@ import { MontagePlayer } from './MontagePlayer';
 import { posterFor, useCreateMontageVlog, useMemoriesHome, type PickedClip } from './api';
 import type { MontageClip } from '@/types/memories';
 import type { VlogCategory } from '@/types/vlogs';
+import { count } from '@/lib/plural';
 
 const MAX = 20;
 const PHOTO_S = 2.8;
@@ -195,7 +197,7 @@ export function CreateMontageScreen() {
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
             {clips.map((c, i) => (
-              <Animated.View key={c.key} entering={FadeInRight.duration(250)} layout={LinearTransition.springify().damping(20)}>
+              <Animated.View key={c.key} entering={FadeInRight.duration(250)} layout={reflow}>
                 <Pressable onPress={() => setSelected(c.key)} style={[styles.shot, selected === c.key && styles.shotOn]} accessibilityRole="button" accessibilityLabel={`Shot ${i + 1}`}>
                   <Image source={{ uri: c.type === 'photo' ? c.uri : c.poster ?? c.uri }} style={styles.shotImage} contentFit="cover" />
                   <View style={styles.order}>
@@ -249,7 +251,7 @@ export function CreateMontageScreen() {
           </View>
           <View style={styles.previewBody}>
             {preview ? (
-              <MontagePlayer clips={montage} title={title.trim() || 'A day to remember'} subtitle={`${clips.length} shots`} style={styles.previewPlayer} />
+              <MontagePlayer clips={montage} title={title.trim() || 'A day to remember'} subtitle={count(clips.length, 'shot')} style={styles.previewPlayer} />
             ) : null}
           </View>
         </SafeAreaView>
@@ -319,8 +321,8 @@ const styles = themedStyles(() => ({
     backgroundColor: color.fill.onPhoto,
   },
   orderText: {
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: 11,
+    lineHeight: 13,
     color: color.text.primary,
   },
   video: {

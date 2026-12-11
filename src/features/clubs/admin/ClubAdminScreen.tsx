@@ -28,6 +28,7 @@ import { dayLabel, price, timeLabel } from '@/features/explore/format';
 import type { AdminNight, ClubAdminHome } from '@/types/clubs';
 import { useClubAdmin, useNightGuests, useSetStaff } from '../api';
 import { FloorMap } from '../FloorMap';
+import { count } from '@/lib/plural';
 
 type Tab = 'nights' | 'floor' | 'door' | 'team';
 
@@ -121,7 +122,7 @@ function NightSummary({ night, onPress }: { night: AdminNight; onPress?: () => v
           {dayLabel(night.starts_at)} · {timeLabel(night.starts_at)}–{timeLabel(night.ends_at)}
         </Text>
         <Text variant="caption" tone="tertiary">
-          {night.booked} bookings · {night.guests} guests · {night.admitted} in{sold ? ` · ${sold} entries (${price(revenue)})` : ''}
+          {count(night.booked, 'booking')} · {count(night.guests, 'guest')} · {night.admitted} in{sold ? ` · ${sold} entries (${price(revenue)})` : ''}
         </Text>
       </View>
       {onPress ? <Icon name="edit" size={18} color={color.text.tertiary} /> : null}

@@ -8,6 +8,7 @@ import { Avatar, Button, Divider, Icon, IconButton, Screen, Skeleton, StateView,
 import { DetailHero } from './DetailHero';
 import { Rail } from './components';
 import { useMovie } from './api';
+import { noun } from '@/lib/plural';
 
 const runtime = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h ${min % 60}m` : `${min}m`);
 const released = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -65,7 +66,7 @@ export function MovieDetailScreen() {
                   <Icon name="star" size={16} filled color={color.accent.text} />
                   <Text variant="h2">{m.rating.toFixed(1)}</Text>
                   <Text variant="caption" tone="tertiary">
-                    /10 · {m.votes.toLocaleString('en-IN')} votes
+                    /10 · {m.votes.toLocaleString('en-IN')} {noun(m.votes, 'vote')}
                   </Text>
                 </View>
               ) : (

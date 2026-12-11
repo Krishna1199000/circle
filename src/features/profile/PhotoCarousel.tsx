@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { NativeScrollEvent, NativeSyntheticEvent, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { Skeleton, color, motion, space, themedStyles } from '@/ui';
+import { Skeleton, color, motion, space, themedStyles, EasedGradient } from '@/ui';
 import { useSignedUrl } from '@/lib/media';
 
 function Photo({ path, width, height }: { path: string; width: number; height: number }) {
@@ -64,7 +63,7 @@ export function PhotoCarousel({ paths, reveal, children }: Props) {
         </ScrollView>
       </Animated.View>
 
-      <LinearGradient colors={color.photoFade} style={styles.fade} pointerEvents="none" />
+      <EasedGradient colors={color.photoFade} style={styles.fade} pointerEvents="none" />
 
       {paths.length > 1 ? (
         <View style={styles.pages} pointerEvents="none">

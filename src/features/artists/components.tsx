@@ -1,9 +1,8 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import Animated from 'react-native-reanimated';
-import { Icon, Text, color, font, radius, space, usePressScale, themedStyles } from '@/ui';
+import { Icon, Text, color, font, radius, space, usePressScale, themedStyles, EasedGradient } from '@/ui';
 import { compact, price } from '@/features/explore/format';
 import type { Artist } from '@/types/artists';
 
@@ -25,7 +24,7 @@ export function ArtistCard({ artist, onPress, width }: { artist: Artist; onPress
       <Pressable onPress={onPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut} accessibilityRole="button" accessibilityLabel={`${artist.stage_name}, ${artist.kind}`}>
         <View style={[styles.image, width ? { height: width * 1.15 } : styles.imageWide]}>
           <Image source={{ uri: artist.photos[0] }} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} />
-          <LinearGradient colors={color.photoFade} locations={[0.4, 1]} style={StyleSheet.absoluteFill} />
+          <EasedGradient colors={color.photoFade} locations={[0.4, 1]} style={StyleSheet.absoluteFill} />
           <View style={styles.ribbon}>
             <Text style={styles.ribbonText}>{artist.kind.toUpperCase()}</Text>
           </View>
@@ -142,8 +141,8 @@ const styles = themedStyles(() => ({
   },
   ribbonText: {
     fontFamily: font.sansBold,
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: 11,
+    lineHeight: 13,
     letterSpacing: 0.6,
     color: color.accent.on,
   },
@@ -175,7 +174,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.sm,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
   },
   dayOn: {
     backgroundColor: color.accent.primary,

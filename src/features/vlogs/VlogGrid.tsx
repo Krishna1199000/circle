@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { Skeleton, Text, color, radius, space, themedStyles, MediaView } from '@/ui';
 import { compact } from '@/features/explore/format';
 import { duration, useUserVlogs } from './api';
+import { noun } from '@/lib/plural';
 
 /** A person's vlogs on their profile: two columns of 16:9 thumbnails. */
 export function VlogGrid({ userId, emptyText }: { userId: string; emptyText: string }) {
@@ -45,7 +46,7 @@ export function VlogGrid({ userId, emptyText }: { userId: string; emptyText: str
                 {v.title}
               </Text>
               <Text variant="caption" tone="tertiary">
-                {compact(v.views)} views
+                {compact(v.views)} {noun(v.views, 'view')}
               </Text>
             </Pressable>
           ))}

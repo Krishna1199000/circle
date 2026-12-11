@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import Animated, { Easing, FadeInDown, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { Icon, IconButton, Sheet, Text, color, font, hairline, radius, space, themedStyles } from '@/ui';
+import { Icon, IconButton, Sheet, Text, color, font, hairline, radius, space, themedStyles, enter } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { isEmojiOnly, type GameChatMessage } from './api';
 
@@ -54,7 +55,7 @@ export function GameChat({ name, messages, onSend }: { name: string; messages: G
   const recent = messages.slice(-3);
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView behavior="padding">
       <View style={styles.floaters} pointerEvents="none">
         {floaters.map((f) => (
           <Floater key={f.id} emoji={f.emoji} x={f.x} onDone={() => setFloaters((list) => list.filter((x) => x.id !== f.id))} />
@@ -69,7 +70,7 @@ export function GameChat({ name, messages, onSend }: { name: string; messages: G
             </Text>
           ) : (
             recent.map((m) => (
-              <Animated.View key={m.id} entering={FadeInDown.duration(220)} style={[styles.bubble, m.from === 'me' ? styles.mine : styles.theirs]}>
+              <Animated.View key={m.id} entering={enter.rise} style={[styles.bubble, m.from === 'me' ? styles.mine : styles.theirs]}>
                 <Text variant={isEmojiOnly(m.body) ? 'h2' : 'secondary'} tone={m.from === 'me' ? 'onAccent' : 'primary'}>
                   {m.body}
                 </Text>
@@ -179,7 +180,7 @@ const styles = themedStyles(() => ({
     justifyContent: 'center',
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
   },
   emojiText: {
     fontSize: 20,

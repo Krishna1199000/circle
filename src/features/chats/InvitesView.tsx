@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import Animated, { FadeInDown, FadeOut, LinearTransition, useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeOut } from 'react-native-reanimated';
 import {
   Avatar,
   Badge,
@@ -21,6 +21,8 @@ import {
   space,
   toast,
   themedStyles,
+  reflow,
+  enter,
 } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { useSignedUrl } from '@/lib/media';
@@ -31,6 +33,7 @@ import { useExploreHome } from '@/features/explore/api';
 import { ShareSheet } from '@/features/share/ShareSheet';
 import { useInvitePeople, useInvites, useRespondGuest } from '@/features/social/api';
 import type { Guest, GuestStatus, HostedInvite } from '@/types/social';
+import { noun } from '@/lib/plural';
 
 const FILTERS: { value: GuestStatus; label: string }[] = [
   { value: 'requested', label: 'Requests' },
@@ -41,21 +44,20 @@ const FILTERS: { value: GuestStatus; label: string }[] = [
 
 function GuestRow({ g, partyId }: { g: Guest; partyId: string }) {
   const router = useRouter();
-  const reduce = useReducedMotion();
   const respond = useRespondGuest();
   const photo = useSignedUrl('profile-photos', g.photo);
   const act = (approve: boolean) => {
     haptics.light();
     respond.mutate(
       { party_id: partyId, user_id: g.user_id, approve },
-      { onSuccess: () => approve && toast(`${g.first_name ?? g.initial} is on the list ✅`) },
+      { onSuccess: () => approve && toast(`${g.first_name ?? g.initial} is on the list.`) },
     );
   };
   return (
     <Animated.View
-      entering={reduce ? undefined : FadeInDown.springify().damping(18)}
+      entering={enter.rise}
       exiting={FadeOut.duration(150)}
-      layout={reduce ? undefined : LinearTransition.springify().damping(20)}
+      layout={reflow}
       style={styles.guest}
     >
       <Pressable onPress={() => router.push({ pathname: '/user/[id]', params: { id: g.user_id } })} style={styles.guestRow} accessibilityRole="button">
@@ -134,7 +136,7 @@ function InviteSquadSheet({ partyId, visible, onClose, already }: { partyId: str
               {
                 onSuccess: () => {
                   haptics.success();
-                  toast('Invites sent. Watch the RSVPs roll in 👀');
+                  toast('Invites sent. Watch the RSVPs roll in.');
                   setPicked([]);
                   onClose();
                 },
@@ -149,7 +151,6 @@ function InviteSquadSheet({ partyId, visible, onClose, already }: { partyId: str
 
 function HostingCard({ h, index }: { h: HostedInvite; index: number }) {
   const router = useRouter();
-  const reduce = useReducedMotion();
   const [filter, setFilter] = useState<GuestStatus>(h.counts.requested ? 'requested' : 'going');
   const [inviteOpen, setInviteOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -157,7 +158,7 @@ function HostingCard({ h, index }: { h: HostedInvite; index: number }) {
   const fill = Math.min(1, h.party.going / Math.max(1, h.party.capacity));
 
   return (
-    <Animated.View entering={reduce ? undefined : FadeInDown.delay(index * 80).springify().damping(18)} layout={reduce ? undefined : LinearTransition.springify().damping(20)} style={styles.card}>
+    <Animated.View layout={reflow} style={styles.card}>
       <Tap onPress={() => router.push({ pathname: '/explore/party/[id]', params: { id: h.party.id } })} accessibilityRole="button" accessibilityLabel={`Open invite ${h.party.title}`}>
         <View style={styles.hero}>
           <Image source={{ uri: h.party.image }} style={styles.heroImg} contentFit="cover" transition={250} />
@@ -194,7 +195,7 @@ function HostingCard({ h, index }: { h: HostedInvite; index: number }) {
           <View style={[styles.meterFill, { width: `${fill * 100}%` }]} />
         </View>
         <Text variant="caption" tone="tertiary">
-          {h.party.going}/{h.party.capacity} spots filled{h.party.approval ? ' · you approve every guest' : ''}
+          {h.party.going}/{h.party.capacity} {noun(h.party.capacity, 'spot')} filled{h.party.approval ? ' · you approve every guest' : ''}
         </Text>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
@@ -318,7 +319,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.xl,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
   },
   createIcon: {
     width: 44,
@@ -332,7 +333,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.xl,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
     overflow: 'hidden',
   },
   hero: {
@@ -471,7 +472,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.lg,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
   },
   invitedInner: {
     flexDirection: 'row',

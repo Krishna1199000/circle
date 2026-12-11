@@ -3,8 +3,8 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import Animated, { FadeIn, LinearTransition, ZoomIn } from 'react-native-reanimated';
-import { Button, Chip, Divider, Header, Icon, IconButton, Input, Screen, Text, ToggleRow, color, font, hairline, radius, space, toast, themedStyles } from '@/ui';
+import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import { Button, Chip, Divider, Header, Icon, IconButton, Input, Screen, Text, ToggleRow, color, font, hairline, radius, space, toast, themedStyles, reflow } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { friendlyError } from '@/lib/errors';
 import { useOwnProfile } from '@/features/auth/session';
@@ -134,7 +134,7 @@ export function StageEditScreen() {
       <Section title="Photos" hint={`1 to ${MAX_PHOTOS}. The first is your cover. Show yourself performing.`}>
         <View style={styles.photos}>
           {photos.map((uri, i) => (
-            <Animated.View key={uri} entering={ZoomIn.duration(200)} layout={LinearTransition.springify().damping(20)} style={styles.photo}>
+            <Animated.View key={uri} entering={ZoomIn.duration(200)} layout={reflow} style={styles.photo}>
               <Pressable
                 onPress={() => i > 0 && setPhotos((p) => [p[i], ...p.filter((_, j) => j !== i)])}
                 style={styles.fill}
@@ -338,7 +338,7 @@ const styles = themedStyles(() => ({
   },
   coverText: {
     fontFamily: font.sansBold,
-    fontSize: 9,
+    fontSize: 11,
     lineHeight: 14,
     letterSpacing: 0.5,
     color: color.accent.on,

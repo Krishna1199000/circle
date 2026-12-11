@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useRouter, type Href } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import {
   Icon,
   IconButton,
@@ -21,6 +21,7 @@ import {
   space,
   type IconName,
   themedStyles,
+  enter,
 } from '@/ui';
 import { useTabBarInset } from '@/features/navigation/TabBar';
 import { BellButton } from '@/features/notifications/BellButton';
@@ -53,10 +54,9 @@ const CATEGORIES: { label: string; icon: IconName; tint: Tint; href: Href }[] = 
 
 function CategoryTile({ c, i }: { c: (typeof CATEGORIES)[number]; i: number }) {
   const router = useRouter();
-  const reduce = useReducedMotion();
   const s = color.sticker;
   return (
-    <Animated.View entering={reduce ? undefined : FadeInDown.delay(i * 35).springify().damping(16)}>
+    <Animated.View>
       <Pressable onPress={() => router.push(c.href)} style={styles.cat} accessibilityRole="button" accessibilityLabel={c.label}>
         <View style={[styles.catIcon, { backgroundColor: s[`${c.tint}Soft`] }]}>
           <Icon name={c.icon} size={24} color={s[c.tint]} />
@@ -170,7 +170,7 @@ export function ExploreScreen() {
             <StateView icon="explore" title="Couldn't load what's on." body="Check your connection and try again." actionLabel="Try again" onAction={() => home.refetch()} />
           </View>
         ) : (
-          <Animated.View entering={FadeIn.duration(350)}>
+          <Animated.View entering={enter.fade}>
             {plans.data?.length ? (
               <View style={styles.block}>
                 <SectionHeader title="Your plans" action="All" onAction={() => router.push('/plans')} />
@@ -430,7 +430,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.full,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
   },
   cats: {
     gap: space.md,
@@ -484,7 +484,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.lg,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
   },
   planInner: {
     flexDirection: 'row',

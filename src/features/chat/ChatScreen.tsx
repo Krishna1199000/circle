@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { FlashList } from '@shopify/flash-list';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -252,7 +253,7 @@ export function ChatScreen() {
         <IconButton name="more" onPress={() => setSafetyOpen(true)} accessibilityLabel="More options" />
       </View>
 
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         {messages.isPending ? (
           <View style={styles.loading}>
             <Skeleton width="55%" height={44} corner={radius.lg} />
@@ -285,7 +286,7 @@ export function ChatScreen() {
             }
             ListEmptyComponent={
               <View style={styles.empty}>
-                <Text style={styles.emptyEmoji}>🎉</Text>
+                <Icon name="confetti" size={48} color={color.accent.text} />
                 <Text variant="h1" align="center">
                   you're linked{summary ? ` with ${summary.first_name}` : ''}
                 </Text>
@@ -625,7 +626,7 @@ const styles = themedStyles(() => ({
     color: color.text.primary,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
     borderRadius: radius.xl,
     paddingHorizontal: space.lg,
     paddingTop: space.sm + space.xs,

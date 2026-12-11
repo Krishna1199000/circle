@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Platform, useColorScheme } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { getTheme, isSolidGlass, setTheme, type ThemeName } from './tokens';
+import { getAccess, getTheme, setTheme, type ThemeName } from './tokens';
 
 export type ThemeMode = 'system' | ThemeName;
 
@@ -46,13 +46,16 @@ export function ThemeProvider({
   children,
   onReady,
 }: {
-  /** `skin` changes whenever the palette does (theme or Reduce Transparency): key the tree on it. */
+  /** `skin` changes whenever the palette does (theme, Reduce Transparency, Increase Contrast): key the tree on it. */
   children: (theme: ThemeName, skin: string) => React.ReactNode;
   onReady?: () => void;
 }) {
   const system = useColorScheme();
   const [mode, setModeState] = useState<ThemeMode | null>(null);
-  const opaque = useReduceTransparency();
+  const opaque = useA11ySetting('ios', 'isReduceTransparencyEnabled', 'reduceTransparencyChanged');
+  const contrastIos = useA11ySetting('ios', 'isDarkerSystemColorsEnabled', 'darkerSystemColorsChanged');
+  const contrastAndroid = useA11ySetting('android', 'isHighTextContrastEnabled', 'highTextContrastChanged');
+  const contrast = contrastIos || contrastAndroid;
 
   useEffect(() => {
     store.get().then((v) => setModeState(v === 'light' || v === 'dark' || v === 'system' ? v : 'system'));
@@ -60,8 +63,9 @@ export function ThemeProvider({
 
   const resolved: ThemeName = (mode ?? 'system') === 'system' ? (system === 'light' ? 'light' : 'dark') : (mode as ThemeName);
   // Swap before children render, so the very first frame is in the right theme
-  if (getTheme() !== resolved || isSolidGlass() !== opaque) setTheme(resolved, opaque);
-  const skin = opaque ? `${resolved}-solid` : resolved;
+  const access = getAccess();
+  if (getTheme() !== resolved || access.opaque !== opaque || access.contrast !== contrast) setTheme(resolved, { opaque, contrast });
+  const skin = `${resolved}${opaque ? '-solid' : ''}${contrast ? '-contrast' : ''}`;
 
   useEffect(() => {
     if (mode) onReady?.();
@@ -77,18 +81,23 @@ export function ThemeProvider({
   return <Ctx.Provider value={value}>{children(resolved, skin)}</Ctx.Provider>;
 }
 
-/** The OS Reduce Transparency setting (iOS; Android has none, so it stays false there). */
-function useReduceTransparency() {
+type A11yQuery = 'isReduceTransparencyEnabled' | 'isDarkerSystemColorsEnabled' | 'isHighTextContrastEnabled';
+type A11yEvent = 'reduceTransparencyChanged' | 'darkerSystemColorsChanged' | 'highTextContrastChanged';
+
+/** One OS accessibility switch, live. False on platforms that don't have it. */
+function useA11ySetting(platform: 'ios' | 'android', query: A11yQuery, event: A11yEvent) {
   const [on, setOn] = useState(false);
   useEffect(() => {
-    if (Platform.OS !== 'ios') return;
+    if (Platform.OS !== platform) return;
     let live = true;
-    AccessibilityInfo.isReduceTransparencyEnabled().then((v) => live && setOn(v));
-    const sub = AccessibilityInfo.addEventListener('reduceTransparencyChanged', setOn);
+    AccessibilityInfo[query]()
+      .then((v) => live && setOn(v))
+      .catch(() => undefined);
+    const sub = AccessibilityInfo.addEventListener(event, (v: boolean) => setOn(v));
     return () => {
       live = false;
       sub.remove();
     };
-  }, []);
+  }, [platform, query, event]);
   return on;
 }

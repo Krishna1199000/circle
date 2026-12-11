@@ -1,12 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import Animated, { Easing, FadeIn, FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
-import { Button, GlassIconButton, Icon, LoadingView, Screen, Spinner, StateView, Text, color, hairline, radius, screenPadding, space, toast, themedStyles } from '@/ui';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
+import { Button, GlassIconButton, Icon, LoadingView, Screen, Spinner, StateView, Text, color, hairline, radius, screenPadding, space, toast, themedStyles, EasedGradient, enter, riseAt } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { friendlyError } from '@/lib/errors';
 import { conversationWith } from '@/features/profile/api';
@@ -106,7 +105,7 @@ export function PlusOneDetailScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         <View style={styles.hero}>
           <Image source={{ uri: r.venue.image }} style={StyleSheet.absoluteFill} contentFit="cover" transition={300} />
-          <LinearGradient colors={color.photoFade} locations={[0.25, 1]} style={StyleSheet.absoluteFill} />
+          <EasedGradient colors={color.photoFade} locations={[0.25, 1]} style={StyleSheet.absoluteFill} />
           <SafeAreaView edges={['top']} style={styles.heroBar}>
             <GlassIconButton name="back" onPress={() => router.back()} accessibilityLabel="Back" />
           </SafeAreaView>
@@ -123,7 +122,7 @@ export function PlusOneDetailScreen() {
           </View>
         </View>
 
-        <Animated.View entering={FadeIn.duration(350)} style={styles.body}>
+        <Animated.View entering={enter.fade} style={styles.body}>
           {matched && partner ? (
             <View style={styles.match}>
               <Text variant="overline" tone="accent">
@@ -184,13 +183,13 @@ export function PlusOneDetailScreen() {
                 </View>
               ) : (
                 r.volunteers.map((p, i) => (
-                  <Animated.View key={p.id} entering={FadeInDown.delay(i * 60).duration(300)} style={styles.volunteer}>
+                  <Animated.View key={p.id} entering={riseAt(i, 60)} style={styles.volunteer}>
                     <PersonLine
                       person={p}
                       right={
                         <Button
                           title="Pick"
-                          variant="brand"
+                          variant="secondary"
                           size="md"
                           loading={pick.isPending && pick.variables?.user_id === p.id}
                           onPress={() =>
@@ -277,8 +276,8 @@ const styles = themedStyles(() => ({
     marginBottom: space.xs,
   },
   ribbonText: {
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: 11,
+    lineHeight: 13,
     letterSpacing: 0.6,
     color: color.accent.on,
   },

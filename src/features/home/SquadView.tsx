@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Image } from 'expo-image';
-import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { Avatar, Icon, Skeleton, StateView, Tag, Tap, Text, color, font, radius, space, themedStyles } from '@/ui';
 import { useSignedUrl } from '@/lib/media';
 import type { SquadMember } from '@/types/scene';
@@ -9,11 +9,10 @@ import { KIND_LABEL, km, since, useSquad } from './api';
 import { useLinkUp } from './useLinkUp';
 
 function OutCard({ m, index }: { m: SquadMember; index: number }) {
-  const reduce = useReducedMotion();
   const link = useLinkUp();
   const photo = useSignedUrl('profile-photos', m.photo);
   return (
-    <Animated.View entering={reduce ? undefined : FadeInDown.delay(index * 60).springify().damping(18)}>
+    <Animated.View>
       <Tap onPress={() => link.openChat(m.user_id)} style={styles.out} accessibilityRole="button" accessibilityLabel={`${m.first_name} is at ${m.place_name}. Open chat`}>
         <View style={styles.outRow}>
           <Avatar size={56} uri={photo.data} initial={m.first_name} ring live />
@@ -143,7 +142,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.xl,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
   },
   outRow: {
     flexDirection: 'row',
@@ -214,7 +213,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.xl,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
     paddingVertical: space.sm,
   },
   chillHead: {

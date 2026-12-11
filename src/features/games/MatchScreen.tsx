@@ -1,10 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
-import { Avatar, Badge, Button, Header, Screen, StateView, Text, color, radius, space, Spinner, toast, themedStyles } from '@/ui';
+import { Avatar, Badge, Button, Header, Screen, StateView, Text, color, radius, space, Spinner, toast, themedStyles, EasedGradient } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { friendlyError } from '@/lib/errors';
 import { useSignedUrl } from '@/lib/media';
@@ -45,7 +44,7 @@ function OpponentCard({ opponent }: { opponent: Opponent }) {
             <Avatar size={140} initial={opponent.name} />
           </View>
         )}
-        <LinearGradient colors={color.photoFade} style={styles.fade} />
+        <EasedGradient colors={color.photoFade} style={styles.fade} />
         <View style={styles.photoText}>
           <Text variant="display">
             {opponent.name}

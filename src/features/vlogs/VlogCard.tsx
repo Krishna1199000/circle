@@ -7,6 +7,7 @@ import { relativeTime } from '@/features/circle/time';
 import { compact } from '@/features/explore/format';
 import { duration } from './api';
 import type { LiveStream, Vlog } from '@/types/vlogs';
+import { noun } from '@/lib/plural';
 
 /** 16:9 thumbnail, duration, creator, views — like a video platform, but calm. */
 export function VlogCard({ vlog, onPress, compactCard }: { vlog: Vlog; onPress: () => void; compactCard?: boolean }) {
@@ -37,7 +38,7 @@ export function VlogCard({ vlog, onPress, compactCard }: { vlog: Vlog; onPress: 
               </Text>
               {vlog.creator.verified ? <Icon name="verified" size={12} color={color.text.tertiary} /> : null}
               <Text variant="caption" tone="tertiary">
-                ·  {compact(vlog.views)} views  ·  {relativeTime(vlog.created_at)}
+                ·  {compact(vlog.views)} {noun(vlog.views, 'view')}  ·  {relativeTime(vlog.created_at)}
               </Text>
             </View>
           </View>

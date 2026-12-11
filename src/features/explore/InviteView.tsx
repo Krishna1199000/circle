@@ -5,7 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import Animated, { FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import {
   Avatar,
   Button,
@@ -25,6 +25,9 @@ import {
   toast,
   type IconName,
   themedStyles,
+  reflow,
+  enter,
+  riseAt,
 } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { SignedImage } from '@/features/media/SignedImage';
@@ -33,6 +36,7 @@ import { price } from './format';
 import { useWeather } from './weather';
 import { shareInvite, useAddPartyPhotos, useRsvp } from './api';
 import type { HouseParty, InviteLink, RsvpStatus } from '@/types/explore';
+import { count } from '@/lib/plural';
 
 const MAX_W = 520;
 
@@ -128,7 +132,7 @@ function RsvpControl({ value, disabled, onChange }: { value: RsvpStatus; disable
       {RSVP_OPTIONS.map((o) => {
         const on = selected === o.value;
         return (
-          <Animated.View key={o.value} layout={LinearTransition.springify().damping(20)} style={styles.flex}>
+          <Animated.View key={o.value} layout={reflow} style={styles.flex}>
             <Pressable
               onPress={() => onChange(o.value)}
               disabled={disabled}
@@ -200,7 +204,7 @@ function GuestList({ party, status, onRsvp, busy, publicMode, onOpenApp }: {
       )}
 
       <Text variant="caption" tone="tertiary" align="center" style={styles.terms}>
-        {[party.entry ? `${price(party.entry)} entry` : 'Free entry', party.byob ? 'BYOB' : 'Drinks covered', `${spots} spots left`, party.approval ? 'Host approves guests' : null]
+        {[party.entry ? `${price(party.entry)} entry` : 'Free entry', party.byob ? 'BYOB' : 'Drinks covered', `${count(spots, 'spot')} left`, party.approval ? 'Host approves guests' : null]
           .filter(Boolean)
           .join(' · ')}
       </Text>
@@ -279,7 +283,7 @@ function AlbumCard({ party, canSee, onJoin }: { party: HouseParty; canSee: boole
     );
   };
   return (
-    <GlassCard icon="images" title="Photos" subtitle={canSee ? `Shared album · ${party.album.length} photos` : 'Shared album'}>
+    <GlassCard icon="images" title="Photos" subtitle={canSee ? `Shared album · ${count(party.album.length, 'photo')}` : 'Shared album'}>
       {canSee ? (
         <View style={styles.album}>
           {party.album.length ? (
@@ -382,15 +386,15 @@ export function InviteView({
         </View>
 
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-          <Animated.View entering={FadeIn.duration(450)} style={[styles.column, { width: colW }]}>
+          <Animated.View entering={enter.fade} style={[styles.column, { width: colW }]}>
             <Cover party={party} width={colW} status={status} />
 
-            <Animated.View entering={FadeInDown.delay(80).duration(450)}>
+            <Animated.View entering={riseAt(1, 40)}>
               <GuestList party={party} status={status} onRsvp={answer} busy={rsvp.isPending} publicMode={publicMode} onOpenApp={onOpenApp} />
             </Animated.View>
 
             {party.host_note ? (
-              <Animated.View entering={FadeInDown.delay(140).duration(450)}>
+              <Animated.View entering={riseAt(2, 40)}>
                 <GlassCard iconNode={<Avatar size={32} uri={party.host.photo} initial={party.host.name} />} title={party.hosted_by_me ? 'You' : party.host.name} subtitle="Host Note">
                   <Text variant="secondary" align="center">
                     {party.host_note}
@@ -408,12 +412,12 @@ export function InviteView({
               </Animated.View>
             ) : null}
 
-            <Animated.View entering={FadeInDown.delay(200).duration(450)}>
+            <Animated.View entering={riseAt(3, 40)}>
               <WeatherCard party={party} />
             </Animated.View>
 
             {party.place ? (
-              <Animated.View entering={FadeInDown.delay(260).duration(450)}>
+              <Animated.View entering={riseAt(4, 40)}>
                 <GlassCard
                   icon="map"
                   title="Maps"
@@ -439,12 +443,12 @@ export function InviteView({
               </Animated.View>
             ) : null}
 
-            <Animated.View entering={FadeInDown.delay(320).duration(450)}>
+            <Animated.View entering={riseAt(5, 40)}>
               <AlbumCard party={party} canSee={going && !publicMode} onJoin={publicMode ? onOpenApp : () => answer('going')} />
             </Animated.View>
 
             {party.links.map((l, i) => (
-              <Animated.View key={l.id} entering={FadeInDown.delay(380 + i * 60).duration(450)}>
+              <Animated.View key={l.id} entering={riseAt(6 + i, 40)}>
                 <LinkCard link={l} />
               </Animated.View>
             ))}
@@ -496,7 +500,7 @@ const styles = themedStyles(() => ({
     overflow: 'hidden',
     backgroundColor: color.bg.raised,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
   },
   pill: {
     position: 'absolute',
@@ -547,7 +551,8 @@ const styles = themedStyles(() => ({
   face: {
     borderRadius: 30,
     borderWidth: 2,
-    borderColor: color.glassLine,
+    // A ring in the card's own colour separates overlapping faces
+    borderColor: color.bg.raised,
   },
   faceOverlap: {
     marginLeft: -space.md,

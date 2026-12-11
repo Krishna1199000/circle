@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { NativeScrollEvent, NativeSyntheticEvent, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { IconButton, color, screenPadding, space, themedStyles } from '@/ui';
+import { IconButton, color, screenPadding, space, themedStyles, EasedGradient } from '@/ui';
 
 interface Props {
   images: string[];
@@ -32,7 +31,7 @@ export function DetailHero({ images: all, children, onShare, placeholder }: Prop
           <Image key={uri} source={{ uri }} style={{ width, height }} contentFit="cover" transition={300} />
         ))}
       </ScrollView>
-      <LinearGradient colors={color.photoFade} style={styles.fade} pointerEvents="none" />
+      <EasedGradient colors={color.photoFade} style={styles.fade} pointerEvents="none" />
 
       <SafeAreaView edges={['top']} style={styles.bar} pointerEvents="box-none">
         <IconButton name="back" onPress={() => router.back()} accessibilityLabel="Back" />

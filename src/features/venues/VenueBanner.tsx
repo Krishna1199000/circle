@@ -1,8 +1,8 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import { Button, Icon, Text, color, hairline, radius, space, themedStyles, toast } from '@/ui';
+import { Button, Icon, Text, color, hairline, radius, space, themedStyles, toast, enter } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { errorCode, friendlyError } from '@/lib/errors';
 import { useConfirmHere } from '@/features/nearby/api';
@@ -11,11 +11,10 @@ import type { CurrentVenue } from '@/types/models';
 /** "You're at Soho House. 12 people on Circle are here." (claude.md §7.4) */
 export function VenueBanner({ venue }: { venue: CurrentVenue }) {
   const router = useRouter();
-  const reduce = useReducedMotion();
   const people = peopleLine(venue.people_here);
 
   return (
-    <Animated.View entering={reduce ? undefined : FadeInDown.duration(420)}>
+    <Animated.View entering={enter.rise}>
       <Pressable
         onPress={() => router.push({ pathname: '/venue/[id]', params: { id: venue.venue_id } })}
         accessibilityRole="button"
@@ -43,7 +42,6 @@ const peopleLine = (n: number) =>
 /** Inside a venue's walls but not checked in yet: "Are you at Soho House?" [I'm here] */
 export function HereBanner({ venue }: { venue: CurrentVenue }) {
   const router = useRouter();
-  const reduce = useReducedMotion();
   const confirm = useConfirmHere();
 
   const onHere = () =>
@@ -62,7 +60,7 @@ export function HereBanner({ venue }: { venue: CurrentVenue }) {
     });
 
   return (
-    <Animated.View entering={reduce ? undefined : FadeInDown.duration(420)} style={[styles.banner, styles.ask]}>
+    <Animated.View entering={enter.rise} style={[styles.banner, styles.ask]}>
       <View style={styles.text}>
         <Text variant="secondaryMedium" numberOfLines={1}>
           Are you at {venue.name}?

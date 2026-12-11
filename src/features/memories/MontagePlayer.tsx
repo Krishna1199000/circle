@@ -2,7 +2,6 @@ import { scheduleOnRN } from 'react-native-worklets';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useIsFocused } from 'expo-router';
 import Animated, {
@@ -17,7 +16,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { Icon, Text, Wordmark, color, radius, space, themedStyles } from '@/ui';
+import { Icon, Text, Wordmark, color, radius, space, themedStyles, EasedGradient } from '@/ui';
 import type { MontageClip } from '@/types/memories';
 
 const FADE_MS = 550;
@@ -212,8 +211,8 @@ export function MontagePlayer({
       ) : null}
       <Shot key={`${clip.id}-${index}`} clip={clip} index={index} progress={progress} live playing={playing} muted={muted} reduce={reduce} />
 
-      <LinearGradient colors={color.topFade} style={styles.topFade} pointerEvents="none" />
-      <LinearGradient colors={color.photoFade} locations={[0.55, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
+      <EasedGradient colors={color.topFade} style={styles.topFade} pointerEvents="none" />
+      <EasedGradient colors={color.photoFade} locations={[0.55, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
 
       <View style={styles.segments} pointerEvents="none">
         {clips.map((c, i) => (

@@ -3,8 +3,8 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import Animated, { FadeIn, LinearTransition, ZoomIn } from 'react-native-reanimated';
-import { Button, Chip, Divider, Header, Icon, Input, Screen, Text, ToggleRow, color, font, hairline, radius, space, toast, type IconName, themedStyles } from '@/ui';
+import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import { Button, Chip, Divider, Header, Icon, Input, Screen, Text, ToggleRow, color, font, hairline, radius, space, toast, type IconName, themedStyles, reflow } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { friendlyError } from '@/lib/errors';
 import { DateChips, SlotChips, Stepper } from '@/features/explore/components';
@@ -142,7 +142,7 @@ export function HostPartyScreen() {
       <Section title="Photos" hint={`At least 1, up to ${MAX_PHOTOS}. The first is the cover; tap another to make it the cover.`}>
         <View style={styles.photos}>
           {photos.map((uri, i) => (
-            <Animated.View key={uri} entering={ZoomIn.duration(220)} layout={LinearTransition.springify().damping(20)} style={i === 0 ? styles.coverSlot : styles.slot}>
+            <Animated.View key={uri} entering={ZoomIn.duration(220)} layout={reflow} style={i === 0 ? styles.coverSlot : styles.slot}>
               <Pressable onPress={() => makeCover(i)} style={styles.fill} accessibilityRole="button" accessibilityLabel={i === 0 ? 'Cover photo' : `Photo ${i + 1}, make cover`}>
                 <Image source={{ uri }} style={styles.fill} contentFit="cover" />
               </Pressable>
@@ -325,7 +325,7 @@ const styles = themedStyles(() => ({
   },
   coverText: {
     fontFamily: font.sansBold,
-    fontSize: 10,
+    fontSize: 11,
     lineHeight: 14,
     letterSpacing: 0.6,
     color: color.accent.on,

@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
+import { enter } from './motion';
 import { Text } from './Text';
 import { Button } from './Button';
 import { Icon, IconName } from './icons';
@@ -19,7 +20,7 @@ interface StateViewProps {
 /** Designed empty / error / permission states. Left-aligned editorial layout, not a centered template. */
 export function StateView({ icon, title, body, actionLabel, onAction, actionVariant = 'secondary' }: StateViewProps) {
   return (
-    <Animated.View entering={FadeIn.duration(400)} style={styles.wrap}>
+    <Animated.View entering={enter.fade} style={styles.wrap}>
       {icon ? (
         <View style={styles.icon}>
           <Icon name={icon} size={28} color={color.text.tertiary} />

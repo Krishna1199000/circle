@@ -4,8 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import {
+  ActionSheet,
   Avatar,
   Button,
   Icon,
@@ -21,16 +22,22 @@ import {
   screenPadding,
   space,
   themedStyles,
+  toast,
 } from '@/ui';
 import { useTabBarInset } from '@/features/navigation/TabBar';
 import { useSignedUrl } from '@/lib/media';
 import { useUserId } from '@/features/auth/session';
-import { useConversations } from '@/features/circle/api';
+import { circleKeys, useConversations } from '@/features/circle/api';
+import { markRead } from '@/features/chat/api';
+import { useRemoveFromCircle } from '@/features/profile/api';
+import { confirm } from '@/lib/confirm';
+import { haptics } from '@/lib/haptics';
 import { relativeTime } from '@/features/circle/time';
 import { sharePreview } from '@/features/chat/SharedCard';
 import { useCampus, useInvites } from '@/features/social/api';
 import type { ConversationSummary } from '@/types/models';
 import { InvitesView } from './InvitesView';
+import { count } from '@/lib/plural';
 
 type Seg = 'dms' | 'invites' | 'groups';
 
@@ -61,7 +68,7 @@ function MoveBubble({ c, onPress }: { c: ConversationSummary; onPress: () => voi
     <Pressable onPress={onPress} style={styles.bubble} accessibilityRole="button" accessibilityLabel={`Say hi to ${c.first_name}`}>
       <Avatar size={64} uri={photo.data} initial={c.first_name} ring />
       <View style={styles.hi}>
-        <Text style={styles.hiText}>👋</Text>
+        <Icon name="wave" size={15} color={color.accent.text} />
       </View>
       <Text variant="caption" numberOfLines={1}>
         {c.first_name}
@@ -72,7 +79,9 @@ function MoveBubble({ c, onPress }: { c: ConversationSummary; onPress: () => voi
 
 function ChatRow({ item, index }: { item: ConversationSummary; index: number }) {
   const router = useRouter();
-  const reduce = useReducedMotion();
+  const qc = useQueryClient();
+  const remove = useRemoveFromCircle();
+  const [menu, setMenu] = useState(false);
   const me = useUserId();
   const photo = useSignedUrl('profile-photos', item.photo_path);
   const mine = item.last_sender === me;
@@ -88,11 +97,20 @@ function ChatRow({ item, index }: { item: ConversationSummary; index: number }) 
   const stale = mine && Date.now() - Date.parse(item.last_at) > 6 * 3600_000;
 
   return (
-    <Animated.View entering={reduce ? undefined : FadeInDown.delay(Math.min(index, 8) * 40).springify().damping(18)}>
+    <Animated.View>
       <Pressable
         onPress={() => router.push({ pathname: '/chat/[id]', params: { id: item.conversation_id } })}
+        // Press and hold for this chat's actions (Apple's context actions; a sideways swipe would fight the tab pager)
+        onLongPress={() => {
+          haptics.selection();
+          setMenu(true);
+        }}
+        delayLongPress={350}
         accessibilityRole="button"
         accessibilityLabel={`${item.first_name}. ${preview}${item.unread ? `. ${item.unread} unread` : ''}`}
+        accessibilityHint="Hold for more options"
+        accessibilityActions={[{ name: 'longpress', label: 'More options' }]}
+        onAccessibilityAction={() => setMenu(true)}
         style={styles.row}
       >
         <Avatar size={56} uri={photo.data} initial={item.first_name} />
@@ -111,7 +129,7 @@ function ChatRow({ item, index }: { item: ConversationSummary; index: number }) 
             </Text>
             {item.unread ? (
               <View style={styles.unread}>
-                <Text style={styles.unreadText} tone="onAccent">
+                <Text style={styles.unreadText} tone="onAccent" numeric>
                   {item.unread}
                 </Text>
               </View>
@@ -127,6 +145,26 @@ function ChatRow({ item, index }: { item: ConversationSummary; index: number }) 
           ) : null}
         </View>
       </Pressable>
+      <ActionSheet
+        visible={menu}
+        onClose={() => setMenu(false)}
+        title={item.first_name}
+        actions={[
+          ...(item.unread
+            ? [{ label: 'Mark as read', icon: 'checkCircle' as const, onPress: () => markRead(item.conversation_id).then(() => qc.invalidateQueries({ queryKey: circleKeys.conversations })) }]
+            : []),
+          { label: 'View profile', icon: 'profile', onPress: () => router.push({ pathname: '/user/[id]', params: { id: item.user_id } }) },
+          {
+            label: 'Remove from Circle',
+            icon: 'close',
+            destructive: true,
+            onPress: async () => {
+              const ok = await confirm(`Remove ${item.first_name} from your Circle?`, 'You leave each other’s Circle and this chat closes.', 'Remove');
+              if (ok) remove.mutate(item.user_id, { onSuccess: () => toast(`${item.first_name} is out of your Circle.`) });
+            },
+          },
+        ]}
+      />
     </Animated.View>
   );
 }
@@ -193,7 +231,7 @@ function Groups() {
               ) : null}
             </View>
             <Text variant="secondary" tone="tertiary" numberOfLines={1}>
-              {g.last_message ?? `${g.members} members`}
+              {g.last_message ?? count(g.members, 'member')}
             </Text>
           </View>
         </Pressable>
@@ -303,7 +341,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.xl,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
     gap: space.md,
   },
   moveHead: {
@@ -329,10 +367,6 @@ const styles = themedStyles(() => ({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: color.bg.elevated,
-  },
-  hiText: {
-    fontSize: 13,
-    lineHeight: 16,
   },
   row: {
     flexDirection: 'row',
@@ -383,7 +417,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.xl,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
   },
   ctaBtn: {
     alignSelf: 'flex-start',

@@ -202,7 +202,7 @@ const styles = themedStyles(() => ({
     backgroundColor: color.accent.primary,
   },
   badgeText: {
-    fontSize: 10,
+    fontSize: 11,
     lineHeight: 14,
     letterSpacing: 0.4,
     color: color.accent.on,

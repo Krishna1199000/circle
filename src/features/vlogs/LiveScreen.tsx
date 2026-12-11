@@ -6,7 +6,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
-import { Avatar, Icon, IconButton, StateView, Text, color, radius, screenPadding, space, themedStyles } from '@/ui';
+import { Avatar, Icon, IconButton, StateView, Text, color, radius, screenPadding, space, themedStyles, EasedGradient } from '@/ui';
 import { compact } from '@/features/explore/format';
 import { useLive, useLiveChat } from './api';
 import { LiveChatOverlay } from './LiveChat';
@@ -68,7 +68,7 @@ export function LiveScreen() {
       {l ? <Stream live={l} /> : null}
 
       <LinearGradient colors={[color.media.scrim, 'transparent']} style={styles.topFade} pointerEvents="none" />
-      <LinearGradient colors={color.photoFade} style={styles.bottomFade} pointerEvents="none" />
+      <EasedGradient colors={color.photoFade} style={styles.bottomFade} pointerEvents="none" />
 
       <View style={[styles.top, { paddingTop: insets.top + space.sm }]} pointerEvents="box-none">
         <Avatar size={36} uri={l?.creator.photo} initial={l?.creator.name ?? ''} />

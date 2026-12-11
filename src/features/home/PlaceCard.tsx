@@ -1,23 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { LayoutChangeEvent, Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
   FadeIn,
-  FadeInDown,
   FadeOut,
-  LinearTransition,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
-import { Icon, Tag, Text, categoryTint, color, font, motion, radius, space, themedStyles } from '@/ui';
+import { Icon, Tag, Text, categoryTint, color, font, motion, radius, space, themedStyles, EasedGradient, reflow, riseAt } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { PersonAvatar } from '@/features/media/PersonAvatar';
 import type { ScenePlace } from '@/types/scene';
 import { KIND_LABEL, km } from './api';
 import { PersonTile } from './PersonTile';
+import { count } from '@/lib/plural';
 
 const KIND_ICON = {
   club: 'music',
@@ -115,14 +113,14 @@ export function PlaceCard({ place, index }: { place: ScenePlace; index: number }
 
   return (
     <Animated.View
-      entering={reduce ? undefined : FadeInDown.delay(Math.min(index, 5) * 70).springify().damping(18)}
-      layout={reduce ? undefined : LinearTransition.springify().damping(20).stiffness(170)}
+      
+      layout={reflow}
       style={styles.card}
     >
-      <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={`${place.name}, ${place.here} people here. ${open ? 'Hide' : 'Show'} who's here`}>
+      <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={`${place.name}, ${count(place.here, 'person', 'people')} here. ${open ? 'Hide' : 'Show'} who's here`}>
         <View style={styles.hero}>
           <Image source={{ uri: place.image }} style={styles.heroImg} contentFit="cover" transition={300} />
-          <LinearGradient colors={color.media.fade} locations={[0.45, 1]} style={styles.heroFade} />
+          <EasedGradient colors={color.media.fade} locations={[0.45, 1]} style={styles.heroFade} />
           <View style={styles.heroTop}>
             <Tag label={KIND_LABEL[place.kind] ?? place.kind} kind={place.kind} icon={KIND_ICON[place.kind]} style={styles.kindTag} />
             <View style={styles.livePill}>
@@ -194,7 +192,7 @@ export function PlaceCard({ place, index }: { place: ScenePlace; index: number }
             {tileW ? (
               <View style={styles.grid}>
                 {people.map((p, i) => (
-                  <Animated.View key={p.user_id} entering={reduce ? undefined : FadeInDown.delay(i * 45).springify().damping(16).stiffness(200)}>
+                  <Animated.View key={p.user_id} entering={riseAt(i, 45)}>
                     <PersonTile person={p} width={tileW} />
                   </Animated.View>
                 ))}
@@ -227,7 +225,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.xl,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
     overflow: 'hidden',
   },
   flex: {

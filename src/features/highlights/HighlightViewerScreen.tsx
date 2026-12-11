@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Animated, { Easing, FadeIn, cancelAnimation, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
-import { Icon, IconButton, Text, color, radius, space, themedStyles } from '@/ui';
+import { Icon, IconButton, Text, color, radius, space, themedStyles, EasedGradient } from '@/ui';
 import { relativeTime } from '@/features/circle/time';
 import { SignedImage } from '@/features/media/SignedImage';
 import { useHighlights } from '@/features/badges/api';
@@ -66,7 +65,7 @@ export function HighlightViewerScreen() {
       <Animated.View key={item.id} entering={FadeIn.duration(250)} style={StyleSheet.absoluteFill}>
         <SignedImage bucket="badge-proofs" path={item.image} style={StyleSheet.absoluteFill} />
       </Animated.View>
-      <LinearGradient colors={color.photoFade} style={styles.fade} pointerEvents="none" />
+      <EasedGradient colors={color.photoFade} style={styles.fade} pointerEvents="none" />
 
       <View style={styles.taps}>
         <Pressable style={styles.tapLeft} onPress={() => go(-1)} accessibilityLabel="Previous" />

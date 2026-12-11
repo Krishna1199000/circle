@@ -15,7 +15,7 @@ export function BellButton({ count }: { count: number }) {
       />
       {count > 0 ? (
         <View style={styles.badge} pointerEvents="none">
-          <Text style={styles.count}>{count > 9 ? '9+' : count}</Text>
+          <Text numeric maxFontSizeMultiplier={1.2} style={styles.count}>{count > 9 ? '9+' : count}</Text>
         </View>
       ) : null}
     </View>
@@ -27,7 +27,7 @@ export function CountBubble({ count, style }: { count: number; style?: object })
   if (count <= 0) return null;
   return (
     <View style={[styles.badge, style]} pointerEvents="none">
-      <Text style={styles.count}>{count > 9 ? '9+' : count}</Text>
+      <Text numeric maxFontSizeMultiplier={1.2} style={styles.count}>{count > 9 ? '9+' : count}</Text>
     </View>
   );
 }
@@ -49,8 +49,8 @@ const styles = themedStyles(() => ({
   },
   count: {
     fontFamily: font.sansBold,
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: 11,
+    lineHeight: 13,
     color: color.accent.on,
   },
 }));

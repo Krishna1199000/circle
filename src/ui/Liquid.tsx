@@ -12,8 +12,8 @@ import { color, themedStyles } from './tokens';
  * - `Canvas` is a screen-sized holder for it; navigators wrap every screen in one, so screen roots
  *   stay transparent (`color.bg.canvas`) and the light runs continuously behind them.
  * - `AccentFill` paints solid violet (selected state, primary actions), with a faint rim.
- * - `GlassFill` paints a frosted pane: a translucent tint, light washing in from the top-left corner,
- *   and a thin bright edge.
+ * - `GlassFill` paints an unselected control: frosted glass on the functional layer (`strong`),
+ *   a solid tinted fill in content.
  *
  * Fills sit absolutely inside a pressable or view; pass the same corner radius as the holder.
  */
@@ -82,12 +82,21 @@ export function AccentFill({ corner }: { corner: number }) {
   );
 }
 
-/** A frosted pane: translucent tint, light washing in from the top-left, a thin bright edge. */
+/**
+ * The fill for an unselected control.
+ * - `strong` (functional layer: the tab bar, bars floating over content): a frosted pane, a
+ *   translucent tint with light washing in from the top-left and a thin bright edge.
+ * - default (a control sitting in content: chips, secondary buttons, segmented controls): a solid
+ *   violet-tinted fill with a hairline edge. Apple keeps glass off the content layer.
+ */
 export function GlassFill({ corner, strong = false }: { corner: number; strong?: boolean }) {
   const round = { borderRadius: corner };
+  if (!strong) {
+    return <View pointerEvents="none" style={[StyleSheet.absoluteFill, round, styles.solid]} />;
+  }
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <View style={[StyleSheet.absoluteFill, round, { backgroundColor: strong ? color.glass : color.glassCard }]} />
+      <View style={[StyleSheet.absoluteFill, round, { backgroundColor: color.glass }]} />
       <LinearGradient
         colors={[color.glassSheen, 'rgba(255, 255, 255, 0)']}
         locations={[0, 0.7]}
@@ -122,6 +131,11 @@ const styles = themedStyles(() => ({
   glassRim: {
     borderWidth: 1,
     borderColor: color.glassLine,
+  },
+  solid: {
+    backgroundColor: color.glassCard,
+    borderWidth: 1,
+    borderColor: color.line.subtle,
   },
 }));
 

@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import {
   Avatar,
   Button,
@@ -23,7 +23,9 @@ import {
   screenPadding,
   space,
   toast,
-  themedStyles, MediaView } from '@/ui';
+  themedStyles, MediaView,
+  enter,
+} from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { friendlyError } from '@/lib/errors';
 import { relativeTime } from '@/features/circle/time';
@@ -33,6 +35,7 @@ import { useAddVlogComment, useToggleVlogLike, useVlog, useVlogComments, useVlog
 import { VlogCard } from './VlogCard';
 import { MontagePlayer } from '@/features/memories/MontagePlayer';
 import type { Vlog } from '@/types/vlogs';
+import { noun } from '@/lib/plural';
 
 function Player({ vlog }: { vlog: Vlog }) {
   const focused = useIsFocused();
@@ -178,7 +181,7 @@ export function VlogPlayerScreen() {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        <Animated.View entering={FadeIn.duration(300)} style={styles.body}>
+        <Animated.View entering={enter.fade} style={styles.body}>
           {v.sponsored ? (
             <Text variant="overline" tone="tertiary">
               Partner content
@@ -186,7 +189,7 @@ export function VlogPlayerScreen() {
           ) : null}
           <Text variant="h2">{v.title}</Text>
           <Text variant="caption" tone="tertiary">
-            {compact(v.views)} views  ·  {relativeTime(v.created_at)}  ·  {v.category}
+            {compact(v.views)} {noun(v.views, 'view')}  ·  {relativeTime(v.created_at)}  ·  {v.category}
           </Text>
 
           <View style={styles.actions}>

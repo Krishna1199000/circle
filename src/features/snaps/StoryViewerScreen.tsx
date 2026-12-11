@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, TextInput, View, useWindowDimensions, type FlatList } from 'react-native';
+import { Platform, Pressable, TextInput, View, useWindowDimensions, type FlatList } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -139,7 +140,7 @@ function StoryCard({
       if (group.stories.length <= 1) onDone();
       else setIndex((k) => Math.min(k, group.stories.length - 2));
     } catch {
-      toast("Couldn't delete that story.", 'danger');
+      toast("Couldn't delete that story. Check your connection and try again.", 'danger');
     } finally {
       setPaused(false);
     }
@@ -245,9 +246,9 @@ export function StoryViewerScreen() {
       if (!conv) throw new Error('not_connected');
       const { error } = await supabase.from('messages').insert({ conversation_id: conv, sender_id: me, type: 'text', body: `replied to your story: ${text.trim()}` });
       if (error) throw error;
-      toast(`Sent to ${current.first_name} ✓`);
+      toast(`Sent to ${current.first_name}.`);
     } catch {
-      toast("Couldn't send that reply.", 'danger');
+      toast("Couldn't send that reply. Check your connection and try again.", 'danger');
     }
   };
 
@@ -307,7 +308,7 @@ export function StoryViewerScreen() {
         />
 
         {current && !current.is_self ? (
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <KeyboardAvoidingView behavior="padding">
             <View style={styles.replyRow}>
               <TextInput
                 value={reply}

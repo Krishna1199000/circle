@@ -3,8 +3,8 @@ import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import Animated, { FadeIn } from 'react-native-reanimated';
-import { Button, Chip, Divider, Icon, LoadingView, Screen, StateView, Text, color, hairline, radius, screenPadding, space, type IconName, themedStyles } from '@/ui';
+import Animated from 'react-native-reanimated';
+import { Button, Chip, Divider, Icon, LoadingView, Screen, StateView, Text, color, hairline, radius, screenPadding, space, type IconName, themedStyles, enter } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { DetailHero } from '@/features/explore/DetailHero';
 import { compact, nextDays, price } from '@/features/explore/format';
@@ -50,7 +50,7 @@ export function ArtistScreen() {
           </View>
         </DetailHero>
 
-        <Animated.View entering={FadeIn.duration(350)} style={styles.body}>
+        <Animated.View entering={enter.fade} style={styles.body}>
           <View style={styles.stats}>
             <View style={styles.stat}>
               {a.reviews_count ? (
@@ -246,7 +246,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.lg,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
   },
   inline: {
     flexDirection: 'row',

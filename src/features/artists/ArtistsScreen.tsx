@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import Animated, { FadeInDown } from 'react-native-reanimated';
-import { Chip, Header, Icon, Screen, Skeleton, StateView, Text, color, hairline, radius, space, themedStyles } from '@/ui';
+import Animated from 'react-native-reanimated';
+import { Chip, Header, Icon, Screen, Skeleton, StateView, Text, color, hairline, radius, space, themedStyles, riseAt } from '@/ui';
 import { ArtistCard } from './components';
 import { useArtists } from './api';
 import { ARTIST_KINDS } from '@/types/artists';
@@ -41,7 +41,7 @@ export function ArtistsScreen() {
         ) : artists.data?.length ? (
           <View style={[styles.list, artists.isPlaceholderData && styles.dim]}>
             {artists.data.map((a, i) => (
-              <Animated.View key={a.id} entering={FadeInDown.delay(Math.min(i, 6) * 50).duration(300)}>
+              <Animated.View key={a.id} entering={riseAt(i)}>
                 <ArtistCard artist={a} onPress={() => router.push({ pathname: '/artists/[id]', params: { id: a.id } })} />
               </Animated.View>
             ))}

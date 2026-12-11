@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
-import Animated, { Easing, FadeInDown, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { FlatList, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { Icon, IconButton, Text, color, font, radius, space, themedStyles, MediaView } from '@/ui';
+import { Icon, IconButton, Text, color, font, radius, space, themedStyles, MediaView, enter } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import type { LiveChatMessage } from '@/types/vlogs';
 
@@ -50,7 +51,7 @@ export function LiveChatOverlay({ messages, onSend }: { messages: LiveChatMessag
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.wrap}>
+    <KeyboardAvoidingView behavior="padding" style={styles.wrap}>
       <FlatList
         ref={list}
         data={messages}
@@ -59,7 +60,7 @@ export function LiveChatOverlay({ messages, onSend }: { messages: LiveChatMessag
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         renderItem={({ item }) => (
-          <Animated.View entering={FadeInDown.duration(240)} style={styles.line}>
+          <Animated.View entering={enter.rise} style={styles.line}>
             <Text variant="secondary">
               {item.host ? <Text style={styles.hostTag}>{' HOST '}</Text> : null}
               <Text variant="secondaryMedium" tone={item.mine ? 'primary' : item.host ? 'accent' : 'secondary'}>
@@ -98,7 +99,7 @@ export function LiveChatOverlay({ messages, onSend }: { messages: LiveChatMessag
 const styles = themedStyles(() => ({
   hostTag: {
     fontFamily: font.sansBold,
-    fontSize: 10,
+    fontSize: 11,
     color: color.accent.on,
     backgroundColor: color.accent.primary,
   },

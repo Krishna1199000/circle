@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import Animated, { FadeIn, FadeInDown, ZoomIn, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Circle, Line } from 'react-native-svg';
-import { Avatar, Button, IconButton, LoadingDots, Screen, StateView, Text, color, font, hairline, radius, screenPadding, space, toast, themedStyles } from '@/ui';
+import { Avatar, Button, IconButton, LoadingDots, Screen, StateView, Text, color, font, hairline, radius, screenPadding, space, toast, themedStyles, enter } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { friendlyError } from '@/lib/errors';
 import { useOwnProfile, useUserId } from '@/features/auth/session';
@@ -339,7 +339,7 @@ export function PlayScreen() {
       </View>
 
       {result ? (
-        <Animated.View entering={FadeInDown.duration(400)} style={styles.result}>
+        <Animated.View entering={enter.rise} style={styles.result}>
           <Text variant="h1" align="center">
             {result === 'you' ? 'You won.' : result === 'them' ? `${opponent.name} won.` : 'A draw.'}
           </Text>
@@ -408,7 +408,7 @@ const styles = themedStyles(() => ({
   winCell: {
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
     borderRadius: radius.sm,
   },
   c4Board: {

@@ -1,8 +1,8 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import Animated, { FadeInDown } from 'react-native-reanimated';
-import { Button, Header, Icon, Screen, Skeleton, StateView, Text, color, hairline, radius, space, themedStyles } from '@/ui';
+import Animated from 'react-native-reanimated';
+import { Button, Header, Icon, Screen, Skeleton, StateView, Text, color, hairline, radius, space, themedStyles, riseAt } from '@/ui';
 import { PlusOneCard } from './components';
 import { usePlusOneBoard } from './api';
 
@@ -68,7 +68,7 @@ export function PlusOneScreen() {
               <StateView icon="users" title="No requests right now." body="Post your own and people heading out tonight will see it." />
             ) : (
               board.data.open.map((r, i) => (
-                <Animated.View key={r.id} entering={FadeInDown.delay(i * 60).duration(350)}>
+                <Animated.View key={r.id} entering={riseAt(i, 60)}>
                   <PlusOneCard req={r} onPress={() => open(r.id)} />
                 </Animated.View>
               ))

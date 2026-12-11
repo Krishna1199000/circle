@@ -142,7 +142,7 @@ export function SnapScreen() {
                     toast('Saved to Memories.');
                     router.back();
                   } catch {
-                    toast('Couldn’t save that. Try again.', 'danger');
+                    toast('Couldn’t save that. Check your connection and try again.', 'danger');
                   } finally {
                     setSaving(false);
                   }

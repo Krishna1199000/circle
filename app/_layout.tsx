@@ -5,6 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { QueryClientProvider } from '@tanstack/react-query';
 import {
   Figtree_400Regular,
@@ -83,9 +84,12 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider onReady={hide}>{(_theme, skin) => <Navigator skin={skin} />}</ThemeProvider>
-      </QueryClientProvider>
+      {/* Drives keyboard-avoiding views from the keyboard's real position, frame by frame */}
+      <KeyboardProvider>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider onReady={hide}>{(_theme, skin) => <Navigator skin={skin} />}</ThemeProvider>
+        </QueryClientProvider>
+      </KeyboardProvider>
     </SafeAreaProvider>
   );
 }

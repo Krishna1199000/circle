@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { Icon, Skeleton, Text, color, hairline, radius, screenPadding, space, themedStyles } from '@/ui';
 import { SignedImage } from '@/features/media/SignedImage';
 import { useHighlights } from '@/features/badges/api';
+import { count } from '@/lib/plural';
 
 const RING = 68;
 
@@ -36,7 +37,7 @@ export function HighlightsRow({ userId, own }: { userId: string; own?: boolean }
           onPress={() => router.push({ pathname: '/highlight/[id]', params: { id: h.id, user: userId } })}
           style={styles.item}
           accessibilityRole="button"
-          accessibilityLabel={`${h.title} highlight, ${h.items.length} photos`}
+          accessibilityLabel={`${h.title} highlight, ${count(h.items.length, 'photo')}`}
         >
           <View style={styles.ring}>
             <SignedImage bucket="badge-proofs" path={h.cover} style={styles.cover} corner={radius.full} />

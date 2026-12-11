@@ -3,8 +3,8 @@ import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
-import { Button, Header, Icon, Input, Screen, Segmented, Skeleton, Text, color, font, radius, screenPadding, space, toast, themedStyles } from '@/ui';
+import Animated from 'react-native-reanimated';
+import { Button, Header, Icon, Input, Screen, Segmented, Skeleton, Text, color, font, radius, screenPadding, space, toast, themedStyles, enter, riseAt } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { friendlyError } from '@/lib/errors';
 import { useCreateMeme, useMemeIdeas, useMemeTemplates } from '@/features/social/api';
@@ -25,7 +25,6 @@ const SPARKS = ['when the DJ plays Bollywood at a techno night', 'group chat pla
 /** Make a meme: type an idea and pick a caption, choose a template, or upload your own pic. */
 export function MemeCreateScreen() {
   const router = useRouter();
-  const reduce = useReducedMotion();
   const { width } = useWindowDimensions();
   const templates = useMemeTemplates();
   const ideas = useMemeIdeas();
@@ -63,7 +62,7 @@ export function MemeCreateScreen() {
       {
         onSuccess: () => {
           haptics.success();
-          toast('Meme posted 💀');
+          toast('Meme posted.');
           router.back();
         },
         onError: (e) => toast(friendlyError(e, "That didn't post."), 'danger'),
@@ -91,7 +90,7 @@ export function MemeCreateScreen() {
 
       <View style={styles.block}>
         {mode === 'idea' ? (
-          <Animated.View entering={reduce ? undefined : FadeIn} style={styles.gap}>
+          <Animated.View entering={enter.fade} style={styles.gap}>
             <Input value={idea} onChangeText={setIdea} placeholder="what's the meme about?" maxLength={90} returnKeyType="go" onSubmitEditing={() => memeIt()} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.sparksScroll} contentContainerStyle={styles.sparks}>
               {SPARKS.map((s) => (
@@ -112,7 +111,7 @@ export function MemeCreateScreen() {
                   {ideas.data.map((v, i) => {
                     const on = draft?.top === v.top && draft?.bottom === v.bottom;
                     return (
-                      <Animated.View key={i} entering={reduce ? undefined : FadeInDown.delay(i * 80).springify()}>
+                      <Animated.View key={i} entering={riseAt(i, 60)}>
                         <Pressable
                           onPress={() => {
                             haptics.selection();
@@ -132,7 +131,7 @@ export function MemeCreateScreen() {
             ) : null}
           </Animated.View>
         ) : mode === 'template' ? (
-          <Animated.View entering={reduce ? undefined : FadeIn} style={styles.grid}>
+          <Animated.View entering={enter.fade} style={styles.grid}>
             {templates.isPending
               ? [0, 1, 2].map((i) => <Skeleton key={i} width={thumb} height={thumb} corner={radius.sm} />)
               : (templates.data ?? []).map((t) => {
@@ -166,7 +165,7 @@ export function MemeCreateScreen() {
       </View>
 
       {draft ? (
-        <Animated.View entering={reduce ? undefined : FadeInDown.springify().damping(18)} style={[styles.block, styles.gap]}>
+        <Animated.View entering={enter.rise} style={[styles.block, styles.gap]}>
           <Text variant="overline" tone="tertiary">
             preview
           </Text>

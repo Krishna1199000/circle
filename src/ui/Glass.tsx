@@ -6,23 +6,28 @@ import Animated from 'react-native-reanimated';
 import { Text } from './Text';
 import { Icon, type IconName } from './icons';
 import { usePressScale } from './motion';
+import { OnMedia } from './surface';
 import { color, hairline, isSolidGlass, radius, space, themedStyles } from './tokens';
 
-/** Frosted glass over artwork or the canvas: blurred, tinted, light washing in from the top-left, a thin bright edge. */
+/**
+ * Clear glass, for controls floating over photos and video only (Apple's one place for clear glass):
+ * blurred, a 35% dark dimming layer so light labels stay legible over bright media, and a thin bright
+ * edge. Put light content on it (`color.media.text`).
+ */
 export function GlassSurface({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.surface, style]}>
       {isSolidGlass() ? null : <BlurView intensity={Platform.OS === 'ios' ? 75 : 50} tint={color.blur} style={StyleSheet.absoluteFill} />}
       <View style={[StyleSheet.absoluteFill, styles.tint]} />
       <LinearGradient colors={[color.glassSheen, 'rgba(255, 255, 255, 0)']} locations={[0, 0.7]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} pointerEvents="none" />
-      {children}
+      <OnMedia>{children}</OnMedia>
     </View>
   );
 }
 
 /**
- * A glass card with an optional header: icon tile, title, subtitle, a hairline, then the body.
- * Headers read like iCloud's "Guest List · 1 Going".
+ * A content card with an optional header: icon tile, title, subtitle, a hairline, then the body.
+ * Headers read like iCloud's "Guest List · 1 Going". Solid, not glass: it is content.
  */
 export function GlassCard({
   icon,
@@ -44,7 +49,7 @@ export function GlassCard({
   bodyStyle?: StyleProp<ViewStyle>;
 }) {
   return (
-    <GlassSurface style={style}>
+    <View style={[styles.card, style]}>
       {title ? (
         <>
           <View style={styles.header}>
@@ -69,7 +74,7 @@ export function GlassCard({
         </>
       ) : null}
       {children ? <View style={[styles.body, bodyStyle]}>{children}</View> : null}
-    </GlassSurface>
+    </View>
   );
 }
 
@@ -81,7 +86,7 @@ export function GlassIconButton({ name, onPress, accessibilityLabel, size = 40 }
       <Pressable onPress={onPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut} accessibilityRole="button" accessibilityLabel={accessibilityLabel} hitSlop={space.xs}>
         <GlassSurface style={[styles.round, { width: size, height: size, borderRadius: size / 2 }]}>
           <View style={styles.roundInner}>
-            <Icon name={name} size={size * 0.48} />
+            <Icon name={name} size={size * 0.48} color={color.media.text} />
           </View>
         </GlassSurface>
       </Pressable>
@@ -100,7 +105,14 @@ const styles = themedStyles(() => ({
     borderColor: color.glassLine,
   },
   tint: {
-    backgroundColor: color.glassCard,
+    backgroundColor: color.media.dim,
+  },
+  card: {
+    borderRadius: radius.xl,
+    overflow: 'hidden',
+    backgroundColor: color.bg.raised,
+    borderWidth: 1,
+    borderColor: color.line.subtle,
   },
   header: {
     flexDirection: 'row',
@@ -119,7 +131,7 @@ const styles = themedStyles(() => ({
   },
   rule: {
     height: hairline,
-    backgroundColor: color.glassLine,
+    backgroundColor: color.line.subtle,
   },
   body: {
     padding: space.lg,

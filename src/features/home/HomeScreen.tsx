@@ -4,8 +4,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import Animated, { FadeIn } from 'react-native-reanimated';
-import { Chip, IconButton, Segmented, Skeleton, StateView, Text, Wordmark, color, radius, screenPadding, space, themedStyles } from '@/ui';
+import Animated from 'react-native-reanimated';
+import { Chip, IconButton, Segmented, Skeleton, StateView, Text, Wordmark, color, radius, screenPadding, space, themedStyles, enter } from '@/ui';
 import { useOwnProfile } from '@/features/auth/session';
 import { useTabBarInset } from '@/features/navigation/TabBar';
 import { StoriesRow } from '@/features/snaps/StoriesRow';
@@ -16,14 +16,15 @@ import { SquadView } from './SquadView';
 import { RequestsView } from './RequestsView';
 import { BellButton } from '@/features/notifications/BellButton';
 import { useBadgeCounts } from '@/features/notifications/api';
+import { count, noun } from '@/lib/plural';
 
 type Tab = 'scene' | 'squad' | 'requests';
 
 function greeting(name?: string | null) {
   const h = new Date().getHours();
   const n = name ? `, ${name}` : '';
-  if (h < 5) return `still up${n}? 🌙`;
-  if (h < 12) return `gm${n} ☀️`;
+  if (h < 5) return `still up${n}?`;
+  if (h < 12) return `gm${n}`;
   if (h < 17) return `what's the plan${n}?`;
   return `what's the move${n}?`;
 }
@@ -53,7 +54,7 @@ function Scene() {
       ) : (
         <>
           <Text variant="caption" tone="tertiary">
-            {places.data.length} spots lit · {total} verified people checked in
+            {count(places.data.length, 'spot')} lit · {total} verified {noun(total, 'person', 'people')} checked in
           </Text>
           {places.data.map((p, i) => (
             <PlaceCard key={p.id} place={p} index={i} />
@@ -97,7 +98,7 @@ export function HomeScreen() {
         stickyHeaderIndices={[2]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={color.accent.text} colors={[color.accent.text]} progressBackgroundColor={color.bg.elevated} />}
       >
-        <Animated.View entering={FadeIn.duration(400)} style={styles.top}>
+        <Animated.View entering={enter.fade} style={styles.top}>
           <View style={styles.bar}>
             <Wordmark size={26} />
             <View style={styles.barIcons}>

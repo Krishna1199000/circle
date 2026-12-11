@@ -35,8 +35,9 @@ import { Text } from './Text';
 import { Icon, type IconName } from './icons';
 import { Button } from './Button';
 import { usePressScale } from './motion';
-import { color, font, hairline, motion, radius, screenPadding, space, themedStyles } from './tokens';
+import { color, font, hairline, isSolidGlass, motion, radius, screenPadding, space, themedStyles } from './tokens';
 import { haptics } from '@/lib/haptics';
+import { EasedGradient } from './EasedGradient';
 
 // ─────────────────────────────────────────────────────────────
 // Floating header: transparent over artwork, frosted once content scrolls under it
@@ -61,11 +62,10 @@ export function FloatingHeader({
 
   return (
     <View style={[styles.header, { paddingTop: insets.top }]} pointerEvents="box-none">
-      <LinearGradient colors={color.topFade} style={StyleSheet.absoluteFill} pointerEvents="none" />
+      <EasedGradient colors={color.topFade} style={StyleSheet.absoluteFill} pointerEvents="none" />
       <Animated.View style={[StyleSheet.absoluteFill, frosted]} pointerEvents="none">
-        <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
+        {isSolidGlass() ? null : <BlurView intensity={40} tint={color.blur} style={StyleSheet.absoluteFill} />}
         <View style={[StyleSheet.absoluteFill, styles.glass]} />
-        <View style={styles.headerLine} />
       </Animated.View>
       <View style={styles.headerRow} pointerEvents="box-none">
         <Text variant="h1" accessibilityRole="header" numberOfLines={1} style={styles.flex}>
@@ -258,7 +258,7 @@ function BillboardCard({ item, width, active }: { item: BillboardItem; width: nu
       >
         <Image source={{ uri: item.image }} style={styles.fill} contentFit="cover" transition={300} />
         {active && item.video ? <BillboardVideo source={item.video} playing={active} /> : null}
-        <LinearGradient
+        <EasedGradient
           colors={color.photoFade}
           locations={[0.35, 1]}
           style={StyleSheet.absoluteFill}
@@ -316,7 +316,8 @@ function BillboardCard({ item, width, active }: { item: BillboardItem; width: nu
 export function Top10Badge({ size = 'md' }: { size?: 'sm' | 'md' }) {
   const small = size === 'sm';
   return (
-    <View style={[styles.top10, small && styles.top10Small]} accessibilityLabel="Top 10">
+    // A graphic mark, not reading text (so its tiny "TOP" is fine); read out as one item
+    <View style={[styles.top10, small && styles.top10Small]} accessible accessibilityRole="image" accessibilityLabel="Top 10">
       <Text style={[styles.top10Top, small && styles.top10TopSmall]}>TOP</Text>
       <Text style={[styles.top10Num, small && styles.top10NumSmall]}>10</Text>
     </View>
@@ -390,7 +391,7 @@ export function PosterCard({
     <Pressed onPress={onPress} label={title} style={{ width }}>
       <View style={[styles.poster, { width, height: Math.round(width * 1.5) }]}>
         <Image source={{ uri: image }} style={styles.fill} contentFit="cover" transition={250} />
-        <LinearGradient colors={color.photoFade} locations={[0.45, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
+        <EasedGradient colors={color.photoFade} locations={[0.45, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
         {top10 ? (
           <View style={styles.posterBadge}>
             <Top10Badge size="sm" />
@@ -483,7 +484,7 @@ export function TopTenCard({ rank, image, title, onPress }: { rank: number; imag
         </Svg>
         <View style={[styles.poster, styles.topTenPoster, { width: posterW, height: posterH }]}>
           <Image source={{ uri: image }} style={styles.fill} contentFit="cover" transition={250} />
-          <LinearGradient colors={color.photoFade} locations={[0.5, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
+          <EasedGradient colors={color.photoFade} locations={[0.5, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
           <Text variant="caption" numberOfLines={2} style={styles.posterTitle}>
             {title}
           </Text>
@@ -532,14 +533,6 @@ const styles = themedStyles(() => ({
   },
   glass: {
     backgroundColor: color.glass,
-  },
-  headerLine: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: hairline,
-    backgroundColor: color.line.subtle,
   },
   headerRow: {
     height: HEADER_BAR,
@@ -673,8 +666,8 @@ const styles = themedStyles(() => ({
   },
   ribbonText: {
     fontFamily: font.sansBold,
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: 11,
+    lineHeight: 13,
     letterSpacing: 0.6,
     color: color.text.primary,
   },

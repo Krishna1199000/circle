@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import * as Location from 'expo-location';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeIn, FadeInDown, useAnimatedProps, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedProps, useSharedValue, withSpring } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 import {
   Button,
@@ -27,6 +27,8 @@ import {
   space,
   type IconName,
   themedStyles,
+  enter,
+  riseAt,
 } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { friendlyError } from '@/lib/errors';
@@ -248,7 +250,7 @@ export function CheckInScreen() {
       <Screen footer={<Button title="Done" variant={result.status === 'verified' ? 'primary' : 'secondary'} onPress={() => router.back()} />}>
         <Header />
         {result.status === 'verified' ? (
-          <Animated.View entering={FadeIn.duration(400)}>
+          <Animated.View entering={enter.fade}>
             <BadgeReveal badge={result.badge} />
             <Text variant="h1">You're checked in.</Text>
             <Text variant="body" tone="secondary" style={styles.lead}>
@@ -321,7 +323,7 @@ export function CheckInScreen() {
           <StateView title="Couldn't find places near you." actionLabel="Try again" onAction={() => places.refetch()} />
         ) : places.data?.length ? (
           places.data.map((p, i) => (
-            <Animated.View key={p.venue_id} entering={FadeInDown.delay(i * 60).duration(300)}>
+            <Animated.View key={p.venue_id} entering={riseAt(i, 60)}>
               {i > 0 ? <Divider /> : null}
               <Pressable onPress={() => setPicked(p)} style={styles.place} accessibilityRole="button" accessibilityLabel={`${p.name}, ${fmtDistance(p.distance_m)} away`}>
                 <View style={styles.placeIcon}>

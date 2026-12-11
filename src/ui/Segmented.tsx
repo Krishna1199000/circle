@@ -37,7 +37,7 @@ export function Segmented<T extends string>({ items, value, onChange }: Segmente
             </Text>
             {item.count ? (
               <View style={[styles.count, on && styles.countOn]}>
-                <Text style={styles.countText} tone="onAccent">
+                <Text style={styles.countText} tone="onAccent" numeric maxFontSizeMultiplier={1.2}>
                   {item.count > 99 ? '99+' : item.count}
                 </Text>
               </View>
@@ -80,7 +80,7 @@ const styles = themedStyles(() => ({
   },
   countText: {
     fontFamily: font.display,
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: 11,
+    lineHeight: 13,
   },
 }));

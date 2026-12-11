@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text as RNText, TextProps as RNTextProps } from 'react-native';
+import { Text as RNText, TextProps as RNTextProps, StyleSheet } from 'react-native';
 import { color, typeScale, TypeVariant, themedStyles } from './tokens';
 import { useOnMedia } from './surface';
 
@@ -47,19 +47,43 @@ export interface TextProps extends RNTextProps {
   variant?: TypeVariant;
   tone?: Tone;
   align?: 'left' | 'center' | 'right';
+  /** Fixed-width digits, for numbers that change in place (timers, counts), so they don't jitter */
+  numeric?: boolean;
 }
 
-export function Text({ variant = 'body', tone = 'primary', align, style, ...rest }: TextProps) {
+/**
+ * How far each style grows with the phone's text-size setting (Dynamic Type). Reading text grows
+ * a lot, so people who need big text get it. Big headings grow less, as Apple's large titles do,
+ * since they are already large. Chrome in fixed-size bars passes its own lower cap.
+ */
+const growth: Record<TypeVariant, number> = {
+  display: 1.3,
+  h1: 1.4,
+  h2: 1.6,
+  title: 2,
+  body: 2,
+  bodyMedium: 2,
+  secondary: 2,
+  secondaryMedium: 2,
+  button: 1.6,
+  caption: 2,
+  overline: 1.6,
+};
+
+export function Text({ variant = 'body', tone = 'primary', align, numeric, style, ...rest }: TextProps) {
   const onMedia = useOnMedia();
+  // A hand-set fontSize means chrome sized to a fixed shape (badge, ribbon, bubble): it keeps the gentler cap
+  const custom = style ? StyleSheet.flatten(style)?.fontSize !== undefined : false;
   return (
     <RNText
+      maxFontSizeMultiplier={custom ? 1.4 : growth[variant]}
       {...rest}
-      style={[typeScale[variant], { color: onMedia ? mediaTone(tone) : toneColor(tone) }, align && { textAlign: align }, style]}
-      maxFontSizeMultiplier={1.4}
+      style={[typeScale[variant], { color: onMedia ? mediaTone(tone) : toneColor(tone) }, align && { textAlign: align }, numeric && textStyles.numeric, style]}
     />
   );
 }
 
 export const textStyles = themedStyles(() => ({
   flex: { flexShrink: 1 },
+  numeric: { fontVariant: ['tabular-nums'] },
 }));

@@ -5,8 +5,8 @@ import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
 import { useRouter } from 'expo-router';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
-import { Button, Icon, IconButton, Input, Screen, StateView, Text, color, font, radius, space, themedStyles, MediaView } from '@/ui';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { Button, Icon, IconButton, Input, Screen, StateView, Text, color, font, radius, space, themedStyles, MediaView, EasedGradient, enter } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { useLiveChat } from './api';
 import { LiveChatOverlay } from './LiveChat';
@@ -90,7 +90,7 @@ export function GoLiveScreen() {
           <Text variant="overline" tone="tertiary">
             Stream ended
           </Text>
-          <Text variant="display">{clock(elapsed)}</Text>
+          <Text variant="display" numeric>{clock(elapsed)}</Text>
           <View style={styles.stats}>
             <View style={styles.stat}>
               <Text variant="h1">{peak}</Text>
@@ -118,7 +118,7 @@ export function GoLiveScreen() {
       <StatusBar style="light" />
       <CameraView style={StyleSheet.absoluteFill} facing={facing} mode="video" />
       <LinearGradient colors={[color.media.scrim, 'transparent']} style={styles.topFade} pointerEvents="none" />
-      <LinearGradient colors={color.photoFade} style={styles.bottomFade} pointerEvents="none" />
+      <EasedGradient colors={color.photoFade} style={styles.bottomFade} pointerEvents="none" />
 
       <View style={[styles.top, { paddingTop: insets.top + space.sm }]}>
         <IconButton
@@ -136,7 +136,7 @@ export function GoLiveScreen() {
             <MediaView style={styles.livePill}>
               <View style={styles.liveDot} />
               <Text variant="overline">Live</Text>
-              <Text variant="caption">{clock(elapsed)}</Text>
+              <Text variant="caption" numeric>{clock(elapsed)}</Text>
             </MediaView>
             <MediaView style={styles.livePill}>
               <Icon name="eye" size={12} />
@@ -159,7 +159,7 @@ export function GoLiveScreen() {
 
       <View style={[styles.bottom, { paddingBottom: insets.bottom + space.md }]}>
         {phase === 'setup' ? (
-          <Animated.View entering={FadeInDown.duration(400)} style={styles.setup}>
+          <Animated.View entering={enter.rise} style={styles.setup}>
             <Text variant="h2">What's happening?</Text>
             <Input value={title} onChangeText={setTitle} placeholder="Pre-drinks at Bandra, come through" maxLength={80} />
             <Text variant="caption" tone="secondary">

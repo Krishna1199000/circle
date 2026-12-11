@@ -1,15 +1,15 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
-import { Button, Header, Icon, LoadingView, Screen, StateView, Text, color, font, hairline, radius, space, toast, type IconName, themedStyles } from '@/ui';
+import Animated from 'react-native-reanimated';
+import { Button, Header, Icon, LoadingView, Screen, StateView, Text, color, font, hairline, radius, space, toast, type IconName, themedStyles, EasedGradient, enter, riseAt } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { friendlyError } from '@/lib/errors';
 import { price } from '@/features/explore/format';
 import { useArtists, useRespondBooking, useStage } from './api';
 import type { ArtistBooking } from '@/types/artists';
+import { count } from '@/lib/plural';
 
 const when = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 
@@ -42,7 +42,7 @@ function RequestCard({ b, onAnswer, busy }: { b: ArtistBooking; onAnswer?: (acce
         <View style={styles.flex}>
           <Text variant="bodyMedium">{b.event_type}</Text>
           <Text variant="caption" tone="tertiary">
-            {when(b.date)} · {b.place} · {b.guests} guests
+            {when(b.date)} · {b.place} · {count(b.guests, 'guest')}
           </Text>
           <Text variant="caption" tone="secondary">
             {b.package.name} · {price(b.package.price)} · from {b.client.name}
@@ -87,9 +87,9 @@ export function StageScreen() {
     return (
       <Screen scroll footer={<Button title="Create your artist profile" variant="brand" onPress={() => router.push('/stage/edit')} />}>
         <Header back overline="For artists" title="Circle Stage" />
-        <Animated.View entering={FadeIn.duration(400)} style={styles.hero}>
+        <Animated.View entering={enter.fade} style={styles.hero}>
           {heroPhoto ? <Image source={{ uri: heroPhoto }} style={StyleSheet.absoluteFill} contentFit="cover" transition={300} /> : null}
-          <LinearGradient colors={color.photoFade} locations={[0.2, 1]} style={StyleSheet.absoluteFill} />
+          <EasedGradient colors={color.photoFade} locations={[0.2, 1]} style={StyleSheet.absoluteFill} />
           <View style={styles.heroText}>
             <Text variant="display">Get booked.</Text>
             <Text variant="secondaryMedium" tone="secondary">
@@ -124,9 +124,9 @@ export function StageScreen() {
     <Screen scroll>
       <Header back overline="Circle Stage" title="Your Stage" />
 
-      <Animated.View entering={FadeIn.duration(350)} style={styles.card}>
+      <Animated.View entering={enter.fade} style={styles.card}>
         <Image source={{ uri: a.photos[0] }} style={StyleSheet.absoluteFill} contentFit="cover" />
-        <LinearGradient colors={color.photoFade} locations={[0.3, 1]} style={StyleSheet.absoluteFill} />
+        <EasedGradient colors={color.photoFade} locations={[0.3, 1]} style={StyleSheet.absoluteFill} />
         <View style={styles.status}>
           <View style={[styles.dot, { backgroundColor: a.verified ? color.state.live : color.text.secondary }]} />
           <Text variant="caption">{a.verified ? 'Live · Verified' : 'Live · Verification pending'}</Text>
@@ -168,7 +168,7 @@ export function StageScreen() {
         </Text>
       ) : (
         d.requests.map((b, i) => (
-          <Animated.View key={b.id} entering={FadeInDown.delay(i * 60).duration(300)}>
+          <Animated.View key={b.id} entering={riseAt(i, 60)}>
             <RequestCard b={b} onAnswer={(accept) => answer(b, accept)} busy={respond.isPending} />
           </Animated.View>
         ))
@@ -201,7 +201,7 @@ const styles = themedStyles(() => ({
     justifyContent: 'flex-end',
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
   },
   heroText: {
     padding: space.lg,
@@ -233,7 +233,7 @@ const styles = themedStyles(() => ({
     justifyContent: 'space-between',
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
   },
   status: {
     alignSelf: 'flex-start',
@@ -267,7 +267,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.lg,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
   },
   buttons: {
     flexDirection: 'row',

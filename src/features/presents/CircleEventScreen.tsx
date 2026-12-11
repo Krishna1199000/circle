@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import Animated, { FadeIn, FadeInDown, ZoomIn, useReducedMotion } from 'react-native-reanimated';
+import Animated, { ZoomIn, useReducedMotion } from 'react-native-reanimated';
 import {
   Avatar,
   Badge,
@@ -22,7 +21,9 @@ import {
   screenPadding,
   space,
   toast,
-  themedStyles,
+  themedStyles, EasedGradient,
+  riseAt,
+  enter,
 } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { PersonAvatar } from '@/features/media/PersonAvatar';
@@ -47,7 +48,7 @@ function Sparks({ e }: { e: CircleEvent }) {
 
   return (
     <View style={styles.section}>
-      <Text variant="h2">who did you click with? ✨</Text>
+      <Text variant="h2">who did you click with?</Text>
       <Text variant="secondary" tone="secondary">
         Pick anyone from the night. They never see who picked them, unless it's mutual. Mutual = instantly connected.
       </Text>
@@ -72,7 +73,7 @@ function Sparks({ e }: { e: CircleEvent }) {
       {result ? (
         <Animated.View entering={ZoomIn.springify().damping(14)} style={styles.match}>
           <Text style={styles.matchTitle} tone="onAccent">
-            {result.length ? `${result.length} mutual spark${result.length > 1 ? 's' : ''} 🎉` : 'sparks sent 🤞'}
+            {result.length ? `${result.length} mutual spark${result.length > 1 ? 's' : ''}` : 'sparks sent'}
           </Text>
           <Text variant="secondary" tone="onAccent">
             {result.length ? `${result.map((r) => r.first_name).join(', ')} picked you too. You're connected, chats are open.` : "No mutuals yet. If they pick you later, you'll both get a ping."}
@@ -134,7 +135,7 @@ export function CircleEventScreen() {
           apply.mutate(id, {
             onSuccess: () => {
               haptics.success();
-              toast('Applied. Circle is curating the list 👀');
+              toast('Applied. Circle is curating the list.');
             },
           })
         }
@@ -153,8 +154,8 @@ export function CircleEventScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         <View style={[styles.hero, { height: width * 1.1 }]}>
           <Image source={{ uri: e.image }} style={styles.fill} contentFit="cover" transition={300} />
-          <LinearGradient colors={color.media.topFade} style={styles.topFade} />
-          <LinearGradient colors={color.photoFade} locations={[0.35, 1]} style={styles.fill} />
+          <EasedGradient colors={color.media.topFade} style={styles.topFade} />
+          <EasedGradient colors={color.photoFade} locations={[0.35, 1]} style={styles.fill} />
           <SafeAreaView edges={['top']} style={styles.heroBar}>
             <OnMedia>
               <View style={styles.heroBarRow}>
@@ -228,7 +229,7 @@ export function CircleEventScreen() {
           <View style={styles.section}>
             <Text variant="h2">how it works</Text>
             {e.how.map((h, i) => (
-              <Animated.View key={h} entering={reduce ? undefined : FadeInDown.delay(i * 60)} style={styles.step}>
+              <Animated.View key={h} entering={riseAt(i, 60)} style={styles.step}>
                 <View style={styles.stepNum}>
                   <Text style={styles.stepNumText} tone="onAccent">
                     {i + 1}
@@ -253,7 +254,7 @@ export function CircleEventScreen() {
         </View>
       </ScrollView>
       {footer ? (
-        <Animated.View entering={FadeIn} style={styles.footer}>
+        <Animated.View entering={enter.fade} style={styles.footer}>
           <SafeAreaView edges={['bottom']}>{footer}</SafeAreaView>
         </Animated.View>
       ) : null}
@@ -327,7 +328,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.xl,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
     marginTop: space.md,
   },
   fact: {

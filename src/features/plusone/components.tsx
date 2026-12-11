@@ -1,9 +1,8 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import Animated from 'react-native-reanimated';
-import { Avatar, Badge, Icon, Text, color, font, hairline, radius, space, usePressScale, themedStyles } from '@/ui';
+import { Avatar, Badge, Icon, Text, color, font, hairline, radius, space, usePressScale, themedStyles, EasedGradient } from '@/ui';
 import { dayLabel, price, timeLabel } from '@/features/explore/format';
 import type { EntryPrices, PlusOnePerson, PlusOneRequest } from '@/types/plusone';
 
@@ -68,7 +67,7 @@ export function PlusOneCard({ req, onPress, width }: { req: PlusOneRequest; onPr
       <Pressable onPress={onPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut} accessibilityRole="button" accessibilityLabel={`${req.host.name} needs a plus one at ${req.venue.name}`}>
         <View style={styles.image}>
           <Image source={{ uri: req.venue.image }} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} />
-          <LinearGradient colors={color.photoFade} locations={[0.3, 1]} style={StyleSheet.absoluteFill} />
+          <EasedGradient colors={color.photoFade} locations={[0.3, 1]} style={StyleSheet.absoluteFill} />
           <View style={styles.ribbon}>
             <Text style={styles.ribbonText}>{req.status === 'matched' ? 'MATCHED' : '+1 NEEDED'}</Text>
           </View>
@@ -168,8 +167,8 @@ const styles = themedStyles(() => ({
   },
   ribbonText: {
     fontFamily: font.sansBold,
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: 11,
+    lineHeight: 13,
     letterSpacing: 0.6,
     color: color.accent.on,
   },

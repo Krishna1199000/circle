@@ -1,14 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import Animated, { FadeInUp, useReducedMotion } from 'react-native-reanimated';
-import { Avatar, Button, Icon, IconButton, LoadingView, StateView, Text, color, font, radius, screenPadding, space, typeScale, themedStyles } from '@/ui';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
+import { Avatar, Button, Icon, IconButton, LoadingView, StateView, Text, color, font, radius, screenPadding, space, typeScale, themedStyles, enter } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { PersonAvatar } from '@/features/media/PersonAvatar';
 import { clockTime } from '@/features/circle/time';
 import { useGroup, useJoinGroup, useSendGroupMessage } from '@/features/social/api';
+import { count as counted } from '@/lib/plural';
 
 /** A campus group chat. You see first names of people in your squad, first letters for everyone else. */
 export function GroupChatScreen() {
@@ -49,12 +51,12 @@ export function GroupChatScreen() {
             {group.name}
           </Text>
           <Text variant="caption" tone="tertiary">
-            {group.members.toLocaleString()} members
+            {counted(group.members, 'member')}
           </Text>
         </View>
       </View>
 
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScrollView ref={scroll} contentContainerStyle={styles.messages} showsVerticalScrollIndicator={false}>
           <View style={styles.intro}>
             <Text variant="h2" align="center">
@@ -68,7 +70,7 @@ export function GroupChatScreen() {
             const prev = messages[i - 1];
             const first = !prev || prev.sender.id !== m.sender.id;
             return (
-              <Animated.View key={m.id} entering={reduce || i < count - 1 ? undefined : FadeInUp.springify().damping(18)} style={[styles.msgRow, m.sender.is_me && styles.mine, first && styles.firstOfGroup]}>
+              <Animated.View key={m.id} entering={reduce || i < count - 1 ? undefined : enter.rise} style={[styles.msgRow, m.sender.is_me && styles.mine, first && styles.firstOfGroup]}>
                 {!m.sender.is_me ? <View style={styles.avatarSlot}>{first ? <PersonAvatar size={30} initial={m.sender.initial} photo={m.sender.photo} /> : null}</View> : null}
                 <View style={styles.msgCol}>
                   {first && !m.sender.is_me ? (
@@ -180,7 +182,7 @@ const styles = themedStyles(() => ({
   time: {
     marginTop: 2,
     marginHorizontal: space.sm,
-    fontSize: 10,
+    fontSize: 11,
   },
   timeMine: {
     textAlign: 'right',
@@ -201,7 +203,7 @@ const styles = themedStyles(() => ({
     color: color.text.primary,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
     borderRadius: radius.xl,
     paddingHorizontal: space.lg,
     paddingTop: space.sm + space.xs,

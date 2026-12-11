@@ -180,8 +180,8 @@ const styles = themedStyles(() => ({
     position: 'absolute',
     right: space.xs,
     bottom: 2,
-    fontSize: 8,
-    lineHeight: 10,
+    fontSize: 11,
+    lineHeight: 13,
     color: color.text.tertiary,
   },
 }));

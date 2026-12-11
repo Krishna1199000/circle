@@ -1,10 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import {
   Button,
   Header,
@@ -22,7 +21,9 @@ import {
   space,
   usePressScale,
   type IconName,
-  themedStyles,
+  themedStyles, EasedGradient,
+  enter,
+  riseAt,
 } from '@/ui';
 import { useMemoriesHome } from './api';
 import type { Memory, Moment } from '@/types/memories';
@@ -50,7 +51,7 @@ function MemoryCard({ m, onPress }: { m: Memory; onPress: () => void }) {
     <Animated.View style={press.style}>
       <Pressable onPress={onPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut} style={styles.memory} accessibilityRole="button" accessibilityLabel={`${m.title}, ${m.subtitle}`}>
         <Image source={{ uri: m.cover }} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} />
-        <LinearGradient colors={color.photoFade} locations={[0.35, 1]} style={StyleSheet.absoluteFill} />
+        <EasedGradient colors={color.photoFade} locations={[0.35, 1]} style={StyleSheet.absoluteFill} />
         <View style={styles.memoryTop}>
           <View style={styles.kindPill}>
             <Icon name={m.kind === 'trip' ? 'airplane' : 'calendar'} size={12} />
@@ -139,7 +140,7 @@ export function MemoriesScreen() {
       ) : home.isError || !home.data ? (
         <StateView icon="memories" title="Couldn’t load your memories." actionLabel="Try again" onAction={() => home.refetch()} />
       ) : (
-        <Animated.View entering={FadeIn.duration(350)}>
+        <Animated.View entering={enter.fade}>
           <View style={styles.stats}>
             {[
               { n: home.data.counts.moments, l: 'Moments' },
@@ -186,7 +187,7 @@ export function MemoriesScreen() {
                 <StateView icon="memories" title="Your first mini vlog is on its way." body="Check in somewhere, send a few snaps, and Circle puts them together." />
               ) : (
                 home.data.memories.map((m, i) => (
-                  <Animated.View key={m.id} entering={FadeInDown.delay(i * 70).duration(400)}>
+                  <Animated.View key={m.id} entering={riseAt(i, 60)}>
                     <MemoryCard m={m} onPress={() => router.push({ pathname: '/memories/[id]', params: { id: m.id } })} />
                   </Animated.View>
                 ))
@@ -298,7 +299,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.lg,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
   },
   tabs: {
     marginTop: space.xl,
@@ -332,7 +333,7 @@ const styles = themedStyles(() => ({
     overflow: 'hidden',
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
     justifyContent: 'space-between',
   },
   memoryTop: {
@@ -360,8 +361,8 @@ const styles = themedStyles(() => ({
   },
   kindText: {
     fontFamily: font.sansBold,
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: 11,
+    lineHeight: 13,
     letterSpacing: 0.8,
     color: color.text.primary,
   },

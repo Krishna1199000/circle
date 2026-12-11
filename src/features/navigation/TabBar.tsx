@@ -3,7 +3,7 @@ import { LayoutChangeEvent, Platform, Pressable, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated from 'react-native-reanimated';
-import { AccentFill, GlassFill, Icon, IconName, Text, color, font, glow, isSolidGlass, radius, space, usePressScale, themedStyles } from '@/ui';
+import { AccentFill, GlassFill, Icon, IconName, Text, color, font, glow, isSolidGlass, radius, space, usePressScale, themedStyles, EasedGradient } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { useBadgeCounts } from '@/features/notifications/api';
 
@@ -56,11 +56,12 @@ function Tab({ icon, label, focused, count, onPress }: { icon: IconName; label: 
           <Icon name={icon} size={23} filled={focused} color={tint} />
           {count > 0 ? (
             <View style={[styles.bubble, focused && styles.bubbleOn]} pointerEvents="none">
-              <Text style={[styles.bubbleText, focused && styles.bubbleTextOn]}>{count > 9 ? '9+' : count}</Text>
+              <Text numeric maxFontSizeMultiplier={1.2} style={[styles.bubbleText, focused && styles.bubbleTextOn]}>{count > 9 ? '9+' : count}</Text>
             </View>
           ) : null}
         </View>
-        <Text style={[styles.label, { color: tint }]} numberOfLines={1}>
+        {/* Fixed-height bar: labels scale a little, like the system tab bar; the full label is read by VoiceOver */}
+        <Text maxFontSizeMultiplier={1.2} style={[styles.label, { color: tint }]} numberOfLines={1}>
           {label}
         </Text>
       </Animated.View>
@@ -94,6 +95,13 @@ export function TabBar({ state, navigation, position }: TabBarProps) {
   };
 
   return (
+    <>
+    {/* Scroll edge: content fades as it reaches the floating bar instead of colliding with it */}
+    <EasedGradient
+      colors={[color.topFade[1], color.topFade[0]]}
+      style={[styles.edge, { height: barBottom(insets.bottom) + BAR_HEIGHT + space.xl }]}
+      pointerEvents="none"
+    />
     <View style={[styles.wrap, { bottom: barBottom(insets.bottom) }]} pointerEvents="box-none">
       <View style={styles.shadow}>
         <View style={styles.bar} onLayout={onLayout} accessibilityRole="tablist">
@@ -121,10 +129,17 @@ export function TabBar({ state, navigation, position }: TabBarProps) {
         </View>
       </View>
     </View>
+    </>
   );
 }
 
 const styles = themedStyles(() => ({
+  edge: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
   wrap: {
     position: 'absolute',
     left: SIDE,
@@ -174,16 +189,16 @@ const styles = themedStyles(() => ({
   },
   label: {
     fontFamily: font.sansBold,
-    fontSize: 10,
+    fontSize: 11,
     lineHeight: 13,
   },
   bubble: {
     position: 'absolute',
     top: -space.xs,
     right: -space.md,
-    minWidth: 16,
-    height: 16,
-    paddingHorizontal: 3,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
@@ -194,8 +209,8 @@ const styles = themedStyles(() => ({
   },
   bubbleText: {
     fontFamily: font.sansBold,
-    fontSize: 9,
-    lineHeight: 11,
+    fontSize: 11,
+    lineHeight: 13,
     color: color.accent.on,
   },
   bubbleTextOn: {

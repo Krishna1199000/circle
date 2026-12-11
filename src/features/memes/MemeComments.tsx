@@ -1,20 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
-import { Avatar, Icon, Sheet, Skeleton, Text, color, font, radius, space, typeScale, themedStyles } from '@/ui';
+import Animated from 'react-native-reanimated';
+import { Avatar, Icon, Sheet, Skeleton, Text, color, font, radius, space, typeScale, themedStyles, riseAt } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { relativeTime } from '@/features/circle/time';
 import { compact } from '@/features/explore/format';
 import { useAddMemeComment, useLikeMemeComment, useMemeComments } from '@/features/social/api';
 import type { MemeComment } from '@/types/social';
+import { noun } from '@/lib/plural';
 
 const QUICK = ['😂', '💀', '😭', '🔥', '🫶', '👀'];
 
 function CommentRow({ c, memeId, index }: { c: MemeComment; memeId: string; index: number }) {
-  const reduce = useReducedMotion();
   const like = useLikeMemeComment(memeId);
   return (
-    <Animated.View entering={reduce ? undefined : FadeInDown.delay(Math.min(index, 6) * 30).springify().damping(18)} style={styles.row}>
+    <Animated.View entering={riseAt(index, 30)} style={styles.row}>
       <Avatar size={34} initial={c.author.name} uri={c.author.photo} />
       <View style={styles.flex}>
         <Text variant="caption" tone="secondary">
@@ -68,7 +68,7 @@ export function MemeComments({ memeId, count, visible, onClose }: { memeId: stri
   };
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={`${compact(Math.max(count, n))} comments`}>
+    <Sheet visible={visible} onClose={onClose} title={`${compact(Math.max(count, n))} ${noun(Math.max(count, n), 'comment')}`}>
       <ScrollView ref={scroll} style={{ maxHeight: height * 0.5 }} contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {comments.isPending ? (
           [0, 1, 2].map((i) => <Skeleton key={i} height={40} corner={radius.sm} />)
@@ -137,7 +137,7 @@ const styles = themedStyles(() => ({
   },
   likeCount: {
     fontFamily: font.sansSemiBold,
-    fontSize: 10,
+    fontSize: 11,
     lineHeight: 13,
   },
   empty: {
@@ -172,7 +172,7 @@ const styles = themedStyles(() => ({
     color: color.text.primary,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
     borderRadius: radius.full,
     paddingHorizontal: space.lg,
     outlineWidth: 0,

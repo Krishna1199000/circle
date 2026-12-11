@@ -1,8 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
-import { OnMedia, Tag, Tap, Text, color, font, radius, space, themedStyles } from '@/ui';
+import { OnMedia, Tag, Tap, Text, color, font, radius, space, themedStyles, EasedGradient } from '@/ui';
 import { dayLabel, price, timeLabel } from '@/features/explore/format';
 import type { CircleEvent } from '@/types/social';
 
@@ -26,7 +25,7 @@ export function CircleEventCard({ e, onPress, width = 280 }: { e: CircleEvent; o
   return (
     <Tap onPress={onPress} style={[styles.card, { width, height: width * 1.3 }]} accessibilityRole="button" accessibilityLabel={`${e.series}: ${e.title}`}>
       <Image source={{ uri: e.image }} style={styles.fill} contentFit="cover" transition={300} />
-      <LinearGradient colors={color.media.fade} locations={[0.3, 1]} style={styles.fill} />
+      <EasedGradient colors={color.media.fade} locations={[0.3, 1]} style={styles.fill} />
       <OnMedia>
         <View style={styles.top}>{statusTag(e)}</View>
         <View style={styles.bottom}>

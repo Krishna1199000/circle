@@ -83,7 +83,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.sm,
     backgroundColor: color.glassCard,
     borderWidth: 1.5,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
     gap: space.sm,
   },
   fieldFocused: {

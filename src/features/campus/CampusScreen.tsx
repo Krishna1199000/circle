@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import Animated, { FadeInDown, ZoomIn, useReducedMotion } from 'react-native-reanimated';
+import Animated, { ZoomIn, useReducedMotion } from 'react-native-reanimated';
 import {
   Button,
   Chip,
@@ -34,6 +34,7 @@ import { dayLabel } from '@/features/explore/format';
 import { PersonTile } from '@/features/home/PersonTile';
 import { useCampus, useCreateGroup, useJoinGroup, useVerifyCampus } from '@/features/social/api';
 import type { Campus, CampusGroup, Fest, GroupKind } from '@/types/social';
+import { count } from '@/lib/plural';
 
 const KIND: Record<GroupKind, { label: string; icon: 'campus' | 'music' | 'confetti' | 'users'; tint: 'sky' | 'lilac' | 'pink' | 'mint' }> = {
   official: { label: 'Official', icon: 'campus', tint: 'sky' },
@@ -128,11 +129,11 @@ function GroupRow({ g }: { g: CampusGroup }) {
           <Tag label={k.label} tint={k.tint} />
         </View>
         <Text variant="caption" tone="tertiary" numberOfLines={1}>
-          {g.joined && g.last_message ? `${g.last_message} · ${g.last_at ? relativeTime(g.last_at) : ''}` : `${g.members.toLocaleString()} members · ${g.about}`}
+          {g.joined && g.last_message ? `${g.last_message} · ${g.last_at ? relativeTime(g.last_at) : ''}` : `${count(g.members, 'member')} · ${g.about}`}
         </Text>
       </View>
       {!g.joined ? (
-        <Button title="Join" variant="brand" size="sm" onPress={() => join.mutate({ id: g.id, join: true }, { onSuccess: () => haptics.success() })} />
+        <Button title="Join" variant="secondary" size="sm" onPress={() => join.mutate({ id: g.id, join: true }, { onSuccess: () => haptics.success() })} />
       ) : null}
     </Pressable>
   );

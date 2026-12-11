@@ -191,7 +191,7 @@ function MemePage({
             )}
           </Text>
           <Pressable onPress={onComments} accessibilityRole="button" accessibilityLabel="View comments" style={styles.viewAll}>
-            <Text style={styles.time}>{meme.comment_count ? `view all ${meme.comment_count} comments` : 'add a comment…'}</Text>
+            <Text style={styles.time}>{meme.comment_count ? meme.comment_count === 1 ? 'view 1 comment' : `view all ${meme.comment_count} comments` : 'add a comment…'}</Text>
           </Pressable>
         </View>
       </View>

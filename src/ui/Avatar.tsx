@@ -45,6 +45,8 @@ export function Avatar({ size = 56, initial, uri, live, ring, accessibilityLabel
     <View style={[styles.disc, { width: inner, height: inner, borderRadius: inner / 2 }]}>
       <View style={[styles.discTint, { backgroundColor: tint.bg, borderRadius: inner / 2 }]} />
       <Text
+        // The letter is drawn to fit its disc, so it doesn't grow with text size
+        maxFontSizeMultiplier={1}
         style={{
           fontFamily: font.black,
           fontSize: Math.round(inner * 0.46),
@@ -58,7 +60,7 @@ export function Avatar({ size = 56, initial, uri, live, ring, accessibilityLabel
   );
 
   return (
-    <View style={{ width: size, height: size }} accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel}>
+    <View style={{ width: size, height: size, flexShrink: 0 }} accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel}>
       {ring ? <View style={[styles.ring, { width: size, height: size, borderRadius: r }]}>{face}</View> : face}
       {live ? (
         <View style={[styles.live, { width: dot, height: dot, borderRadius: dot / 2, right: size * 0.02, bottom: size * 0.02 }]} />

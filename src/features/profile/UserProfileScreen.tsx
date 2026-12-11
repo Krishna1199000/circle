@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import {
   Avatar,
   Button,
@@ -18,7 +17,8 @@ import {
   screenPadding,
   space,
   toast,
-  themedStyles,
+  themedStyles, EasedGradient,
+  enter,
 } from '@/ui';
 import { friendlyError } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
@@ -179,7 +179,7 @@ function LimitedProfile({
           <IconButton name="more" onPress={onMore} accessibilityLabel="More options" />
         </View>
 
-        <Animated.View entering={FadeIn.duration(500)} style={styles.hero}>
+        <Animated.View entering={enter.fade} style={styles.hero}>
           <Avatar size={120} initial={view.display_name} accessibilityLabel={view.is_initial ? `Initial ${name}` : name} />
           <Text variant="display" style={styles.name}>
             {name}
@@ -221,7 +221,7 @@ function LimitedProfile({
           </Text>
         </View>
       </ScrollView>
-      <LinearGradient colors={color.topFade} style={styles.limitedFade} pointerEvents="none" />
+      <EasedGradient colors={color.topFade} style={styles.limitedFade} pointerEvents="none" />
       <SafeAreaView edges={['top']} style={styles.limitedBar} pointerEvents="box-none">
         <View style={styles.overlayBar}>
           <IconButton name="back" onPress={() => router.back()} accessibilityLabel="Back" />

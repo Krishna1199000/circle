@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Animated, { ZoomIn, useReducedMotion } from 'react-native-reanimated';
-import { Avatar, Badge, Button, Icon, IconButton, LoadingView, OnMedia, StateView, Tag, Text, color, font, radius, screenPadding, space, toast, themedStyles } from '@/ui';
+import { Avatar, Badge, Button, Icon, IconButton, LoadingView, OnMedia, StateView, Tag, Text, color, font, radius, screenPadding, space, toast, themedStyles, EasedGradient } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { PersonAvatar } from '@/features/media/PersonAvatar';
 import { dayLabel, price } from '@/features/explore/format';
@@ -35,8 +34,8 @@ export function FestScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         <View style={[styles.hero, { height: width }]}>
           <Image source={{ uri: f.image }} style={styles.fill} contentFit="cover" transition={300} />
-          <LinearGradient colors={color.media.topFade} style={styles.topFade} />
-          <LinearGradient colors={color.photoFade} locations={[0.4, 1]} style={styles.fill} />
+          <EasedGradient colors={color.media.topFade} style={styles.topFade} />
+          <EasedGradient colors={color.photoFade} locations={[0.4, 1]} style={styles.fill} />
           <SafeAreaView edges={['top']} style={styles.bar}>
             <OnMedia>
               <View style={styles.barRow}>
@@ -176,7 +175,7 @@ export function FestScreen() {
                   {
                     onSuccess: () => {
                       haptics.success();
-                      toast(`You're going to ${f.name} 🎉`);
+                      toast(`You're going to ${f.name}.`);
                     },
                   },
                 )
@@ -256,7 +255,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.lg,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
   },
   faces: {
     flexDirection: 'row',
@@ -325,7 +324,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.xl,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
   },
   actionIcon: {
     width: 44,

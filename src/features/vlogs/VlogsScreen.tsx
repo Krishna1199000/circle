@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Avatar,
@@ -24,6 +24,7 @@ import {
   screenPadding,
   space,
   themedStyles,
+  enter,
 } from '@/ui';
 import { useTabBarInset } from '@/features/navigation/TabBar';
 import { haptics } from '@/lib/haptics';
@@ -34,6 +35,7 @@ import { VLOG_CATEGORIES, duration, useLiveStreams, useVlogFeed } from './api';
 import { LiveCard, VlogCard } from './VlogCard';
 import type { Vlog } from '@/types/vlogs';
 import type { Meme } from '@/types/social';
+import { noun } from '@/lib/plural';
 
 type Seg = 'foryou' | 'memes' | 'live';
 
@@ -56,7 +58,7 @@ function Hero({ v, onPress }: { v: Vlog; onPress: () => void }) {
         <View style={styles.heroBy}>
           <Avatar size={26} uri={v.creator.photo} initial={v.creator.name} />
           <Text style={styles.heroMeta} numberOfLines={1}>
-            {v.creator.username ? `@${v.creator.username}` : v.creator.name} · {compact(v.views)} views
+            {v.creator.username ? `@${v.creator.username}` : v.creator.name} · {compact(v.views)} {noun(v.views, 'view')}
           </Text>
           <View style={styles.play}>
             <Icon name="play" size={18} filled color={color.accent.on} />
@@ -92,7 +94,7 @@ function ForYou() {
       ) : !list.length ? (
         <StateView icon="film" title={category === 'All' ? 'No vlogs yet.' : `No ${category.toLowerCase()} vlogs yet.`} body="Film your next night out and be the first." actionLabel="Upload a vlog" onAction={() => router.push('/vlogs/upload')} />
       ) : (
-        <Animated.View key={category} entering={FadeIn.duration(300)} style={styles.section}>
+        <Animated.View key={category} entering={enter.fade} style={styles.section}>
           {top ? <Hero v={top} onPress={() => watch(top.id)} /> : null}
           {category === 'All' && live.data?.length ? (
             <View style={styles.liveStrip}>

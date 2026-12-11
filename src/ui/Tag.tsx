@@ -64,7 +64,8 @@ export function Tap({ children, style, scale = 0.97, ...rest }: PressableProps &
   const press = usePressScale(scale);
   return (
     <Animated.View style={[press.style, style]}>
-      <Pressable {...rest} onPressIn={press.onPressIn} onPressOut={press.onPressOut} style={styles.fill}>
+      {/* Small pills reach the 44pt touch minimum through hitSlop, without growing */}
+      <Pressable hitSlop={6} pressRetentionOffset={16} {...rest} onPressIn={press.onPressIn} onPressOut={press.onPressOut} style={styles.fill}>
         {children}
       </Pressable>
     </Animated.View>

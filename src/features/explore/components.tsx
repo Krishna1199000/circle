@@ -1,10 +1,9 @@
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import Animated from 'react-native-reanimated';
 import Svg, { Circle, Rect } from 'react-native-svg';
-import { Avatar, Icon, type IconName, Text, categoryTint, color, font, hairline, radius, screenPadding, space, usePressScale, themedStyles, MediaView } from '@/ui';
+import { Avatar, Icon, type IconName, Text, categoryTint, color, font, hairline, radius, screenPadding, space, usePressScale, themedStyles, MediaView, EasedGradient } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { compact, dayLabel, distance, fromPrice, price, timeLabel } from './format';
 import type { Artist, Crowd, EventItem, Face, HouseParty, Movie, Package, Venue, Verdict } from '@/types/explore';
@@ -238,7 +237,7 @@ export function EventCard({ event, onPress, wide }: { event: EventItem; onPress:
     <PressCard onPress={onPress} label={event.title} style={wide ? styles.wideCard : styles.eventCard}>
       <View style={[styles.cardImage, wide ? styles.wideImage : styles.eventImage]}>
         <Image source={{ uri: event.image }} style={StyleSheet.absoluteFill} contentFit="cover" transition={300} />
-        <LinearGradient colors={color.photoFade} style={styles.fade} pointerEvents="none" />
+        <EasedGradient colors={color.photoFade} style={styles.fade} pointerEvents="none" />
         <MediaView style={styles.dateTag}>
           <Text variant="overline">{dayLabel(event.starts_at)}</Text>
         </MediaView>
@@ -334,7 +333,7 @@ export function PartyCard({ party, onPress, wide }: { party: HouseParty; onPress
     <PressCard onPress={onPress} label={party.title} style={wide ? styles.wideCard : styles.eventCard}>
       <View style={[styles.cardImage, wide ? styles.wideImage : styles.eventImage]}>
         <Image source={{ uri: party.image }} style={StyleSheet.absoluteFill} contentFit="cover" transition={300} />
-        <LinearGradient colors={color.photoFade} style={styles.fade} pointerEvents="none" />
+        <EasedGradient colors={color.photoFade} style={styles.fade} pointerEvents="none" />
         <MediaView style={styles.dateTag}>
           <Text variant="overline">{dayLabel(party.starts_at)}</Text>
         </MediaView>

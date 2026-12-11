@@ -3,8 +3,8 @@ import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import Animated, { FadeIn } from 'react-native-reanimated';
-import { Button, Divider, Icon, IconButton, Screen, Skeleton, StateView, Text, color, screenPadding, space, themedStyles } from '@/ui';
+import Animated from 'react-native-reanimated';
+import { Button, Divider, Icon, IconButton, Screen, Skeleton, StateView, Text, color, screenPadding, space, themedStyles, enter } from '@/ui';
 import { ShareSheet } from '@/features/share/ShareSheet';
 import { useTaggedVlogs } from '@/features/vlogs/api';
 import { VlogCard } from '@/features/vlogs/VlogCard';
@@ -61,7 +61,7 @@ export function EventDetailScreen() {
           <Text variant="display">{e.title}</Text>
         </DetailHero>
 
-        <Animated.View entering={FadeIn.duration(400)} style={styles.body}>
+        <Animated.View entering={enter.fade} style={styles.body}>
           <View style={styles.rows}>
             <Row icon="calendar" text={whenLabel(e.starts_at)} />
             <Pressable

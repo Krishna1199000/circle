@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import Animated, { FadeInDown, FadeOut, useReducedMotion } from 'react-native-reanimated';
-import { Icon, IconButton, Skeleton, Text, color, font, radius, screenPadding, space, themedStyles } from '@/ui';
+import Animated, { FadeOut } from 'react-native-reanimated';
+import { Icon, IconButton, Skeleton, Text, color, font, radius, screenPadding, space, themedStyles, enter } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { useIcebreakers } from '@/features/social/api';
 
@@ -22,7 +22,6 @@ export function IcebreakerPanel({
   onShare: (payload: string) => void;
   onClose?: () => void;
 }) {
-  const reduce = useReducedMotion();
   const ice = useIcebreakers(otherId);
   const tap = (fn: () => void) => () => {
     haptics.light();
@@ -30,10 +29,10 @@ export function IcebreakerPanel({
   };
 
   return (
-    <Animated.View entering={reduce ? undefined : FadeInDown.springify().damping(18)} exiting={FadeOut.duration(150)} style={styles.panel}>
+    <Animated.View entering={enter.rise} exiting={FadeOut.duration(150)} style={styles.panel}>
       <View style={styles.head}>
         <View style={styles.flex}>
-          <Text variant="title">break the ice 🧊</Text>
+          <Text variant="title">break the ice</Text>
           <Text variant="caption" tone="tertiary">
             shy? same. pick one, it sends in one tap
           </Text>
@@ -89,7 +88,7 @@ export function IcebreakerPanel({
 
           <View style={styles.quick}>
             <Pressable onPress={tap(() => onShare('wave'))} style={[styles.quickBtn, styles.wave]} accessibilityRole="button" accessibilityLabel={`Wave at ${name}`}>
-              <Text style={styles.waveText}>👋</Text>
+              <Icon name="wave" size={18} color={color.accent.on} />
               <Text style={styles.quickText} tone="onAccent">
                 just wave
               </Text>
@@ -116,7 +115,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.xl,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
     gap: space.md,
   },
   flex: {
@@ -185,8 +184,8 @@ const styles = themedStyles(() => ({
   },
   or: {
     fontFamily: font.display,
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: 11,
+    lineHeight: 13,
     textTransform: 'uppercase',
   },
   quick: {

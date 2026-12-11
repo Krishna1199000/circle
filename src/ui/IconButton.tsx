@@ -57,7 +57,7 @@ const styles = themedStyles(() => ({
   },
   outlined: {
     borderWidth: hairline,
-    borderColor: color.glassLine,
+    borderColor: color.line.strong,
   },
   disabled: {
     opacity: 0.35,

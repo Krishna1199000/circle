@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import Animated, { FadeInDown, FadeOut, LinearTransition, useReducedMotion } from 'react-native-reanimated';
-import { Avatar, Badge, Button, Chip, Icon, Skeleton, StateView, Text, color, font, radius, space, themedStyles } from '@/ui';
+import Animated, { FadeOut } from 'react-native-reanimated';
+import { Avatar, Badge, Button, Chip, Icon, Skeleton, StateView, Text, color, font, radius, space, themedStyles, reflow } from '@/ui';
 import { useSignedUrl } from '@/lib/media';
 import { relativeTime } from '@/features/circle/time';
 import type { IncomingCard, SentCard } from '@/types/scene';
@@ -16,13 +16,12 @@ function Who({ card, size = 52 }: { card: { initial: string; first_name: string 
 
 function IncomingRow({ r, index }: { r: IncomingCard; index: number }) {
   const router = useRouter();
-  const reduce = useReducedMotion();
   const link = useLinkUp();
   return (
     <Animated.View
-      entering={reduce ? undefined : FadeInDown.delay(index * 60).springify().damping(18)}
+      
       exiting={FadeOut.duration(160)}
-      layout={reduce ? undefined : LinearTransition.springify().damping(20)}
+      layout={reflow}
       style={styles.card}
     >
       <Pressable onPress={() => router.push({ pathname: '/user/[id]', params: { id: r.user_id } })} style={styles.row} accessibilityRole="button">
@@ -64,9 +63,10 @@ function IncomingRow({ r, index }: { r: IncomingCard; index: number }) {
         <Button title="Pass" variant="secondary" size="md" onPress={() => link.pass(r.id, r.user_id)} style={styles.flexBtn} />
         <Button
           title="Accept & chat"
-          variant="brand"
+          // One violet action per screen: each request card carries a quiet button, not a row of violet ones
+          variant="secondary"
           size="md"
-          icon={<Icon name="check" size={16} color={color.accent.on} />}
+          icon={<Icon name="check" size={16} color={color.accent.text} />}
           onPress={() => link.accept(r.id, r.user_id)}
           style={styles.flexBtn2}
         />
@@ -76,15 +76,14 @@ function IncomingRow({ r, index }: { r: IncomingCard; index: number }) {
 }
 
 function SentRow({ r, index }: { r: SentCard; index: number }) {
-  const reduce = useReducedMotion();
   const link = useLinkUp();
   const cancel = useCancelRequest();
   const accepted = r.status === 'accepted';
   return (
     <Animated.View
-      entering={reduce ? undefined : FadeInDown.delay(index * 60).springify().damping(18)}
+      
       exiting={FadeOut.duration(160)}
-      layout={reduce ? undefined : LinearTransition.springify().damping(20)}
+      layout={reflow}
       style={[styles.card, accepted && styles.cardWin]}
     >
       <View style={styles.row}>
@@ -190,7 +189,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.xl,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
   },
   cardWin: {
     borderWidth: 1.5,

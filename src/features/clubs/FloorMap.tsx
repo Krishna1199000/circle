@@ -307,7 +307,7 @@ const styles = themedStyles(() => ({
     overflow: 'hidden' as const,
     backgroundColor: color.bg.raised,
     borderWidth: 1,
-    borderColor: color.glassLine,
+    borderColor: color.line.subtle,
   },
   fill: {
     flex: 1,
