@@ -434,7 +434,8 @@ function upcomingAt(name, city) {
   }
   const cityWord = String(city ?? '').toLowerCase().split(/[ ,]/)[0];
   return known
-    .filter((e) => Date.parse(e.starts_at) > now)
+    // Still on (started, not over) or still to come
+    .filter((e) => Date.parse(e.ends_at ?? e.starts_at) + (e.ends_at ? 0 : 4 * HOUR) > now)
     .filter((e) => {
       const theirs = core(e.venue_name);
       if (theirs.length < 4) return false;
@@ -443,13 +444,41 @@ function upcomingAt(name, city) {
     })
     .sort((x, y) => (x.starts_at < y.starts_at ? -1 : 1))
     .slice(0, 6)
-    .map((e) => ({ id: e.id, title: e.title, artist: e.artist ?? null, genre: e.genre ?? null, image: e.image ?? '', starts_at: e.starts_at, ticket_url: e.ticket_url ?? null }));
+    .map((e) => ({
+      id: e.id,
+      title: e.title,
+      artist: e.artist ?? null,
+      genre: e.genre ?? null,
+      image: e.image ?? '',
+      starts_at: e.starts_at,
+      ends_at: e.ends_at ?? null,
+      ticket_url: e.ticket_url ?? null,
+    }));
+}
+
+// What a place is mainly for decides the page: a water park that also sells snacks is still a day out
+const NOT_FOOD = /amusement|water_park|theme_park|zoo|aquarium|park$|stadium|sports|gym|fitness|bowling|golf|go_kart|museum|gallery|theater|cinema|movie|tourist|playground|skating|arena|event_venue|banquet|wedding/;
+
+function kindOf(p) {
+  const primary = p.primaryType ?? '';
+  const type = [primary, ...(p.types ?? [])];
+  if (primary && NOT_FOOD.test(primary)) return 'outdoor';
+  if (type.includes('night_club') || type.includes('bar') || /pub|lounge|brewery|wine_bar/.test(primary)) return 'club';
+  if (type.some((t) => /restaurant|cafe|coffee|bakery|food|dessert|ice_cream|juice|tea_house|meal/.test(t ?? ''))) return 'restaurant';
+  return 'outdoor';
+}
+
+const servesFood = (kind) => kind === 'club' || kind === 'restaurant';
+
+/** Photos of the printed menu, for a bar or restaurant page (asked for when the menu is opened). */
+async function menuPhotos(placeId) {
+  if (!serpMaps.configured()) return [];
+  return serpMaps.within(serpMaps.menuPhotos(placeId), 8000, []);
 }
 
 async function detail(placeId, lat, lng, origin) {
   const p = await cached(`places:detail:${placeId}`, PLACE_TTL, () => google(`/places/${encodeURIComponent(placeId)}`, { fields: DETAIL_FIELDS.join(',') }));
-  const type = [p.primaryType, ...(p.types ?? [])];
-  const kind = type.includes('night_club') || type.includes('bar') ? 'club' : type.some((t) => /restaurant|cafe|coffee|bakery|food/.test(t ?? '')) ? 'restaurant' : 'outdoor';
+  const kind = kindOf(p);
   let v = toVenue(p, kind, origin, Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null);
 
   // Popular places (the ones people actually open) get one Maps lookup a month: photos, review
@@ -463,9 +492,13 @@ async function detail(placeId, lat, lng, origin) {
     about: v.about || maps?.about || '',
     reviews: mergeReviews(v.reviews, maps?.reviews),
     booking_url: maps?.booking_url ?? null,
-    menu_url: maps?.menu_url ?? null,
+    // Menus only where people eat or drink: no "menu" on an amusement park or a turf
+    menu_url: servesFood(kind) ? (maps?.menu_url ?? null) : null,
+    menu_photos: servesFood(kind) ? (maps?.menu_photos ?? []) : [],
   };
-  v.loved = lovedDishes([...v.reviews.map((r) => r.text), ...(maps?.highlights ?? [])], { kind });
+  v.loved = servesFood(kind) ? lovedDishes([...v.reviews.map((r) => r.text), ...(maps?.highlights ?? [])], { kind }) : [];
+  // Bars and clubs: this week's DJ nights in the city first (cached 2 days), so the lineup is current
+  if (kind === 'club') await serpMaps.within(require('./liveEvents').nightsIn(v.city), 2500, []);
   v.upcoming = upcomingAt(v.name, v.city);
   const [saved] = await saveVenues([v]);
   return saved;
@@ -476,9 +509,7 @@ async function search(q, lat, lng, origin) {
   const raw = await cached(`places:q:${q.toLowerCase().trim()}:g${GRID.search}:${sq.key}`, PLACE_TTL, () => text(sq.lat, sq.lng, q, 20000));
   const me = { lat, lng };
   return raw.map((p) => {
-    const t = [p.primaryType, ...(p.types ?? [])];
-    const kind = t.includes('night_club') || t.includes('bar') ? 'club' : t.some((x) => /restaurant|cafe|food/.test(x ?? '')) ? 'restaurant' : 'outdoor';
-    const v = toVenue(p, kind, origin, me);
+    const v = toVenue(p, kindOf(p), origin, me);
     return v.image ? v : { ...v, image: photoIndex.get(v.place_id) ?? '' };
   });
 }
@@ -504,4 +535,4 @@ async function photoUrl(name, width) {
   });
 }
 
-module.exports = { configured, list, detail, search, autocomplete, photoUrl, KINDS };
+module.exports = { configured, list, detail, menuPhotos, search, autocomplete, photoUrl, KINDS };

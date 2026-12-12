@@ -185,6 +185,19 @@ export function useVenue(id: string) {
       if (!placeId) throw new Error('not_found');
       return liveGetOrThrow<Venue>(`places/${encodeURIComponent(placeId)}?${qs({ lat: fix?.lat, lng: fix?.lng })}`);
     },
+    // Tonight's lineup moves: check again every few minutes while the page is open (the server caches)
+    refetchInterval: 5 * 60_000,
+  });
+}
+
+/** Photos of a bar's or restaurant's printed menu, fetched the first time someone opens the menu. */
+export function useMenuPhotos(placeId: string | null | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ['explore', 'menu-photos', placeId ?? ''] as const,
+    enabled: enabled && !!placeId,
+    staleTime: 24 * 60 * 60_000,
+    retry: false,
+    queryFn: async () => (await liveGet<{ photos: string[] }>(`places/${encodeURIComponent(placeId!)}/menu`))?.photos ?? [],
   });
 }
 

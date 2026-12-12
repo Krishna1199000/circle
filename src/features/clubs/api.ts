@@ -36,6 +36,8 @@ export function useVenueExtras(venue: string | null | undefined, place: string |
     queryKey: ['clubs', 'extras', venue ?? '', place ?? ''] as const,
     enabled: !!(venue || place),
     staleTime: 60_000,
+    // Owners change lineups and set times on the night: keep the venue page current
+    refetchInterval: 60_000,
     retry: false,
     queryFn: () => rpc<VenueExtras>('venue_extras', { venue: venue ?? null, place: place ?? null }),
   });

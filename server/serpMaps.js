@@ -30,6 +30,9 @@ async function searchesLeft() {
   }
 }
 
+/** True while there are searches to spare beyond what Gigs keeps back. */
+const hasBudget = async () => configured() && (await searchesLeft()) > RESERVE;
+
 async function search(params) {
   if (!configured()) throw new Error('serp: not configured');
   if ((await searchesLeft()) <= RESERVE) throw new Error('serp: monthly budget kept for Gigs');
@@ -44,6 +47,12 @@ async function search(params) {
 function sized(url, w = 800) {
   if (!url || !/googleusercontent\.com\//.test(url)) return url || '';
   return url.replace(/=[^=/]*$/, '') + `=w${w}-h${Math.round(w * 0.75)}-k-no`;
+}
+
+/** A Google photo with its longest side at `px`, uncropped: menus are tall and must stay readable. */
+function whole(url, px = 1600) {
+  if (!url || !/googleusercontent\.com\//.test(url)) return url || '';
+  return url.replace(/=[^=/]*$/, '') + `=s${px}`;
 }
 
 const pick = (r) => ({
@@ -88,6 +97,8 @@ function place(placeId) {
     const p = body.place_results ?? {};
     const reviews = p.user_reviews?.most_relevant ?? [];
     return {
+      data_id: p.data_id ?? null,
+      menu_photos: (p.images ?? []).filter((i) => /menu/i.test(i.title ?? '')).map((i) => whole(i.thumbnail)).filter(Boolean),
       image: sized(p.thumbnail, 1200),
       gallery: [...new Set(reviews.flatMap((r) => (r.images ?? []).map((i) => sized(i.thumbnail, 1200))))].slice(0, 12),
       about: p.description ?? '',
@@ -102,6 +113,44 @@ function place(placeId) {
         when: r.date ?? '',
       })),
     };
+  });
+}
+
+// Google files a place's menu photos under one category; this is its usual id (checked on every answer)
+const MENU_CATEGORY = 'CgIYIQ';
+
+/** The Maps data id a photo search needs. From the place lookup, or one small search when that's older. */
+async function dataId(placeId) {
+  const known = await place(placeId).catch(() => null);
+  if (known?.data_id) return known.data_id;
+  return cached(`serp:dataid:${placeId}`, TTL, async () => {
+    const body = await search({ type: 'place', place_id: placeId });
+    const id = body.place_results?.data_id;
+    if (!id) throw new Error('serp: no data id');
+    return id;
+  });
+}
+
+/**
+ * Photos of a place's printed menu (what restaurants and bars upload to Google Maps), up to 12.
+ * Only asked for when someone opens the menu, kept 30 days, and a place with none is remembered.
+ */
+function menuPhotos(placeId) {
+  if (recall(`serp:menu:miss:${placeId}`, TTL)) return Promise.resolve([]);
+  return cached(`serp:menu:v1:${placeId}`, TTL, async () => {
+    const data_id = await dataId(placeId);
+    const ask = (category_id) => search({ engine: 'google_maps_photos', data_id, category_id });
+    let body = await ask(MENU_CATEGORY);
+    const menu = (body.categories ?? []).find((c) => /menu/i.test(c.title ?? ''));
+    if (!menu) {
+      remember(`serp:menu:miss:${placeId}`, true);
+      return [];
+    }
+    if (menu.id !== MENU_CATEGORY) body = await ask(menu.id);
+    const photos = (body.photos ?? []).map((ph) => whole(ph.image || ph.thumbnail)).filter(Boolean);
+    const unique = [...new Set(photos)].slice(0, 12);
+    if (!unique.length) remember(`serp:menu:miss:${placeId}`, true);
+    return unique;
   });
 }
 
@@ -120,4 +169,4 @@ async function within(promise, ms, fallback) {
   return value;
 }
 
-module.exports = { configured, area, place, within, sized };
+module.exports = { configured, hasBudget, area, place, menuPhotos, within, sized };

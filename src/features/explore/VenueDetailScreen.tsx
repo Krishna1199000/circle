@@ -130,7 +130,15 @@ export function VenueDetailScreen() {
           ) : null}
 
           <View>
-            <MenuDropdown menu={menu} loved={v.loved ?? []} kind={v.kind} menuUrl={v.menu_url} mapsUrl={v.maps_url} />
+            <MenuDropdown
+              menu={menu}
+              loved={v.loved ?? []}
+              kind={v.kind}
+              menuUrl={v.menu_url}
+              mapsUrl={v.maps_url}
+              photos={v.menu_photos}
+              placeId={v.place_id}
+            />
             <ReviewsDropdown reviews={v.reviews ?? []} rating={v.rating} count={v.rating_count} mapsUrl={v.maps_url} />
           </View>
 
@@ -199,6 +207,7 @@ export function VenueDetailScreen() {
           <WhatsOn
             extras={extras.data}
             gigs={v.upcoming ?? []}
+            club={v.kind === 'club'}
             onNight={(night) => router.push({ pathname: '/club/night/[id]', params: { id: night } })}
             onGig={(gig) => router.push({ pathname: '/explore/event/[id]', params: { id: gig } })}
           />

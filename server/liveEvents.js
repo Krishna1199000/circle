@@ -40,9 +40,9 @@ function save() {
   }
 }
 
-async function cached(key, load, { events = true } = {}) {
+async function cached(key, load, { events = true, ttl = TTL_MS } = {}) {
   const hit = cache.lists[key];
-  if (hit && Date.now() - hit.at < TTL_MS) return hit.items;
+  if (hit && Date.now() - hit.at < ttl) return hit.items;
   const items = await load();
   cache.lists[key] = { at: Date.now(), items };
   if (events) for (const e of items) cache.events[e.id] = e;
@@ -79,6 +79,28 @@ function startTime(when = '') {
   return { h, min: Number(m[2] ?? 0) };
 }
 
+/** "8 – 11 PM" / "10 PM – 3 AM": when it ends, after the start (an end before the start is the next morning). */
+function endsAt(start, when = '') {
+  const m = /[–-]\s*(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/i.exec(when);
+  if (!m) return null;
+  const s = new Date(start);
+  const h = (Number(m[1]) % 12) + (m[3].toUpperCase() === 'PM' ? 12 : 0);
+  const end = new Date(s.getFullYear(), s.getMonth(), s.getDate(), h, Number(m[2] ?? 0));
+  if (end.getTime() <= s.getTime()) end.setDate(end.getDate() + 1);
+  return end.toISOString();
+}
+
+/** Who's playing, from titles like "Techno Fridays ft. DJ Ankytrixx" or "Nucleya Live at Kitty Su". */
+function performerFrom(title = '', description = '') {
+  const t = `${title} | ${description}`;
+  const ft = /\b(?:ft\.?|feat\.?|featuring|with|presents|x)\s+((?:DJ\s+)?[A-Z][\w.'&-]*(?:\s+[A-Z][\w.'&-]*){0,3})/.exec(t);
+  if (ft) return ft[1].trim();
+  const dj = /\bDJ\s+[A-Z][\w.'-]*(?:\s+[A-Z][\w.'-]*)?/.exec(t);
+  if (dj) return dj[0].trim();
+  const live = /^([A-Z][\w.'&-]*(?:\s+[A-Z][\w.'&-]*){0,3})\s+(?:[Ll]ive|LIVE)\b/.exec(title);
+  return live ? live[1].trim() : null;
+}
+
 /** Google gives "Dec 7" with no year: take the next time that date comes round. */
 function startsAt(date = {}) {
   const now = new Date();
@@ -102,18 +124,20 @@ function fromGoogle(e) {
   const venueName = e.venue?.name ?? address[0]?.split(',')[0] ?? 'Venue TBA';
   const cityLine = address[address.length - 1] ?? '';
   const tickets = (e.ticket_info ?? []).find((t) => t.link_type === 'tickets') ?? e.ticket_info?.[0];
+  const starts = startsAt(e.date);
   return {
     id: idFor(e.title, e.date?.start_date, venueName),
     kind: 'concert',
     title: e.title,
-    artist: null,
+    artist: performerFrom(e.title, e.description),
     genre: e.type ?? 'Live music',
     image: e.image || e.thumbnail || '',
     venue_name: venueName,
     venue_id: null,
     area: address.length > 1 && address[0] !== venueName ? address[0].replace(`${venueName}, `, '') : '',
     city: cityLine,
-    starts_at: startsAt(e.date),
+    starts_at: starts,
+    ends_at: endsAt(starts, e.date?.when),
     price_from: 0,
     distance_km: null,
     selling_fast: false,
@@ -367,7 +391,21 @@ async function handle(req, res) {
   }
 }
 
+// Club and DJ nights change week to week: looked up per city every 2 days, only when someone opens a
+// bar or club page there, and never out of the searches kept back for Gigs.
+const NIGHT_TTL = 2 * TTL_MS;
+
+async function nightsIn(city) {
+  const name = String(city ?? '').split(',')[0].trim();
+  if (!process.env.SERPAPI_KEY || !name) return [];
+  const key = `serp:nights:${name.toLowerCase()}`;
+  const hit = cache.lists[key];
+  if (hit && Date.now() - hit.at < NIGHT_TTL) return hit.items;
+  if (!(await require('./serpMaps').hasBudget())) return hit?.items ?? [];
+  return cached(key, async () => (await serpapi(`DJ nights and club parties in ${name}`)).map((e) => ({ ...e, kind: 'club_night' })), { ttl: NIGHT_TTL });
+}
+
 /** Every event seen so far (from earlier searches), for matching an artist's upcoming shows without spending quota. */
 const knownEvents = () => Object.values(cache.events);
 
-module.exports = { handle, PREFIX, configured: () => !!provider(), knownEvents };
+module.exports = { handle, PREFIX, configured: () => !!provider(), knownEvents, nightsIn };

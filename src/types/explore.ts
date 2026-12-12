@@ -105,6 +105,8 @@ export interface Venue {
   upcoming?: VenueGig[];
   booking_url?: string | null;
   menu_url?: string | null;
+  /** Photos of the printed menu (bars and restaurants; more load when the menu is opened) */
+  menu_photos?: string[];
 }
 
 export interface LovedDish {
@@ -120,6 +122,8 @@ export interface VenueGig {
   genre: string | null;
   image: string;
   starts_at: string;
+  /** When it's over, if known ("10 PM – 3 AM") */
+  ends_at?: string | null;
   ticket_url: string | null;
 }
 

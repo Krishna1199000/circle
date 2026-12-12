@@ -11,6 +11,7 @@
  *   GET /api/places?section=&lat=&lng=       clubs | dining | outdoor | celebrations near you (Google)
  *   GET /api/places?section=&city=           the same, by city (when location is off)
  *   GET /api/places/<placeId>?lat=&lng=      one place
+ *   GET /api/places/<placeId>/menu           photos of its printed menu (bars and restaurants)
  *   GET /api/places/search?q=&lat=&lng=      place search
  *   GET /api/places/autocomplete?q=          address suggestions
  *   GET /api/places/photo?name=&w=           place photo (redirect)
@@ -131,6 +132,8 @@ async function route(req, res) {
       if (!q || !Number.isFinite(lat) || !Number.isFinite(lng)) return send(res, 400, { error: 'q_lat_lng_required' });
       return send(res, 200, { items: await places.search(q, lat, lng, origin) });
     }
+    const menu = /^\/api\/places\/([\w-]+)\/menu$/.exec(p);
+    if (menu) return send(res, 200, { photos: await places.menuPhotos(menu[1]) });
     const one = /^\/api\/places\/([\w-]+)$/.exec(p);
     if (one) return send(res, 200, await places.detail(one[1], lat, lng, origin));
     const section = url.searchParams.get('section') ?? '';
