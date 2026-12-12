@@ -1,7 +1,8 @@
 /**
  * Trending memes for the Memes feed, so there's always plenty to scroll alongside what people on Circle make.
- * Source: meme-api.com (free, no key), which serves image posts from Reddit. NSFW and spoiler posts are dropped,
- * and only direct image links are kept. Subreddits are mixed round-robin so desi memes and global ones alternate.
+ * Pictures: meme-api.com (free, no key), which serves image posts from Reddit. Videos: Reddit's API (needs a free
+ * app key, see below) and Lemmy. NSFW and spoiler posts are dropped. Subreddits are mixed round-robin so desi
+ * memes and global ones alternate; the database drops web memes after 30 days.
  */
 const { cached, HOUR } = require('./cache');
 
@@ -68,10 +69,145 @@ function mix(lists) {
   return out;
 }
 
+// ─────────────────────────────────────────────────────────────
+// Video memes (Reels). Reddit only answers apps with a key now: create a free one at
+// reddit.com/prefs/apps (type "script" or "installed app") and set REDDIT_CLIENT_ID (and
+// REDDIT_CLIENT_SECRET for a script app). Without it, video comes only from Lemmy.
+// ─────────────────────────────────────────────────────────────
+const VIDEO_SUBS = [
+  { sub: 'IndianDankMemes', label: 'desi' },
+  { sub: 'dankvideos', label: 'dank' },
+  { sub: 'MemeVideos', label: 'trending' },
+  { sub: 'indiameme', label: 'desi' },
+  { sub: 'funnyvideos', label: 'funny' },
+  { sub: 'IndianMeyMeys', label: 'desi' },
+];
+const MAX_VIDEO_S = 90;
+const UA = 'server:circle-memes:v1.0';
+
+let redditToken = null;
+async function redditAuth() {
+  const id = process.env.REDDIT_CLIENT_ID;
+  if (!id) return null;
+  if (redditToken && redditToken.expires > Date.now() + 60_000) return redditToken.value;
+  const secret = process.env.REDDIT_CLIENT_SECRET ?? '';
+  const body = secret
+    ? 'grant_type=client_credentials'
+    : 'grant_type=https%3A%2F%2Foauth.reddit.com%2Fgrants%2Finstalled_client&device_id=DO_NOT_TRACK_THIS_DEVICE';
+  const res = await fetch('https://www.reddit.com/api/v1/access_token', {
+    method: 'POST',
+    headers: { Authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString('base64')}`, 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': UA },
+    body,
+  });
+  if (!res.ok) throw new Error(`reddit auth ${res.status}`);
+  const j = await res.json();
+  redditToken = { value: j.access_token, expires: Date.now() + (Number(j.expires_in) || 3600) * 1000 };
+  return redditToken.value;
+}
+
+/** Sharpest Reddit preview up to ~1080px wide, for the still shown before the video plays. */
+function poster(post) {
+  const img = post.preview?.images?.[0];
+  if (!img) return /^https:\/\//.test(post.thumbnail ?? '') ? post.thumbnail : null;
+  const sizes = [...(img.resolutions ?? []), img.source].filter((s) => s?.url && s.width <= 1080).sort((a, b) => b.width - a.width);
+  return sizes[0]?.url ?? img.source?.url ?? null;
+}
+
+async function videosFromReddit({ sub, label }, token) {
+  try {
+    const res = await fetch(`https://oauth.reddit.com/r/${sub}/top?t=day&limit=50&raw_json=1`, {
+      headers: { Authorization: `Bearer ${token}`, 'User-Agent': UA },
+    });
+    if (!res.ok) return [];
+    const body = await res.json();
+    return (body.data?.children ?? [])
+      .map((c) => c.data)
+      .filter((p) => p && p.is_video && !p.over_18 && !p.spoiler && p.secure_media?.reddit_video && !BLOCK.test(p.title ?? ''))
+      .map((p) => {
+        const v = p.secure_media.reddit_video;
+        return {
+          id: `rv-${p.id}`,
+          image: poster(p),
+          title: String(p.title ?? '').slice(0, 200),
+          source: `r/${p.subreddit || sub}`,
+          link: `https://www.reddit.com${p.permalink}`,
+          tag: label,
+          ups: Number(p.ups) || 0,
+          // HLS carries the sound; the MP4 fallback is silent but plays in every browser
+          video: v.hls_url ?? null,
+          video_mp4: v.fallback_url ?? null,
+          width: v.width ?? null,
+          height: v.height ?? null,
+          duration: v.duration ?? null,
+        };
+      })
+      .filter((m) => m.image && (m.video || m.video_mp4) && (m.duration ?? 0) <= MAX_VIDEO_S);
+  } catch {
+    return [];
+  }
+}
+
+/** Lemmy (open, no key): the few video posts in its meme communities. */
+const LEMMY = ['memes@lemmy.world', 'funny@sh.itjust.works', 'dankmemes@lemmy.world'];
+async function videosFromLemmy(community) {
+  try {
+    const res = await fetch(`https://lemmy.world/api/v3/post/list?community_name=${encodeURIComponent(community)}&sort=TopWeek&limit=50`, {
+      headers: { 'User-Agent': UA, Accept: 'application/json' },
+    });
+    if (!res.ok) return [];
+    const body = await res.json();
+    return (body.posts ?? [])
+      .map((x) => x.post)
+      .filter((p) => p && !p.nsfw && /^https:\/\/[^\s]+\.mp4(\?|$)/i.test(p.url ?? '') && /^https:\/\//.test(p.thumbnail_url ?? '') && !BLOCK.test(p.name ?? ''))
+      .map((p) => ({
+        id: `lv-${p.id}`,
+        image: p.thumbnail_url,
+        title: String(p.name ?? '').slice(0, 200),
+        source: `lemmy · ${community.split('@')[0]}`,
+        link: p.ap_id ?? null,
+        tag: 'trending',
+        ups: 0,
+        video: null,
+        video_mp4: p.url,
+        width: null,
+        height: null,
+        duration: null,
+      }));
+  } catch {
+    return [];
+  }
+}
+
+async function videoMemes() {
+  let token = null;
+  try {
+    token = await redditAuth();
+  } catch (err) {
+    console.warn('[memes]', err.message);
+  }
+  const lists = await Promise.all([...(token ? VIDEO_SUBS.map((s) => videosFromReddit(s, token)) : []), ...LEMMY.map(videosFromLemmy)]);
+  return mix(lists);
+}
+
+/** Pictures with a video every third post, like a Reels-heavy feed that still has plenty to read. */
+function interleave(images, videos) {
+  const out = [];
+  let v = 0;
+  images.forEach((m, i) => {
+    out.push(m);
+    if (i % 2 === 1 && v < videos.length) out.push(videos[v++]);
+  });
+  return out.concat(videos.slice(v));
+}
+
+async function buildMix() {
+  const [images, videos] = await Promise.all([Promise.all(SUBS.map(fromSub)).then(mix), videoMemes()]);
+  return interleave(images, videos);
+}
+
 const trending = () =>
-  cached('memes:trending:v1', 2 * HOUR, async () => {
-    const lists = await Promise.all(SUBS.map(fromSub));
-    const items = mix(lists);
+  cached('memes:trending:v2', 2 * HOUR, async () => {
+    const items = await buildMix();
     if (items.length < 10) throw new Error('memes: too few');
     persist(items).catch((err) => console.warn('[memes] could not save to Supabase:', err.message));
     return items;
@@ -86,7 +222,19 @@ async function persist(items) {
     method: 'POST',
     headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      items: items.map((m) => ({ external_id: m.id, image: m.image, title: m.title, source: m.source, link: m.link, tag: m.tag })),
+      items: items.map((m) => ({
+        external_id: m.id,
+        image: m.image,
+        title: m.title,
+        source: m.source,
+        link: m.link,
+        tag: m.tag,
+        video: m.video ?? null,
+        video_mp4: m.video_mp4 ?? null,
+        width: m.width ?? null,
+        height: m.height ?? null,
+        duration: m.duration ?? null,
+      })),
     }),
   });
   if (!res.ok) throw new Error(`sync ${res.status}: ${await res.text()}`);
@@ -94,7 +242,7 @@ async function persist(items) {
 
 /** Fetch a fresh mix and save it, whatever the cache holds (the 2-hour refresh). */
 const refresh = async () => {
-  const items = mix(await Promise.all(SUBS.map(fromSub)));
+  const items = await buildMix();
   if (items.length >= 10) await persist(items);
 };
 

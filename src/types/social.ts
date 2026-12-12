@@ -76,6 +76,8 @@ export interface Meme {
   tag: string | null;
   /** Set on trending memes from the web: no Circle author, captions are part of the picture */
   external?: { title: string; source: string; link: string | null } | null;
+  /** A video meme (Reels style): `image` is its poster. HLS has sound; the MP4 plays everywhere. */
+  video?: { hls: string | null; mp4: string | null; width: number | null; height: number | null; duration: number | null } | null;
 }
 
 /** A comment on a meme. First letter only for people you're not connected to. */

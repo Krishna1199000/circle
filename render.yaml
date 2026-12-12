@@ -25,3 +25,8 @@ services:
         sync: false
       - key: GOOGLE_PLACES_KEY
         sync: false
+      # Video memes: a free app from reddit.com/prefs/apps (secret only for a "script" app)
+      - key: REDDIT_CLIENT_ID
+        sync: false
+      - key: REDDIT_CLIENT_SECRET
+        sync: false
