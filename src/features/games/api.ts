@@ -57,6 +57,8 @@ export interface MovePayload {
   round: number;
   /** The whole board from the sender's side (1 = sender). Sending the board, not the move, heals a dropped message. */
   board: number[] | number[][];
+  /** The sender moves again (closed a box in Dots & Boxes; the other side must pass in Reversi) */
+  again?: boolean;
 }
 
 interface Handlers {

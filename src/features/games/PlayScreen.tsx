@@ -8,7 +8,30 @@ import { haptics } from '@/lib/haptics';
 import { friendlyError } from '@/lib/errors';
 import { useOwnProfile, useUserId } from '@/features/auth/session';
 import { useSendRequest } from '@/features/profile/api';
-import { C4_COLS, C4_ROWS, c4Drop, c4Empty, c4Full, c4LandingRow, c4Winner, tttFull, tttWinner, type Cell } from './engine';
+import {
+  C4_COLS,
+  C4_ROWS,
+  GAME_NAMES,
+  GAME_PIECES,
+  c4Drop,
+  c4Empty,
+  c4Full,
+  c4LandingRow,
+  c4Winner,
+  dbDraw,
+  dbEmpty,
+  dbScore,
+  g5Empty,
+  g5Full,
+  g5Winner,
+  rvEmpty,
+  rvPlay,
+  rvScore,
+  tttFull,
+  tttWinner,
+  type Cell,
+} from './engine';
+import { DotsAndBoxes, FiveInARow, Reversi } from './boards';
 import { reportResult, useMatchChannel, useMatchState } from './api';
 import { GameChat } from './GameChat';
 import type { GameId } from '@/types/explore';
@@ -130,13 +153,39 @@ function Thinking() {
 // ─────────────────────────────────────────────────────────────
 type Board = Cell[] | Cell[][];
 
-const fresh = (game: GameId): Board => (game === 'connect4' ? c4Empty() : (Array(9).fill(0) as Cell[]));
+function fresh(game: GameId, role: 'a' | 'b' = 'a'): Board {
+  switch (game) {
+    case 'connect4':
+      return c4Empty();
+    case 'dots':
+      return dbEmpty();
+    case 'reversi':
+      return rvEmpty(role);
+    case 'gomoku':
+      return g5Empty();
+    default:
+      return Array(9).fill(0) as Cell[];
+  }
+}
 const flipCell = (c: number): Cell => (c === 1 ? 2 : c === 2 ? 1 : 0);
 const flip = (b: number[] | number[][]): Board =>
   (Array.isArray(b[0]) ? (b as number[][]).map((row) => row.map(flipCell)) : (b as number[]).map(flipCell)) as Board;
-const isEmpty = (b: Board) => (b as (Cell | Cell[])[]).flat().every((c) => c === 0);
+const byCount = (sc: { you: number; them: number }): Result => (sc.you > sc.them ? 'you' : sc.them > sc.you ? 'them' : 'draw');
 
 function outcome(game: GameId, b: Board): { result: Result; line: number[] | null; cells: [number, number][] | null } {
+  if (game === 'dots') {
+    const sc = dbScore(b as Cell[]);
+    return { result: sc.done ? byCount(sc) : null, line: null, cells: null };
+  }
+  if (game === 'reversi') {
+    const sc = rvScore(b as Cell[][]);
+    return { result: sc.done ? byCount(sc) : null, line: null, cells: null };
+  }
+  if (game === 'gomoku') {
+    const w = g5Winner(b as Cell[][]);
+    if (w.winner) return { result: w.winner === 1 ? 'you' : 'them', line: null, cells: w.cells };
+    return { result: g5Full(b as Cell[][]) ? 'draw' : null, line: null, cells: null };
+  }
   if (game === 'connect4') {
     const w = c4Winner(b as Cell[][]);
     if (w.winner) return { result: w.winner === 1 ? 'you' : 'them', line: null, cells: w.cells };
@@ -165,11 +214,11 @@ export function PlayScreen() {
   const [cells, setCells] = useState<[number, number][] | null>(null);
   const [score, setScore] = useState({ you: 0, them: 0 });
   const [requested, setRequested] = useState(false);
-  const live = useRef({ round: 0, board: fresh(game), lastMoveMine: false });
+  const live = useRef({ round: 0, board: fresh(game), lastMoveMine: false, again: false, moved: false });
 
   const begin = (r: number) => {
-    const b = fresh(game);
-    live.current = { round: r, board: b, lastMoveMine: false };
+    const b = fresh(game, role);
+    live.current = { round: r, board: b, lastMoveMine: false, again: false, moved: false };
     setRound(r);
     setBoard(b);
     setResult(null);
@@ -178,10 +227,14 @@ export function PlayScreen() {
     setMyTurn((r % 2 === 0 ? 'a' : 'b') === role);
   };
 
-  // Whose turn it is once we know our role
+  // Whose turn it is (and, for Reversi, which diagonal is ours) once we know our role
   useEffect(() => {
-    if (role && isEmpty(live.current.board)) setMyTurn((live.current.round % 2 === 0 ? 'a' : 'b') === role);
-  }, [role]);
+    if (!role || live.current.moved) return;
+    const b = fresh(game, role);
+    live.current = { ...live.current, board: b };
+    setBoard(b);
+    setMyTurn((live.current.round % 2 === 0 ? 'a' : 'b') === role);
+  }, [role, game]);
 
   const settle = (b: Board) => {
     const o = outcome(game, b);
@@ -205,25 +258,52 @@ export function PlayScreen() {
     move: (p) => {
       if (p.round !== live.current.round) return;
       const b = flip(p.board);
-      live.current = { ...live.current, board: b, lastMoveMine: false };
+      live.current = { ...live.current, board: b, lastMoveMine: false, again: false, moved: true };
       haptics.selection();
       setBoard(b);
-      if (!settle(b)) setMyTurn(true);
+      // They closed a box / we have to pass: still their move
+      if (!settle(b)) setMyTurn(!p.again);
     },
     rematch: (p) => {
       if (p.round > live.current.round) begin(p.round);
     },
     joined: () => {
       // They may have missed our last move while (re)connecting
-      if (live.current.lastMoveMine) channel.send('move', { round: live.current.round, board: live.current.board });
+      if (live.current.lastMoveMine) channel.send('move', { round: live.current.round, board: live.current.board, again: live.current.again });
     },
   });
 
-  const commit = (b: Board) => {
-    live.current = { ...live.current, board: b, lastMoveMine: true };
+  const commit = (b: Board, again = false) => {
+    live.current = { ...live.current, board: b, lastMoveMine: true, again, moved: true };
     setBoard(b);
-    channel.send('move', { round: live.current.round, board: b });
-    if (!settle(b)) setMyTurn(false);
+    channel.send('move', { round: live.current.round, board: b, again });
+    if (!settle(b)) setMyTurn(again);
+  };
+
+  const drawLine = (i: number) => {
+    if (!myTurn || result) return;
+    const next = dbDraw(board as Cell[], i, 1);
+    if (!next) return;
+    if (next.again) haptics.success();
+    else haptics.light();
+    commit(next.board, next.again);
+  };
+
+  const playReversi = (r: number, c: number) => {
+    if (!myTurn || result) return;
+    const next = rvPlay(board as Cell[][], r, c, 1);
+    if (!next) return;
+    haptics.light();
+    commit(next.board, next.again);
+  };
+
+  const playGomoku = (r: number, c: number) => {
+    const b = board as Cell[][];
+    if (!myTurn || result || b[r][c]) return;
+    haptics.light();
+    const next = b.map((row) => [...row]);
+    next[r][c] = 1;
+    commit(next);
   };
 
   const playTtt = (i: number) => {
@@ -274,7 +354,7 @@ export function PlayScreen() {
 
   const connect = () =>
     request.mutate(
-      { userId: opponent.id, note: `Good game! (${game === 'connect4' ? 'Four in a Row' : 'Noughts & Crosses'})` },
+      { userId: opponent.id, note: `Good game! (${GAME_NAMES[game] ?? 'Games'})` },
       {
         onSuccess: (r) => {
           setRequested(true);
@@ -284,6 +364,11 @@ export function PlayScreen() {
         onError: (e) => toast(friendlyError(e), 'danger'),
       },
     );
+
+  const canPlay = myTurn && channel.peerHere && !channel.peerLeft;
+  // Running count for the games won on points
+  const sc = game === 'dots' ? dbScore(board as Cell[]) : game === 'reversi' ? rvScore(board as Cell[][]) : null;
+  const tally = sc ? `${game === 'dots' ? 'Boxes' : 'Discs'}  ${sc.you} – ${sc.them}` : null;
 
   const status = channel.peerLeft
     ? `${opponent.name} left the game`
@@ -300,7 +385,7 @@ export function PlayScreen() {
       <View style={styles.top}>
         <IconButton name="close" onPress={() => router.back()} accessibilityLabel="Leave game" />
         <Text variant="overline" tone="tertiary">
-          {game === 'connect4' ? 'Four in a Row' : 'Noughts & Crosses'}  ·  Round {round + 1}
+          {GAME_NAMES[game] ?? 'Game'}  ·  Round {round + 1}
         </Text>
         <View style={styles.spacer} />
       </View>
@@ -310,7 +395,7 @@ export function PlayScreen() {
           <Avatar size={48} initial={me.data?.first_name ?? 'You'} />
           <Text variant="secondaryMedium">You</Text>
           <Text variant="caption" tone="tertiary">
-            {game === 'connect4' ? 'Solid' : 'Cross'}
+            {(GAME_PIECES[game] ?? GAME_PIECES.tictactoe)[0]}
           </Text>
         </View>
         <Text style={styles.score}>
@@ -320,7 +405,7 @@ export function PlayScreen() {
           <Avatar size={48} initial={opponent.name} />
           <Text numberOfLines={1} variant="secondaryMedium">{opponent.name}</Text>
           <Text variant="caption" tone="tertiary">
-            {game === 'connect4' ? 'Grey' : 'Nought'}
+            {(GAME_PIECES[game] ?? GAME_PIECES.tictactoe)[1]}
           </Text>
         </View>
       </View>
@@ -328,12 +413,23 @@ export function PlayScreen() {
       <Text variant="caption" tone="tertiary" align="center" style={styles.turn} accessibilityLiveRegion="polite">
         {status}
       </Text>
+      {tally ? (
+        <Text variant="secondaryMedium" align="center" style={styles.tally}>
+          {tally}
+        </Text>
+      ) : null}
 
       <View style={styles.boardWrap}>
         {game === 'connect4' ? (
-          <FourInARow board={board as Cell[][]} myTurn={myTurn && channel.peerHere && !channel.peerLeft} win={cells} onDrop={dropC4} />
+          <FourInARow board={board as Cell[][]} myTurn={canPlay} win={cells} onDrop={dropC4} />
+        ) : game === 'dots' ? (
+          <DotsAndBoxes board={board as Cell[]} myTurn={canPlay} onDraw={drawLine} />
+        ) : game === 'reversi' ? (
+          <Reversi board={board as Cell[][]} myTurn={canPlay} onPlay={playReversi} />
+        ) : game === 'gomoku' ? (
+          <FiveInARow board={board as Cell[][]} myTurn={canPlay} win={cells} onPlay={playGomoku} />
         ) : (
-          <TicTacToe board={board as Cell[]} myTurn={myTurn && channel.peerHere && !channel.peerLeft} line={line} onPlay={playTtt} />
+          <TicTacToe board={board as Cell[]} myTurn={canPlay} line={line} onPlay={playTtt} />
         )}
         {!myTurn && !result && channel.peerHere && !channel.peerLeft ? <Thinking /> : null}
       </View>
@@ -396,6 +492,9 @@ const styles = themedStyles(() => ({
   },
   turn: {
     marginTop: space.lg,
+  },
+  tally: {
+    marginTop: space.xs,
   },
   boardWrap: {
     alignItems: 'center',

@@ -22,6 +22,39 @@ function GameArt({ id }: { id: GameId }) {
       </Svg>
     );
   }
+  if (id === 'dots') {
+    const g = [8, 24, 40];
+    return (
+      <Svg width={s} height={s}>
+        <Line x1={8} y1={8} x2={24} y2={8} stroke={color.text.primary} strokeWidth={2} />
+        <Line x1={8} y1={8} x2={8} y2={24} stroke={color.text.primary} strokeWidth={2} />
+        <Line x1={24} y1={8} x2={24} y2={24} stroke={color.text.primary} strokeWidth={2} />
+        <Line x1={24} y1={24} x2={40} y2={24} stroke={color.text.tertiary} strokeWidth={2} />
+        {g.map((y) => g.map((x) => <Circle key={`${x}-${y}`} cx={x} cy={y} r={2.5} fill={color.text.secondary} />))}
+      </Svg>
+    );
+  }
+  if (id === 'reversi') {
+    return (
+      <Svg width={s} height={s}>
+        <Circle cx={20} cy={20} r={9} fill={color.text.primary} />
+        <Circle cx={38} cy={20} r={9} fill={color.text.tertiary} />
+        <Circle cx={20} cy={38} r={9} fill={color.text.tertiary} />
+        <Circle cx={38} cy={38} r={9} fill={color.text.primary} />
+      </Svg>
+    );
+  }
+  if (id === 'gomoku') {
+    return (
+      <Svg width={s} height={s}>
+        {[0, 1, 2, 3, 4].map((k) => (
+          <Circle key={k} cx={8 + k * 10} cy={8 + k * 10} r={4.5} fill={color.text.primary} />
+        ))}
+        <Circle cx={28} cy={8} r={4.5} fill={color.text.tertiary} />
+        <Circle cx={8} cy={38} r={4.5} fill={color.text.tertiary} />
+      </Svg>
+    );
+  }
   return (
     <Svg width={s} height={s}>
       {[0, 1, 2, 3].map((r) =>

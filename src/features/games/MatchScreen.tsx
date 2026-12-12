@@ -9,6 +9,7 @@ import { friendlyError } from '@/lib/errors';
 import { useSignedUrl } from '@/lib/media';
 import { answerChallenge, challengePlayer, leaveLobby, matchState, pollLobby } from './api';
 import type { GameId, Opponent } from '@/types/explore';
+import { GAME_NAMES } from './engine';
 
 type Phase = 'searching' | 'found' | 'incoming' | 'waiting' | 'error';
 
@@ -211,7 +212,7 @@ export function MatchScreen() {
 
   return (
     <Screen footer={footer}>
-      <Header back overline={game === 'connect4' ? 'Four in a Row' : 'Noughts & Crosses'} />
+      <Header back overline={GAME_NAMES[game] ?? 'Games'} />
 
       {phase === 'searching' || !opponent ? (
         <View style={styles.center}>

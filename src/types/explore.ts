@@ -386,7 +386,7 @@ export interface SearchResults {
 
 // ── Games ──
 
-export type GameId = 'tictactoe' | 'connect4';
+export type GameId = 'tictactoe' | 'connect4' | 'dots' | 'reversi' | 'gomoku';
 
 export interface GameInfo {
   id: GameId;
