@@ -5,13 +5,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Animated from 'react-native-reanimated';
-import { Chip, Icon, IconButton, Segmented, Skeleton, StateView, Text, color, font, lift, radius, screenPadding, space, themedStyles, enter } from '@/ui';
+import { Icon, IconButton, Segmented, Skeleton, StateView, Text, color, font, lift, radius, screenPadding, space, themedStyles, enter } from '@/ui';
 import { useExploreHome, useExploreWhere } from '@/features/explore/api';
 import { EventCard, Rail, SectionHeader } from '@/features/explore/components';
 import { FeaturedEvent } from './FeaturedEvent';
 import { useTabBarInset } from '@/features/navigation/TabBar';
 import { StoriesRow } from '@/features/snaps/StoriesRow';
-import { SCENE_RADII, useRequestsOverview, useSceneRadius, useScenePlaces } from './api';
+import { useRequestsOverview, useScenePlaces } from './api';
 import { PlaceCard } from './PlaceCard';
 import { AroundYou } from './AroundYou';
 import { SquadView } from './SquadView';
@@ -68,18 +68,10 @@ function Tonight() {
 
 function Scene() {
   const places = useScenePlaces();
-  const current = useSceneRadius((s) => s.radius);
-  const setRadius = useSceneRadius((s) => s.setRadius);
   const total = (places.data ?? []).reduce((n, p) => n + p.here, 0);
 
   return (
     <View style={styles.section}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.radii} contentContainerStyle={styles.radiiRow}>
-        {SCENE_RADII.map((r) => (
-          <Chip key={r} label={`${r / 1000} km`} size="sm" selected={current === r} onPress={() => setRadius(r)} />
-        ))}
-      </ScrollView>
-
       <AroundYou />
 
       {places.isPending ? (
@@ -87,7 +79,7 @@ function Scene() {
       ) : places.isError ? (
         <StateView title="The scene isn't loading." body="Pull down to try again." actionLabel="Retry" onAction={() => places.refetch()} />
       ) : !places.data.length ? (
-        <StateView icon="nearby" title="No spots lit within this radius." body="Places show up here once people check in. Widen it a little, the night's out there." />
+        <StateView icon="nearby" title="Nothing's lit nearby yet." body="Places show up here once people check in. Check back later tonight." />
       ) : (
         <>
           <Text variant="caption" tone="tertiary">
@@ -196,8 +188,8 @@ export function HomeScreen() {
             value={tab}
             onChange={setTab}
             items={[
-              { value: 'scene', label: 'The Scene' },
-              { value: 'squad', label: 'Squad' },
+              { value: 'scene', label: 'Circle tonight' },
+              { value: 'squad', label: 'My circle' },
               { value: 'requests', label: 'Requests', count: inCount },
             ]}
           />
@@ -236,8 +228,8 @@ const styles = themedStyles(() => ({
     paddingTop: space.xs,
   },
   round: {
-    width: 48,
-    height: 48,
+    width: 42,
+    height: 42,
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
@@ -245,9 +237,9 @@ const styles = themedStyles(() => ({
   },
   hello: {
     fontFamily: font.display,
-    fontSize: 36,
-    lineHeight: 42,
-    letterSpacing: -1,
+    fontSize: 30,
+    lineHeight: 36,
+    letterSpacing: -0.8,
   },
   city: {
     flexDirection: 'row',
@@ -260,8 +252,8 @@ const styles = themedStyles(() => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    height: 52,
-    paddingHorizontal: space.lg + space.xs,
+    height: 46,
+    paddingHorizontal: space.lg,
     borderRadius: radius.full,
     backgroundColor: color.fill.secondary,
   },
@@ -307,14 +299,6 @@ const styles = themedStyles(() => ({
   },
   section: {
     gap: space.md,
-  },
-  radii: {
-    flexGrow: 0,
-    marginHorizontal: -screenPadding,
-  },
-  radiiRow: {
-    gap: space.sm,
-    paddingHorizontal: screenPadding,
   },
   card: {
     borderRadius: radius.xl,

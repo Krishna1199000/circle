@@ -53,22 +53,22 @@ export interface TextProps extends RNTextProps {
 }
 
 /**
- * How far each style grows with the phone's text-size setting (Dynamic Type). Reading text grows
- * a lot, so people who need big text get it. Big headings grow less, as Apple's large titles do,
- * since they are already large. Chrome in fixed-size bars passes its own lower cap.
+ * How far each style grows with the phone's text-size setting. Many Android phones ship with it
+ * raised, and letting text double made the whole app look zoomed in, so growth is capped at 30%
+ * for reading text and less for headings. Chrome in fixed-size bars passes its own lower cap.
  */
 const growth: Record<TypeVariant, number> = {
-  display: 1.3,
-  h1: 1.4,
-  h2: 1.6,
-  title: 2,
-  body: 2,
-  bodyMedium: 2,
-  secondary: 2,
-  secondaryMedium: 2,
-  button: 1.6,
-  caption: 2,
-  overline: 1.6,
+  display: 1.1,
+  h1: 1.15,
+  h2: 1.2,
+  title: 1.25,
+  body: 1.3,
+  bodyMedium: 1.3,
+  secondary: 1.3,
+  secondaryMedium: 1.3,
+  button: 1.2,
+  caption: 1.3,
+  overline: 1.2,
 };
 
 export function Text({ variant = 'body', tone = 'primary', align, numeric, style, children, ...rest }: TextProps) {
@@ -78,7 +78,7 @@ export function Text({ variant = 'body', tone = 'primary', align, numeric, style
   const custom = style ? StyleSheet.flatten(style)?.fontSize !== undefined : false;
   return (
     <RNText
-      maxFontSizeMultiplier={custom ? 1.4 : growth[variant]}
+      maxFontSizeMultiplier={custom ? 1.2 : growth[variant]}
       {...rest}
       style={[typeScale[variant], { color: onMedia ? mediaTone(tone) : toneColor(tone) }, align && { textAlign: align }, numeric && textStyles.numeric, style]}
     >

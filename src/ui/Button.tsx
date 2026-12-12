@@ -101,7 +101,7 @@ const styles = themedStyles(() => ({
     paddingHorizontal: space.xl,
   },
   lg: {
-    minHeight: 54,
+    minHeight: 50,
   },
   md: {
     minHeight: 44,

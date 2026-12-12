@@ -342,22 +342,22 @@ export const font = {
 } as const;
 
 /**
- * Apple's iOS text sizes (Large Title 34, Title 1 28, Title 2 22, Headline/Body 17, Subhead 15,
- * Footnote 13, Caption 2 11), which is also CLAUDE.md's scale. Body is 17, nothing is under 11.
+ * One step under Apple's iOS sizes (body 15.5 instead of 17): Apple's scale read zoomed-in on
+ * Android phones, where most apps (Instagram included) set body text around 14–16. Nothing is under 11.
  * Tracking is size-specific: negative as type grows, a touch positive when it's small.
  * Leading is tight on headings and looser on reading text.
  */
 export const typeScale = {
-  display: { fontFamily: font.display, fontSize: 34, lineHeight: 41, letterSpacing: -0.8 },
-  h1: { fontFamily: font.display, fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
-  h2: { fontFamily: font.displayBold, fontSize: 22, lineHeight: 28, letterSpacing: -0.35 },
-  title: { fontFamily: font.displayBold, fontSize: 17, lineHeight: 22, letterSpacing: -0.15 },
-  body: { fontFamily: font.sans, fontSize: 17, lineHeight: 24, letterSpacing: 0 },
-  bodyMedium: { fontFamily: font.sansSemiBold, fontSize: 17, lineHeight: 24, letterSpacing: 0 },
-  secondary: { fontFamily: font.sans, fontSize: 15, lineHeight: 20, letterSpacing: 0 },
-  secondaryMedium: { fontFamily: font.sansSemiBold, fontSize: 15, lineHeight: 20, letterSpacing: 0 },
-  button: { fontFamily: font.sansBold, fontSize: 17, lineHeight: 22, letterSpacing: 0 },
-  caption: { fontFamily: font.sansMedium, fontSize: 13, lineHeight: 18, letterSpacing: 0.1 },
+  display: { fontFamily: font.display, fontSize: 30, lineHeight: 36, letterSpacing: -0.7 },
+  h1: { fontFamily: font.display, fontSize: 25, lineHeight: 31, letterSpacing: -0.5 },
+  h2: { fontFamily: font.displayBold, fontSize: 20, lineHeight: 26, letterSpacing: -0.3 },
+  title: { fontFamily: font.displayBold, fontSize: 16, lineHeight: 21, letterSpacing: -0.1 },
+  body: { fontFamily: font.sans, fontSize: 15.5, lineHeight: 22, letterSpacing: 0 },
+  bodyMedium: { fontFamily: font.sansSemiBold, fontSize: 15.5, lineHeight: 22, letterSpacing: 0 },
+  secondary: { fontFamily: font.sans, fontSize: 14, lineHeight: 19, letterSpacing: 0 },
+  secondaryMedium: { fontFamily: font.sansSemiBold, fontSize: 14, lineHeight: 19, letterSpacing: 0 },
+  button: { fontFamily: font.sansBold, fontSize: 15.5, lineHeight: 21, letterSpacing: 0 },
+  caption: { fontFamily: font.sansMedium, fontSize: 12, lineHeight: 16, letterSpacing: 0.1 },
   overline: {
     fontFamily: font.display,
     fontSize: 11,

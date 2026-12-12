@@ -2,7 +2,7 @@ import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { Skeleton, Text, color, radius, screenPadding, space, themedStyles } from '@/ui';
 import type { ScenePerson } from '@/types/scene';
-import { useAroundYou, useSceneRadius } from './api';
+import { useAroundYou } from './api';
 import { PersonTile } from './PersonTile';
 
 const TILE = 150;
@@ -12,7 +12,6 @@ const TILE_HEIGHT = 195;
 /** People on Circle within the chosen radius, wherever they are (not only at venues). Distance is a band, never exact. */
 export function AroundYou() {
   const people = useAroundYou();
-  const km = useSceneRadius((s) => s.radius) / 1000;
 
   if (people.isPending) {
     // The same boxes as the loaded section (label line, tile, distance line), so Home doesn't
@@ -47,7 +46,7 @@ export function AroundYou() {
   return (
     <View style={styles.wrap}>
       <Text variant="overline" tone="tertiary">
-        {people.data.length ? `Around you · ${people.data.length} within ${km} km` : `No one on Circle within ${km} km right now`}
+        {people.data.length ? `Around you · ${people.data.length} nearby` : 'No one on Circle nearby right now'}
       </Text>
       {people.data.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroller} contentContainerStyle={styles.row}>

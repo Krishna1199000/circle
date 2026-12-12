@@ -13,7 +13,8 @@ export const sceneKeys = {
 export const SCENE_RADII = [1000, 3000, 5000, 10000, 25000] as const;
 
 export const useSceneRadius = create<{ radius: number; setRadius: (r: number) => void }>((set) => ({
-  radius: 5000,
+  // Home shows the whole night around you: one city-wide radius, no km picker
+  radius: 10000,
   setRadius: (radius) => set({ radius }),
 }));
 

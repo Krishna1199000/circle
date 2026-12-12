@@ -43,6 +43,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
         ) : null}
         <TextInput
           ref={ref}
+          maxFontSizeMultiplier={1.3}
           {...rest}
           style={styles.input}
           placeholderTextColor={color.text.tertiary}
@@ -87,7 +88,7 @@ const styles = themedStyles(() => ({
   field: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 56,
+    minHeight: 50,
     paddingHorizontal: space.lg,
     borderRadius: radius.sm,
     backgroundColor: color.glassCard,
