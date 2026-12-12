@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import Animated from 'react-native-reanimated';
 import {
+  EasedGradient,
   Icon,
   IconButton,
   OnMedia,
@@ -35,6 +36,10 @@ import { dayLabel, timeLabel } from './format';
 import { ArtistCard, EventCard, MovieCard, PartyCard, Rail, SectionHeader, VenueCard } from './components';
 import { useExploreHome, useMyBookings } from './api';
 import type { ArtistBoard } from '@/types/explore';
+
+// Real campus photos (Unsplash, assets/campus/CREDITS.txt): the box never sits there plain black
+const CAMPUS_BG = require('../../../assets/campus/grads.jpg');
+const CAMPUS_PRINTS = [require('../../../assets/campus/table.jpg'), require('../../../assets/campus/wall.jpg')];
 
 type Tint = 'pink' | 'sky' | 'lilac' | 'orange' | 'mint';
 
@@ -77,8 +82,21 @@ function CampusCard() {
   const fest = c?.fests[0];
   return (
     <Tap onPress={() => router.push('/campus')} style={styles.campus} accessibilityRole="button" accessibilityLabel="Campus">
-      <Image source={{ uri: c?.me.campus?.image ?? fest?.image }} style={styles.fill} contentFit="cover" transition={300} />
-      <View style={[styles.fill, styles.campusShade]} />
+      {(() => {
+        const uri = c?.me.campus?.image || fest?.image;
+        return <Image source={uri ? { uri } : CAMPUS_BG} style={styles.fill} contentFit="cover" transition={300} />;
+      })()}
+      <EasedGradient colors={color.photoFade} locations={[0.15, 1]} style={styles.fill} />
+      {/* Two prints pinned in the corner, like a dorm-room wall */}
+      <View style={[styles.campusPrint, styles.campusPrintA]} pointerEvents="none">
+        <Image source={CAMPUS_PRINTS[0]} style={styles.campusPrintImg} contentFit="cover" />
+      </View>
+      <View style={[styles.campusPrint, styles.campusPrintB]} pointerEvents="none">
+        <Image source={CAMPUS_PRINTS[1]} style={styles.campusPrintImg} contentFit="cover" />
+      </View>
+      <View style={styles.campusSticker} pointerEvents="none">
+        <Text style={styles.campusStickerText}>NO RANDOMS</Text>
+      </View>
       <OnMedia>
         <View style={styles.campusBody}>
           <Tag label={c?.me.verified ? c.me.campus?.short ?? 'Campus' : 'New'} tint="media" icon="campus" />
@@ -481,14 +499,54 @@ const styles = themedStyles(() => ({
   loading: {
     gap: space.xl,
   },
+  campusPrint: {
+    position: 'absolute',
+    padding: 5,
+    paddingBottom: 16,
+    borderRadius: 3,
+    backgroundColor: color.media.text,
+    shadowColor: color.shadow,
+    shadowOpacity: 0.4,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
+  },
+  campusPrintA: {
+    top: space.lg,
+    right: space.xxxl + space.sm,
+    transform: [{ rotate: '-8deg' }],
+  },
+  campusPrintB: {
+    top: space.xl + space.sm,
+    right: space.md,
+    transform: [{ rotate: '7deg' }],
+  },
+  campusPrintImg: {
+    width: 66,
+    height: 74,
+  },
+  campusSticker: {
+    position: 'absolute',
+    top: space.lg,
+    left: space.lg,
+    paddingHorizontal: space.sm + 2,
+    paddingVertical: space.xs,
+    borderRadius: radius.full,
+    backgroundColor: color.sticker.pink,
+    transform: [{ rotate: '-5deg' }],
+  },
+  campusStickerText: {
+    fontFamily: font.black,
+    fontSize: 12,
+    lineHeight: 15,
+    letterSpacing: 0.6,
+    color: color.media.bg,
+  },
   campus: {
-    height: 200,
+    height: 210,
     borderRadius: radius.xl,
     overflow: 'hidden',
     backgroundColor: color.media.bg,
-  },
-  campusShade: {
-    backgroundColor: color.media.scrim,
   },
   campusBody: {
     position: 'absolute',

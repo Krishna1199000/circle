@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
+import { FEST_PHOTO } from './CampusScreen';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -33,7 +34,7 @@ export function FestScreen() {
       <StatusBar style="light" />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         <View style={[styles.hero, { height: width }]}>
-          <Image source={{ uri: f.image }} style={styles.fill} contentFit="cover" transition={300} />
+          <Image source={f.image ? { uri: f.image } : FEST_PHOTO} style={styles.fill} contentFit="cover" transition={300} />
           <EasedGradient colors={color.media.topFade} style={styles.topFade} />
           <EasedGradient colors={color.photoFade} locations={[0.4, 1]} style={styles.fill} />
           <SafeAreaView edges={['top']} style={styles.bar}>

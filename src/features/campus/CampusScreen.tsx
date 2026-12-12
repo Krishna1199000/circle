@@ -38,7 +38,11 @@ import type { Campus, CampusGroup, Fest, GroupKind } from '@/types/social';
 import { count } from '@/lib/plural';
 import { OnboardingBackdrop } from '@/features/onboarding/OnboardingBackdrop';
 
-const CAMPUS_WORDS: [string, string] = ['CAMPUS  ✦  FESTS  ✦  CLASS GROUPS  ✦  ', 'NO RANDOMS  ✦  ONLY YOUR COLLEGE  ✦  '];
+const CAMPUS_WORDS = 'CAMPUS  ✦  FESTS  ✦  CLASS GROUPS  ✦  NO RANDOMS  ✦  ';
+// Real campus photos (Unsplash, assets/campus/CREDITS.txt) for colleges and fests without a picture yet
+export const CAMPUS_PHOTO = require('../../../assets/campus/grads.jpg');
+export const FEST_PHOTO = require('../../../assets/campus/squad.jpg');
+const orPhoto = (uri: string | null | undefined, fallback: number) => (uri ? { uri } : fallback);
 
 type StickerTint = 'pink' | 'sky' | 'lilac' | 'mint' | 'orange';
 
@@ -79,7 +83,7 @@ function Verify({ campuses }: { campuses: Campus[] }) {
         {campuses.map((c) => (
           <Tap key={c.id} onPress={() => setPick(c)} style={[styles.campusPick, pick?.id === c.id && styles.campusPickOn]} accessibilityRole="radio" accessibilityState={{ checked: pick?.id === c.id }} accessibilityLabel={c.name}>
             <View style={styles.campusPickInner}>
-              <Image source={{ uri: c.image }} style={styles.campusThumb} contentFit="cover" />
+              <Image source={orPhoto(c.image, CAMPUS_PHOTO)} style={styles.campusThumb} contentFit="cover" />
               <View style={styles.flex}>
                 <Text numberOfLines={1} variant="bodyMedium">{c.name}</Text>
                 <Text numberOfLines={1} variant="caption" tone="tertiary">
@@ -161,7 +165,7 @@ function FestCard({ f }: { f: Fest }) {
   const { width } = useWindowDimensions();
   return (
     <Tap onPress={() => router.push({ pathname: '/campus/fest/[id]', params: { id: f.id } })} style={[styles.fest, { height: (width - screenPadding * 2) * 0.62 }]} accessibilityRole="button" accessibilityLabel={f.name}>
-      <Image source={{ uri: f.image }} style={styles.fill} contentFit="cover" transition={300} />
+      <Image source={orPhoto(f.image, FEST_PHOTO)} style={styles.fill} contentFit="cover" transition={300} />
       <View style={[styles.fill, styles.shade]} />
       <OnMedia>
         <View style={styles.festTop}>
@@ -238,7 +242,7 @@ export function CampusScreen() {
   if (!d.me.verified || !d.me.campus) {
     return (
       <SafeAreaView style={styles.root}>
-        <OnboardingBackdrop words={CAMPUS_WORDS} />
+        <OnboardingBackdrop set="campus" words={CAMPUS_WORDS} />
         <StatusBar style={color.statusBar} />
         <ScrollView contentContainerStyle={styles.pad} showsVerticalScrollIndicator={false}>
           <Header back overline="Campus" title="Your college, on Circle." />
@@ -259,11 +263,11 @@ export function CampusScreen() {
   const c = d.me.campus;
   return (
     <View style={styles.root}>
-      <OnboardingBackdrop words={CAMPUS_WORDS} />
+      <OnboardingBackdrop set="campus" words={CAMPUS_WORDS} />
       <StatusBar style="light" />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll} stickyHeaderIndices={[2]}>
         <View style={styles.hero}>
-          <Image source={{ uri: c.image }} style={styles.fill} contentFit="cover" />
+          <Image source={orPhoto(c.image, CAMPUS_PHOTO)} style={styles.fill} contentFit="cover" />
           <View style={[styles.fill, styles.shade]} />
           <SafeAreaView edges={['top']}>
             <OnMedia>
