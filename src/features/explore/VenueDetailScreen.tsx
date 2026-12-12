@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
-import { Avatar, Button, Divider, Icon, IconButton, type IconName, Screen, Skeleton, StateView, Text, color, hairline, radius, screenPadding, space, themedStyles } from '@/ui';
+import { Button, Divider, Icon, IconButton, type IconName, Screen, Skeleton, StateView, Text, color, hairline, radius, screenPadding, space, themedStyles } from '@/ui';
 import { ShareSheet } from '@/features/share/ShareSheet';
 import { useCurrentVenue } from '@/features/nearby/api';
 import { useBookableClubs, useVenueExtras } from '@/features/clubs/api';
@@ -16,7 +17,7 @@ import { DetailHero } from './DetailHero';
 import { Bars, CrowdLine, Donut, Faces, PlacePlaceholder, Rail, VerdictBlock } from './components';
 import { distance } from './format';
 import { useVenue } from './api';
-import { LovedHere, MenuBlock, WhatsOn } from './VenueExtras';
+import { MenuDropdown, ReviewsDropdown, WhatsOn } from './VenueExtras';
 import type { BookingKind, Venue } from '@/types/explore';
 
 const CTA: Record<Venue['kind'], { kind: BookingKind; guests: string; max: number; sheet: string }> = {
@@ -25,8 +26,6 @@ const CTA: Record<Venue['kind'], { kind: BookingKind; guests: string; max: numbe
   outdoor: { kind: 'outdoor', guests: 'Players', max: 12, sheet: 'Plan a game' },
   celebration: { kind: 'celebration', guests: 'Guests', max: 30, sheet: 'Plan your celebration' },
 };
-
-const stars = (n: number) => '★★★★★'.slice(0, Math.round(n)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(n));
 
 export function VenueDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -39,6 +38,15 @@ export function VenueDetailScreen() {
   const [bookingOpen, setBookingOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [allHours, setAllHours] = useState(false);
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  // A solid bar with the name fades in once the photos scroll away, so nothing runs under the clock
+  const y = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    y.value = e.contentOffset.y;
+  });
+  const heroH = Math.round(width * 1.05);
+  const topBar = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [heroH - 160, heroH - 80], [0, 1], Extrapolation.CLAMP) }));
   const extras = useVenueExtras(venue.data?.venue_id ?? (venue.data && !venue.data.place_id ? venue.data.id : null), venue.data?.place_id);
 
   if (venue.isPending) {
@@ -81,7 +89,15 @@ export function VenueDetailScreen() {
   return (
     <View style={styles.root}>
       <StatusBar style={color.statusBar} />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+      <Animated.ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scroll}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        bounces={false}
+        overScrollMode="never"
+        style={styles.scrollView}
+      >
         <DetailHero images={[v.image, ...v.gallery]} onShare={() => setShareOpen(true)} placeholder={<PlacePlaceholder kind={v.kind} size={56} />}>
           <Text variant="overline" tone="secondary">
             {v.tags.slice(0, 3).join('  ·  ')}
@@ -112,6 +128,11 @@ export function VenueDetailScreen() {
               ))}
             </View>
           ) : null}
+
+          <View>
+            <MenuDropdown menu={menu} loved={v.loved ?? []} kind={v.kind} menuUrl={v.menu_url} mapsUrl={v.maps_url} />
+            <ReviewsDropdown reviews={v.reviews ?? []} rating={v.rating} count={v.rating_count} mapsUrl={v.maps_url} />
+          </View>
 
           {v.discount ? (
             <View style={styles.discount}>
@@ -182,8 +203,6 @@ export function VenueDetailScreen() {
             onGig={(gig) => router.push({ pathname: '/explore/event/[id]', params: { id: gig } })}
           />
 
-          <LovedHere loved={v.loved ?? []} menu={menu} kind={v.kind} />
-          <MenuBlock menu={menu} menuUrl={v.menu_url} />
           {extras.data?.can_edit && extras.data.venue_id ? (
             <Pressable
               onPress={() => router.push({ pathname: '/club-admin/menu', params: { venue: extras.data!.venue_id!, name: v.name } })}
@@ -279,36 +298,6 @@ export function VenueDetailScreen() {
             </View>
           ) : null}
 
-          {v.reviews?.length ? (
-            <View style={styles.section}>
-              <Text variant="overline" tone="tertiary">
-                What people say
-              </Text>
-              {v.reviews.map((r, i) => (
-                <View key={`${r.author}-${i}`} style={styles.review}>
-                  {i ? <Divider /> : null}
-                  <View style={styles.reviewHead}>
-                    <Avatar size={32} uri={r.photo} initial={r.author} accessibilityLabel={r.author} />
-                    <View style={styles.flex}>
-                      <Text variant="secondaryMedium" numberOfLines={1}>
-                        {r.author}
-                      </Text>
-                      <Text variant="caption" tone="tertiary">
-                        {[r.rating ? stars(r.rating) : null, r.when].filter(Boolean).join('  ·  ')}
-                      </Text>
-                    </View>
-                  </View>
-                  <Text variant="secondary" tone="secondary" numberOfLines={6}>
-                    {r.text}
-                  </Text>
-                </View>
-              ))}
-              <Text variant="caption" tone="tertiary">
-                Reviews from Google
-              </Text>
-            </View>
-          ) : null}
-
           {/* Verified check-in → badge + automatic highlight */}
           {venueRow ? (
             <Pressable
@@ -340,7 +329,14 @@ export function VenueDetailScreen() {
             </Rail>
           </View>
         ) : null}
-      </ScrollView>
+      </Animated.ScrollView>
+
+      <Animated.View style={[styles.topBar, { paddingTop: insets.top }, topBar]} pointerEvents="box-none">
+        <IconButton name="back" onPress={() => router.back()} accessibilityLabel="Back" />
+        <Text variant="title" numberOfLines={1} style={styles.flex}>
+          {v.name}
+        </Text>
+      </Animated.View>
 
       <SafeAreaView edges={['bottom']} style={styles.footer}>
         <Divider />
@@ -404,7 +400,7 @@ const styles = themedStyles(() => ({
   },
   root: {
     flex: 1,
-    backgroundColor: color.bg.canvas,
+    backgroundColor: color.bg.base,
   },
   flex: {
     flex: 1,
@@ -415,6 +411,23 @@ const styles = themedStyles(() => ({
   },
   scroll: {
     paddingBottom: space.huge * 2,
+  },
+  scrollView: {
+    backgroundColor: color.bg.base,
+  },
+  topBar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    paddingHorizontal: space.sm,
+    paddingBottom: space.xs,
+    backgroundColor: color.bg.base,
+    borderBottomWidth: hairline,
+    borderBottomColor: color.line.subtle,
   },
   loadingBody: {
     padding: screenPadding,

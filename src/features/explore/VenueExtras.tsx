@@ -1,10 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
-import { Divider, Icon, Tag, Text, color, hairline, radius, space, themedStyles } from '@/ui';
+import Animated, { FadeIn, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { Avatar, Divider, Icon, Text, color, hairline, radius, space, themedStyles } from '@/ui';
+import { haptics } from '@/lib/haptics';
 import { PersonAvatar } from '@/features/media/PersonAvatar';
 import { dayLabel, price, timeLabel } from './format';
-import type { FriendFace, LovedDish, MenuItem, VenueExtras, VenueGig, VenueKind } from '@/types/explore';
+import type { FriendFace, LovedDish, MenuItem, PlaceReview, VenueExtras, VenueGig, VenueKind } from '@/types/explore';
 
 /**
  * Venue page: what to order (the club's own picks first, then what reviews rave about), the menu,
@@ -12,92 +14,66 @@ import type { FriendFace, LovedDish, MenuItem, VenueExtras, VenueGig, VenueKind 
  */
 
 // ─────────────────────────────────────────────────────────────
-// Loved here
+// Dropdowns: Menu and Reviews open in place, one tap
 // ─────────────────────────────────────────────────────────────
-export function LovedHere({ loved, menu, kind }: { loved: LovedDish[]; menu: MenuItem[]; kind: VenueKind }) {
-  const picks = menu.filter((m) => m.signature).slice(0, 6);
-  const fromReviews = loved.filter((d) => !picks.some((p) => p.name.toLowerCase() === d.name.toLowerCase()));
-  if (picks.length === 0 && fromReviews.length === 0) return null;
+export function Dropdown({ title, meta, children }: { title: string; meta?: string | null; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const reduce = useReducedMotion();
+  const turn = useSharedValue(0);
+  useEffect(() => {
+    turn.value = reduce ? (open ? 1 : 0) : withTiming(open ? 1 : 0, { duration: 220 });
+  }, [open, reduce, turn]);
+  const chevron = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value * 180}deg` }] }));
   return (
-    <View style={styles.section}>
-      <Text variant="overline" tone="tertiary">
-        {kind === 'club' ? 'What to order' : 'Loved here'}
-      </Text>
-      {picks.map((p, i) => (
-        <View key={p.id ?? `${p.name}-${i}`} style={styles.pick}>
-          <Text variant="h2" style={styles.rank}>
-            {i + 1}
-          </Text>
-          <View style={styles.flex}>
-            <Text variant="bodyMedium">{p.name}</Text>
-            {p.note ? (
-              <Text variant="caption" tone="secondary" numberOfLines={2}>
-                {p.note}
-              </Text>
-            ) : null}
-          </View>
-          {p.price !== null ? (
-            <Text variant="secondary" tone="secondary">
-              {price(p.price)}
+    <View style={styles.drop}>
+      <Pressable
+        onPress={() => {
+          haptics.selection();
+          setOpen((x) => !x);
+        }}
+        style={styles.dropHead}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={meta ? `${title}, ${meta}` : title}
+      >
+        <View style={styles.flex}>
+          <Text variant="title">{title}</Text>
+          {meta ? (
+            <Text variant="caption" tone="tertiary" numberOfLines={1}>
+              {meta}
             </Text>
           ) : null}
         </View>
-      ))}
-      {fromReviews.length ? (
-        <View style={styles.dishes}>
-          {fromReviews.map((d, i) => (
-            <Tag key={d.name} label={d.mentions > 1 ? `${d.name} · ${d.mentions}` : d.name} tint={i === 0 && picks.length === 0 ? 'orange' : 'neutral'} icon={d.drink ? 'drink' : 'dining'} />
-          ))}
-        </View>
+        <Animated.View style={chevron}>
+          <Icon name="down" size={18} color={color.text.secondary} />
+        </Animated.View>
+      </Pressable>
+      {open ? (
+        <Animated.View entering={reduce ? undefined : FadeIn.duration(200)} exiting={reduce ? undefined : FadeOut.duration(120)} style={styles.dropBody}>
+          {children}
+        </Animated.View>
       ) : null}
-      <Text variant="caption" tone="tertiary">
-        {picks.length ? (fromReviews.length ? 'The venue’s picks, then what reviews mention most' : 'The venue’s picks') : 'Mentioned most in recent reviews'}
-      </Text>
     </View>
   );
 }
 
-// ─────────────────────────────────────────────────────────────
-// Menu
-// ─────────────────────────────────────────────────────────────
-const FOLDED = 8;
-
-export function MenuBlock({ menu, menuUrl }: { menu: MenuItem[]; menuUrl?: string | null }) {
-  const [open, setOpen] = useState(false);
-  const sections = useMemo(() => {
-    const ordered = [...menu.filter((m) => m.signature), ...menu.filter((m) => !m.signature)];
-    const shown = open ? ordered : ordered.slice(0, FOLDED);
-    const groups: { title: string; items: MenuItem[] }[] = [];
-    for (const item of shown) {
+function MenuRows({ items }: { items: MenuItem[] }) {
+  const groups = useMemo(() => {
+    const ordered = [...items.filter((m) => m.signature), ...items.filter((m) => !m.signature)];
+    const out: { title: string; items: MenuItem[] }[] = [];
+    for (const item of ordered) {
       const title = item.signature ? 'Best sellers' : item.section || 'Menu';
-      const g = groups.find((x) => x.title === title);
+      const g = out.find((x) => x.title === title);
       if (g) g.items.push(item);
-      else groups.push({ title, items: [item] });
+      else out.push({ title, items: [item] });
     }
-    return groups;
-  }, [menu, open]);
-
-  if (menu.length === 0) {
-    if (!menuUrl) return null;
-    return (
-      <Pressable onPress={() => Linking.openURL(menuUrl)} style={styles.rowLink} accessibilityRole="link">
-        <Icon name="dining" size={20} color={color.text.primary} />
-        <Text variant="bodyMedium" style={styles.flex}>
-          See the menu
-        </Text>
-        <Icon name="external" size={16} color={color.text.tertiary} />
-      </Pressable>
-    );
-  }
-
+    return out;
+  }, [items]);
   return (
-    <View style={styles.section}>
-      <Text variant="overline" tone="tertiary">
-        Menu
-      </Text>
-      {sections.map((g) => (
+    <>
+      {groups.map((g) => (
         <View key={g.title} style={styles.menuGroup}>
-          <Text variant="secondaryMedium" tone="secondary">
+          <Text variant="overline" tone="tertiary">
             {g.title}
           </Text>
           {g.items.map((m, i) => (
@@ -110,21 +86,98 @@ export function MenuBlock({ menu, menuUrl }: { menu: MenuItem[]; menuUrl?: strin
                   </Text>
                 ) : null}
               </View>
-              {m.price !== null ? (
-                <Text variant="secondary" tone="secondary">
-                  {price(m.price)}
-                </Text>
-              ) : null}
+              <Text variant="secondaryMedium" tone="secondary">
+                {m.price !== null ? price(m.price) : ''}
+              </Text>
             </View>
           ))}
         </View>
       ))}
-      {menu.length > FOLDED ? (
-        <Pressable onPress={() => setOpen((x) => !x)} accessibilityRole="button" accessibilityState={{ expanded: open }} hitSlop={8}>
-          <Text variant="secondaryMedium">{open ? 'Show less' : `Full menu · ${menu.length} items`}</Text>
+    </>
+  );
+}
+
+/**
+ * The menu with prices when the venue has put it on Circle; otherwise what's popular there (from
+ * reviews) and a link to the full menu on Google Maps, where restaurants post their menu photos.
+ */
+export function MenuDropdown({ menu, loved, kind, menuUrl, mapsUrl }: { menu: MenuItem[]; loved: LovedDish[]; kind: VenueKind; menuUrl?: string | null; mapsUrl?: string | null }) {
+  const link = menuUrl ?? mapsUrl ?? null;
+  if (!menu.length && !loved.length && !link) return null;
+  const meta = menu.length
+    ? `${menu.length} ${menu.length === 1 ? 'item' : 'items'} with prices`
+    : loved.length
+      ? `Popular: ${loved.slice(0, 2).map((d) => d.name).join(', ')}`
+      : 'See what they serve';
+  return (
+    <Dropdown title={kind === 'club' ? 'Menu & drinks' : 'Menu'} meta={meta}>
+      {menu.length ? (
+        <MenuRows items={menu} />
+      ) : loved.length ? (
+        <View style={styles.menuGroup}>
+          <Text variant="overline" tone="tertiary">
+            Most loved in reviews
+          </Text>
+          {loved.map((d) => (
+            <View key={d.name} style={styles.menuRow}>
+              <Icon name={d.drink ? 'drink' : 'dining'} size={16} color={color.text.tertiary} />
+              <Text variant="body" style={styles.flex}>
+                {d.name}
+              </Text>
+              <Text variant="caption" tone="tertiary">
+                {d.mentions > 1 ? `${d.mentions} mentions` : '1 mention'}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {link ? (
+        <Pressable onPress={() => Linking.openURL(link)} style={styles.linkRow} accessibilityRole="link">
+          <Text variant="secondaryMedium" style={styles.flex}>
+            {menu.length ? 'Full menu online' : 'Full menu and prices'}
+          </Text>
+          <Icon name="external" size={16} color={color.text.tertiary} />
         </Pressable>
       ) : null}
-    </View>
+    </Dropdown>
+  );
+}
+
+const stars = (n: number) => '★★★★★'.slice(0, Math.round(n)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(n));
+
+export function ReviewsDropdown({ reviews, rating, count, mapsUrl }: { reviews: PlaceReview[]; rating: number; count?: number; mapsUrl?: string | null }) {
+  if (!reviews.length) return null;
+  const meta = [rating > 0 ? `★ ${rating.toFixed(1)}` : null, count ? `${count.toLocaleString('en-IN')} on Google` : null].filter(Boolean).join('  ·  ');
+  return (
+    <Dropdown title="Reviews" meta={meta}>
+      {reviews.map((r, i) => (
+        <View key={`${r.author}-${i}`} style={styles.review}>
+          {i ? <Divider /> : null}
+          <View style={styles.reviewHead}>
+            <Avatar size={32} uri={r.photo} initial={r.author} accessibilityLabel={r.author} />
+            <View style={styles.flex}>
+              <Text variant="secondaryMedium" numberOfLines={1}>
+                {r.author}
+              </Text>
+              <Text variant="caption" tone="tertiary">
+                {[r.rating ? stars(r.rating) : null, r.when].filter(Boolean).join('  ·  ')}
+              </Text>
+            </View>
+          </View>
+          <Text variant="secondary" tone="secondary">
+            {r.text}
+          </Text>
+        </View>
+      ))}
+      {mapsUrl ? (
+        <Pressable onPress={() => Linking.openURL(mapsUrl)} style={styles.linkRow} accessibilityRole="link">
+          <Text variant="secondaryMedium" style={styles.flex}>
+            All reviews on Google Maps
+          </Text>
+          <Icon name="external" size={16} color={color.text.tertiary} />
+        </Pressable>
+      ) : null}
+    </Dropdown>
   );
 }
 
@@ -263,34 +316,41 @@ function FriendStack({ friends, size }: { friends: FriendFace[]; size: number })
 }
 
 const styles = themedStyles(() => ({
+  drop: {
+    borderTopWidth: hairline,
+    borderBottomWidth: hairline,
+    borderColor: color.line.subtle,
+  },
+  dropHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    paddingVertical: space.lg,
+  },
+  dropBody: {
+    gap: space.lg,
+    paddingBottom: space.lg,
+  },
+  linkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    paddingVertical: space.sm,
+  },
+  review: {
+    gap: space.sm,
+  },
+  reviewHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    marginTop: space.sm,
+  },
   section: {
     gap: space.md,
   },
   flex: {
     flex: 1,
-  },
-  pick: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-  },
-  rank: {
-    width: 24,
-    color: color.text.tertiary,
-  },
-  dishes: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: space.sm,
-  },
-  rowLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    paddingVertical: space.lg,
-    borderTopWidth: hairline,
-    borderBottomWidth: hairline,
-    borderColor: color.line.subtle,
   },
   menuGroup: {
     gap: space.sm,

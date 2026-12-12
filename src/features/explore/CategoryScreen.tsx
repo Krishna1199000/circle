@@ -1,12 +1,14 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Chip, Header, Icon, Segmented, Skeleton, StateView, Text, color, radius, screenPadding, space, themedStyles } from '@/ui';
+import { useQuery } from '@tanstack/react-query';
+import { Chip, Header, Icon, IconButton, Input, Segmented, Skeleton, StateView, Text, color, radius, screenPadding, space, themedStyles } from '@/ui';
+import { liveGet, qs } from '@/lib/liveApi';
 import { EventCard, PartyCard, VenueCard } from './components';
-import { useExploreList } from './api';
-import type { EventItem, ExploreCategory } from '@/types/explore';
+import { useExploreList, useExploreWhere } from './api';
+import type { EventItem, ExploreCategory, Venue } from '@/types/explore';
 
 const META: Record<string, { overline: string; title: string; empty: string }> = {
   clubs: { overline: 'Nightlife', title: 'Clubs near you', empty: 'No clubs or bars found around you.' },
@@ -19,6 +21,48 @@ const META: Record<string, { overline: string; title: string; empty: string }> =
 
 type Item = { key: string; render: () => React.ReactNode };
 
+const PLACEHOLDER: Record<string, string> = {
+  clubs: 'Search clubs, bars, areas',
+  dining: 'Search restaurants, cafes, food',
+  outdoor: 'Search courts, turfs, karting',
+  celebrations: 'Search party venues',
+  concerts: 'Search artists, gigs, venues',
+  parties: 'Search parties',
+};
+// What a typed search means in each section (so "bandra" finds clubs in Bandra, not banks)
+const SEARCH_HINT: Record<string, { words: string; kind: Venue['kind'] | null }> = {
+  clubs: { words: 'club bar lounge', kind: 'club' },
+  dining: { words: 'restaurant cafe', kind: 'restaurant' },
+  outdoor: { words: 'sports', kind: 'outdoor' },
+  celebrations: { words: 'party venue', kind: null },
+};
+
+const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9 ]/g, ' ');
+const matches = (q: string, ...fields: (string | null | undefined)[]) => {
+  const hay = norm(fields.filter(Boolean).join(' '));
+  return norm(q).split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
+};
+
+/** Places beyond the list, from a real search, once someone has typed a few letters (debounced). */
+function useSectionSearch(category: string, q: string) {
+  const { fix } = useExploreWhere();
+  const [debounced, setDebounced] = useState(q);
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(q.trim()), 450);
+    return () => clearTimeout(t);
+  }, [q]);
+  const hint = SEARCH_HINT[category];
+  return useQuery({
+    queryKey: ['explore', 'section-search', category, debounced, fix?.lat ?? null, fix?.lng ?? null],
+    enabled: !!hint && !!fix && debounced.length >= 3,
+    staleTime: 10 * 60_000,
+    queryFn: async () => {
+      const r = await liveGet<{ items: Venue[] }>(`places/search?${qs({ q: `${debounced} ${hint.words}`, lat: fix?.lat, lng: fix?.lng })}`);
+      return (r?.items ?? []).filter((v) => !hint.kind || v.kind === hint.kind);
+    },
+  });
+}
+
 export function CategoryScreen() {
   const { category, tab: startTab } = useLocalSearchParams<{ category: ExploreCategory; tab?: string }>();
   const router = useRouter();
@@ -26,6 +70,9 @@ export function CategoryScreen() {
   const meta = META[category] ?? { overline: 'Explore', title: 'Explore', empty: 'Nothing here yet.' };
   const [tab, setTab] = useState<'here' | 'other'>(startTab === 'other' ? 'other' : 'here');
   const [cityFilter, setCityFilter] = useState<string | null>(null);
+  const [q, setQ] = useState('');
+  const searching = q.trim().length > 0;
+  const remote = useSectionSearch(category, q);
 
   const events = list.data?.kind === 'events' ? list.data : null;
   // Other cities, busiest first
@@ -39,7 +86,9 @@ export function CategoryScreen() {
   }, [events]);
 
   const showEvents = (list: EventItem[]): Item[] =>
-    list.map((e) => ({
+    list
+      .filter((e) => !searching || matches(q, e.title, e.artist, e.venue_name, e.area, e.city_label, e.genre))
+      .map((e) => ({
       key: e.id,
       render: () => <EventCard event={e} wide onPress={() => router.push({ pathname: '/explore/event/[id]', params: { id: e.id } })} />,
     }));
@@ -51,12 +100,17 @@ export function CategoryScreen() {
         ? showEvents(events.elsewhere.filter((e) => !cityFilter || (e.city_label || 'India') === cityFilter))
         : showEvents(events.items)
       : list.data.kind === 'venues'
-      ? list.data.items.map((v) => ({
-          key: v.id,
-          render: () => <VenueCard venue={v} wide onPress={() => router.push({ pathname: '/explore/venue/[id]', params: { id: v.id } })} />,
-        }))
+      ? (() => {
+          const local = list.data.items.filter((v) => !searching || matches(q, v.name, v.area, v.city, ...v.tags));
+          const seen = new Set(local.map((v) => v.id));
+          const more = searching ? (remote.data ?? []).filter((v) => !seen.has(v.id)) : [];
+          return [...local, ...more].map((v) => ({
+            key: v.id,
+            render: () => <VenueCard venue={v} wide onPress={() => router.push({ pathname: '/explore/venue/[id]', params: { id: v.id } })} />,
+          }));
+        })()
       : list.data.kind === 'parties'
-        ? list.data.items.map((p) => ({
+        ? list.data.items.filter((p) => !searching || matches(q, p.title, p.area, ...p.vibe)).map((p) => ({
             key: p.id,
             render: () => <PartyCard party={p} wide onPress={() => router.push({ pathname: '/explore/party/[id]', params: { id: p.id } })} />,
           }))
@@ -65,6 +119,28 @@ export function CategoryScreen() {
   const header = (
     <View>
       <Header back overline={meta.overline} title={meta.title} />
+      <View style={styles.search}>
+        <Input
+          value={q}
+          onChangeText={setQ}
+          placeholder={PLACEHOLDER[category] ?? 'Search'}
+          returnKeyType="search"
+          autoCorrect={false}
+          accessibilityLabel={PLACEHOLDER[category] ?? 'Search'}
+          trailing={
+            q ? (
+              <IconButton name="close" size={18} onPress={() => setQ('')} accessibilityLabel="Clear search" />
+            ) : (
+              <Icon name="search" size={18} color={color.text.tertiary} />
+            )
+          }
+        />
+        {searching && remote.isFetching ? (
+          <Text variant="caption" tone="tertiary">
+            Looking further around you…
+          </Text>
+        ) : null}
+      </View>
       {events ? (
         <View style={styles.tabs}>
           <Segmented
@@ -128,11 +204,13 @@ export function CategoryScreen() {
           ListHeaderComponent={header}
           contentContainerStyle={styles.list}
           ItemSeparatorComponent={() => <View style={styles.gap} />}
-          extraData={`${tab}-${cityFilter}`}
+          extraData={`${tab}-${cityFilter}-${q}-${remote.dataUpdatedAt}`}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           ListEmptyComponent={
             <StateView
-              title={events && tab === 'other' ? 'Nothing coming up in other cities yet.' : meta.empty}
-              body="Pull down on Explore to refresh, or try search."
+              title={searching ? `Nothing matches “${q.trim()}”.` : events && tab === 'other' ? 'Nothing coming up in other cities yet.' : meta.empty}
+              body={searching ? 'Try a name, an area or a kind of place.' : 'Pull down on Explore to refresh, or try search.'}
             />
           }
           renderItem={({ item }) => <>{item.render()}</>}
@@ -162,6 +240,10 @@ const styles = themedStyles(() => ({
   },
   gap: {
     height: space.xxl,
+  },
+  search: {
+    gap: space.xs,
+    marginBottom: space.lg,
   },
   tabs: {
     gap: space.md,
