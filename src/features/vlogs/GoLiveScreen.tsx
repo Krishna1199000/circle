@@ -8,10 +8,12 @@ import { useRouter } from 'expo-router';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Button, Icon, IconButton, Input, Screen, StateView, Text, color, font, radius, space, themedStyles, MediaView, EasedGradient, enter } from '@/ui';
 import { haptics } from '@/lib/haptics';
-import { useLiveChat } from './api';
+import { endLive, liveHeartbeat, startLive, useLiveChat } from './api';
 import { LiveChatOverlay } from './LiveChat';
 
 type Phase = 'setup' | 'countdown' | 'live' | 'ended';
+/** Aim for about three frames a second; slower phones simply send fewer */
+const FRAME_MS = 330;
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
@@ -29,12 +31,13 @@ export function GoLiveScreen() {
   const [facing, setFacing] = useState<'front' | 'back'>('front');
   const [count, setCount] = useState(3);
   const [elapsed, setElapsed] = useState(0);
-  // Audience counts come from the streaming provider once ingest is connected; nothing is simulated
-  const viewers = 0;
-  const peak = 0;
+  const [peak, setPeak] = useState(0);
   const [messageCount, setMessageCount] = useState(0);
-  const streamId = useRef(`me-${Date.now()}`).current;
-  const chat = useLiveChat(phase === 'live' ? streamId : null);
+  const [streamId, setStreamId] = useState<string | null>(null);
+  const [pictureSize, setPictureSize] = useState<string | undefined>();
+  const camera = useRef<CameraView>(null);
+  const chat = useLiveChat(phase === 'live' ? streamId : null, { host: true });
+  const viewers = chat.viewers;
 
   useEffect(() => {
     if (phase !== 'countdown') return;
@@ -43,10 +46,14 @@ export function GoLiveScreen() {
       setPhase('live');
       return;
     }
+    if (count === 3) {
+      // Register while the countdown runs, so the squad's notification goes out as you go live
+      startLive(title).then((id) => setStreamId(id ?? `me-${Date.now()}`));
+    }
     haptics.light();
     const t = setTimeout(() => setCount((c) => c - 1), 900);
     return () => clearTimeout(t);
-  }, [phase, count]);
+  }, [phase, count, title]);
 
   useEffect(() => {
     if (phase !== 'live') return;
@@ -55,6 +62,82 @@ export function GoLiveScreen() {
     }, 1000);
     return () => clearInterval(t);
   }, [phase]);
+
+  useEffect(() => setPeak((p) => Math.max(p, viewers)), [viewers]);
+
+  // Keeps the stream listed (and tells the server the audience size)
+  const viewersRef = useRef(0);
+  viewersRef.current = viewers;
+  useEffect(() => {
+    if (phase !== 'live' || !streamId || streamId.startsWith('me-')) return;
+    const id = streamId;
+    liveHeartbeat(id, viewersRef.current);
+    const t = setInterval(() => liveHeartbeat(id, viewersRef.current), 20_000);
+    return () => clearInterval(t);
+  }, [phase, streamId]);
+
+  // Close the stream however the screen is left (back gesture, app switch to another screen)
+  const liveRef = useRef<{ id: string | null; live: boolean }>({ id: null, live: false });
+  liveRef.current = { id: streamId, live: phase === 'live' };
+  useEffect(
+    () => () => {
+      const { id, live } = liveRef.current;
+      if (live && id && !id.startsWith('me-')) endLive(id);
+    },
+    [],
+  );
+
+  // The picture viewers see: small JPEG frames, one after another, as fast as the phone takes them
+  useEffect(() => {
+    if (phase !== 'live' || !streamId) return;
+    let stopped = false;
+    const loop = async () => {
+      while (!stopped) {
+        const started = Date.now();
+        try {
+          const shot = await camera.current?.takePictureAsync({ quality: 0.3, base64: true, skipProcessing: true, shutterSound: false, imageType: 'jpg' });
+          // Realtime takes messages up to ~250 KB; a frame that big would only stall the room
+          if (!stopped && shot?.base64 && shot.base64.length < 200_000) chat.sendFrame(shot.base64);
+        } catch {
+          // A dropped frame is fine; the next one follows
+        }
+        await new Promise((r) => setTimeout(r, Math.max(150, FRAME_MS - (Date.now() - started))));
+      }
+    };
+    loop();
+    return () => {
+      stopped = true;
+    };
+    // chat.sendFrame is stable
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, streamId]);
+
+  /** Smallest picture size that still looks fine on a phone, so frames stay light. */
+  const pickPictureSize = async () => {
+    try {
+      const sizes = (await camera.current?.getAvailablePictureSizesAsync()) ?? [];
+      const preset = ['640x480', 'Medium', 'Low', 'vga640x480'].find((s) => sizes.includes(s));
+      if (preset) return setPictureSize(preset);
+      const parsed = sizes
+        .map((s) => {
+          const [w, h] = s.split('x').map(Number);
+          return { s, w: Math.max(w, h), h: Math.min(w, h) };
+        })
+        .filter((x) => x.h >= 360)
+        .sort((a, b) => a.w * a.h - b.w * b.h);
+      if (parsed[0]) setPictureSize(parsed[0].s);
+    } catch {
+      // Default size works, just heavier
+    }
+  };
+
+  const finish = () => {
+    haptics.light();
+    setMessageCount(chat.messages.length);
+    chat.sendEnd();
+    if (streamId && !streamId.startsWith('me-')) endLive(streamId);
+    setPhase('ended');
+  };
 
   if (!camPerm || !micPerm) return <Screen>{null}</Screen>;
 
@@ -116,19 +199,22 @@ export function GoLiveScreen() {
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
-      <CameraView style={StyleSheet.absoluteFill} facing={facing} mode="video" />
+      <CameraView
+        ref={camera}
+        style={StyleSheet.absoluteFill}
+        facing={facing}
+        mode="picture"
+        animateShutter={false}
+        pictureSize={pictureSize}
+        onCameraReady={pickPictureSize}
+      />
       <LinearGradient colors={[color.media.scrim, 'transparent']} style={styles.topFade} pointerEvents="none" />
       <EasedGradient colors={color.photoFade} style={styles.bottomFade} pointerEvents="none" />
 
       <View style={[styles.top, { paddingTop: insets.top + space.sm }]}>
         <IconButton
           name="close"
-          onPress={() => {
-            if (phase !== 'live') return router.back();
-            haptics.light();
-            setMessageCount(chat.messages.length);
-            setPhase('ended');
-          }}
+          onPress={() => (phase === 'live' ? finish() : router.back())}
           accessibilityLabel={phase === 'live' ? 'End stream' : 'Close'}
         />
         {phase === 'live' ? (

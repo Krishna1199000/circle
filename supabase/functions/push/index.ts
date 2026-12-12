@@ -1,8 +1,10 @@
 // Push notifications via Expo (claude.md §14). Called by database triggers, not by the app.
 // Deploy with --no-verify-jwt; authenticated by the shared FUNCTIONS_SECRET header instead.
 // Optional secret: EXPO_ACCESS_TOKEN (if you enable enhanced push security in Expo).
+// Web push secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (scripts/vapid-keys.mjs makes a pair).
 
 import { adminClient, isInternalCall, json } from '../_shared/clients.ts';
+import { sendWebPush, type WebPushSubscription } from '../_shared/webpush.ts';
 
 type Row = Record<string, unknown>;
 interface Payload {
@@ -91,30 +93,72 @@ Deno.serve(async (req) => {
   const notice = await buildNotice((await req.json()) as Payload);
   if (!notice) return json({ sent: 0 });
 
-  const { data: tokens } = await admin.from('push_tokens').select('token').in('user_id', notice.to);
-  const list = (tokens ?? []).map((t) => t.token as string);
-  if (list.length === 0) return json({ sent: 0 });
+  const { data: tokens } = await admin.from('push_tokens').select('token, platform').in('user_id', notice.to);
+  const rows = (tokens ?? []) as { token: string; platform: string | null }[];
+  const phones = rows.filter((t) => t.platform !== 'web').map((t) => t.token);
+  const browsers = rows.filter((t) => t.platform === 'web').map((t) => t.token);
+  if (rows.length === 0) return json({ sent: 0 });
 
+  const dead: string[] = [];
+  await Promise.all([sendToPhones(notice, phones, dead), sendToBrowsers(notice, browsers, dead)]);
+  if (dead.length) await admin.from('push_tokens').delete().in('token', dead);
+
+  return json({ sent: rows.length - dead.length });
+});
+
+/** Android and iPhone apps, through Expo (FCM / APNs underneath). */
+async function sendToPhones(notice: Notice, list: string[], dead: string[]) {
+  if (!list.length) return;
   const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' };
   const accessToken = Deno.env.get('EXPO_ACCESS_TOKEN');
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
-  const res = await fetch('https://exp.host/--/api/v2/push/send', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(
-      list.map((to) => ({ to, title: notice.title, body: notice.body, sound: 'default', data: { url: notice.url } })),
-    ),
-  });
-
-  // Drop tokens for uninstalled apps
-  if (res.ok) {
-    const result = (await res.json()) as { data?: { status: string; details?: { error?: string } }[] };
-    const dead = (result.data ?? [])
-      .map((ticket, i) => (ticket.details?.error === 'DeviceNotRegistered' ? list[i] : null))
-      .filter((t): t is string => t !== null);
-    if (dead.length) await admin.from('push_tokens').delete().in('token', dead);
+  // Expo takes up to 100 messages a request
+  for (let i = 0; i < list.length; i += 100) {
+    const batch = list.slice(i, i + 100);
+    const res = await fetch('https://exp.host/--/api/v2/push/send', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(
+        batch.map((to) => ({
+          to,
+          title: notice.title,
+          body: notice.body,
+          sound: 'default',
+          // Heads-up banner on Android (the app creates this channel at high importance)
+          channelId: 'circle',
+          priority: 'high',
+          data: { url: notice.url },
+        })),
+      ),
+    });
+    // Drop tokens for uninstalled apps
+    if (res.ok) {
+      const result = (await res.json()) as { data?: { status: string; details?: { error?: string } }[] };
+      (result.data ?? []).forEach((ticket, k) => {
+        if (ticket.details?.error === 'DeviceNotRegistered') dead.push(batch[k]);
+      });
+    }
   }
+}
 
-  return json({ sent: list.length });
-});
+/** The web app: Chrome/Edge/Firefox, and Safari on an iPhone once Circle is on the home screen. */
+async function sendToBrowsers(notice: Notice, list: string[], dead: string[]) {
+  const publicKey = Deno.env.get('VAPID_PUBLIC_KEY');
+  const privateKey = Deno.env.get('VAPID_PRIVATE_KEY');
+  if (!list.length || !publicKey || !privateKey) return;
+  const vapid = { publicKey, privateKey, subject: Deno.env.get('VAPID_SUBJECT') ?? 'mailto:support@circle.app' };
+  await Promise.all(
+    list.map(async (token) => {
+      let sub: WebPushSubscription;
+      try {
+        sub = JSON.parse(token) as WebPushSubscription;
+      } catch {
+        dead.push(token);
+        return;
+      }
+      const result = await sendWebPush(sub, { title: notice.title, body: notice.body, url: notice.url }, vapid);
+      if (result === 'gone') dead.push(token);
+    }),
+  );
+}

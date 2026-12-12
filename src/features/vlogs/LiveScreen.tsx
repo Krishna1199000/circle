@@ -8,12 +8,28 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { Avatar, Icon, IconButton, StateView, Text, color, radius, screenPadding, space, themedStyles, EasedGradient } from '@/ui';
 import { compact } from '@/features/explore/format';
+import { useSignedUrl } from '@/lib/media';
 import { useLive, useLiveChat } from './api';
 import { LiveChatOverlay } from './LiveChat';
 import type { LiveStream } from '@/types/vlogs';
 
-/** Viewer count as the server reports it (refreshed with the stream). */
-const useViewers = (n: number) => n;
+/**
+ * The host's camera as frames over Realtime (no video ingest yet). Until the first frame lands,
+ * their photo with a quiet "connecting" line.
+ */
+function FrameStream({ live, frame, photo }: { live: LiveStream; frame: string | null; photo: string | null | undefined }) {
+  if (frame) return <Image source={{ uri: frame }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="none" transition={0} />;
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.waiting]}>
+      {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={40} /> : null}
+      <View style={[StyleSheet.absoluteFill, styles.waitingDim]} />
+      <Avatar size={88} uri={photo} initial={live.creator.name} />
+      <Text variant="secondary" tone="secondary">
+        Connecting to {live.creator.name}'s camera…
+      </Text>
+    </View>
+  );
+}
 
 function Stream({ live }: { live: LiveStream }) {
   const focused = useIsFocused();
@@ -46,9 +62,13 @@ export function LiveScreen() {
   const insets = useSafeAreaInsets();
   const live = useLive(id);
   const chat = useLiveChat(id);
-  const viewers = useViewers(live.data?.viewers ?? 0);
+  const rawPhoto = live.data?.creator.photo;
+  const signed = useSignedUrl('profile-photos', rawPhoto && !rawPhoto.startsWith('http') ? rawPhoto : null);
+  const photo = rawPhoto?.startsWith('http') ? rawPhoto : signed.data;
+  // People in the room right now (Realtime presence), or the server's count for provider streams
+  const viewers = live.data?.video ? live.data.viewers : Math.max(chat.viewers, 1);
 
-  if (live.isError) {
+  if (live.isError || chat.ended) {
     return (
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <View style={styles.padded}>
@@ -65,13 +85,13 @@ export function LiveScreen() {
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
-      {l ? <Stream live={l} /> : null}
+      {l ? l.video ? <Stream live={l} /> : <FrameStream live={l} frame={chat.frame} photo={photo} /> : null}
 
       <LinearGradient colors={[color.media.scrim, 'transparent']} style={styles.topFade} pointerEvents="none" />
       <EasedGradient colors={color.photoFade} style={styles.bottomFade} pointerEvents="none" />
 
       <View style={[styles.top, { paddingTop: insets.top + space.sm }]} pointerEvents="box-none">
-        <Avatar size={36} uri={l?.creator.photo} initial={l?.creator.name ?? ''} />
+        <Avatar size={36} uri={photo} initial={l?.creator.name ?? ''} />
         <View style={styles.flex}>
           <Text variant="secondaryMedium" numberOfLines={1}>
             {l?.creator.name ?? ' '}
@@ -134,6 +154,14 @@ const styles = themedStyles(() => ({
   root: {
     flex: 1,
     backgroundColor: color.media.bg,
+  },
+  waiting: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.lg,
+  },
+  waitingDim: {
+    backgroundColor: color.media.scrim,
   },
   padded: {
     paddingHorizontal: screenPadding,

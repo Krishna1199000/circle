@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { AppState, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
+import * as Notifications from 'expo-notifications';
+import { enableWebPush, webPushState } from '@/features/notifications/webPush';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { Button, Header, Icon, Input, Screen, Sheet, Skeleton, Text, color, motion, radius, space, toast, themedStyles } from '@/ui';
@@ -263,6 +265,65 @@ const NOTIFY: { key: keyof NotificationPrefs; title: string; description: string
   { key: 'memories', title: 'Memories', description: 'A new mini vlog is ready' },
 ];
 
+/** Whether this phone or browser actually receives push, with a way to turn it on. */
+function PushDeviceRow() {
+  const [state, setState] = useState<'checking' | 'on' | 'off' | 'blocked' | 'needs-home-screen' | 'unsupported'>('checking');
+  const [busy, setBusy] = useState(false);
+
+  const check = useCallback(async () => {
+    if (Platform.OS === 'web') {
+      setState(await webPushState());
+      return;
+    }
+    const p = await Notifications.getPermissionsAsync();
+    setState(p.granted ? 'on' : p.canAskAgain ? 'off' : 'blocked');
+  }, []);
+
+  useEffect(() => {
+    check().catch(() => setState('unsupported'));
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && check().catch(() => undefined));
+    return () => sub.remove();
+  }, [check]);
+
+  const turnOn = async () => {
+    if (state === 'on' || busy) return;
+    if (state === 'needs-home-screen') {
+      toast('On iPhone: tap Share, then “Add to Home Screen”. Open Circle from there and turn this on.');
+      return;
+    }
+    if (state === 'blocked') {
+      if (Platform.OS === 'web') toast('Notifications are blocked for this site. Allow them in your browser’s site settings.');
+      else Linking.openSettings();
+      return;
+    }
+    if (state === 'unsupported') return;
+    setBusy(true);
+    try {
+      if (Platform.OS === 'web') setState(await enableWebPush());
+      else {
+        const p = await Notifications.requestPermissionsAsync();
+        setState(p.granted ? 'on' : 'blocked');
+      }
+      haptics.success();
+    } catch {
+      toast("Couldn't turn on notifications. Try again.", 'danger');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const value = {
+    checking: '',
+    on: 'On',
+    off: 'Turn on',
+    blocked: Platform.OS === 'web' ? 'Blocked' : 'Off in Settings',
+    'needs-home-screen': 'Add to Home Screen',
+    unsupported: 'Not available here',
+  }[state];
+
+  return <SettingsRow icon={state === 'on' ? 'bell' : 'bellOff'} title={Platform.OS === 'web' ? 'This browser' : 'This phone'} value={busy ? '…' : value} onPress={turnOn} />;
+}
+
 export function NotificationSettings() {
   const settings = useSettings();
   const update = useUpdateSettings();
@@ -284,6 +345,7 @@ export function NotificationSettings() {
       ) : (
         <Animated.View entering={FadeIn.duration(250)}>
           <SettingsGroup>
+            <PushDeviceRow />
             <SettingsRow
               icon={paused ? 'bellOff' : 'bell'}
               title="Pause all"

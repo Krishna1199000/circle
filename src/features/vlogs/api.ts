@@ -117,28 +117,59 @@ export const duration = (s: number) => `${Math.floor(s / 60)}:${String(Math.roun
 
 const LIVE_CHAT_KEEP = 60;
 
-/** Live chat rides a Realtime broadcast channel per stream (`live:{id}`); nothing is persisted. */
-export function useLiveChat(liveId: string | null) {
+/**
+ * A live room rides one Realtime channel per stream (`live:{id}`), and nothing is persisted:
+ * - chat: broadcast messages
+ * - viewers: Realtime presence (everyone in the room except the host)
+ * - picture: the host's camera as small JPEG frames, a couple a second (until a video ingest
+ *   provider is connected, this is what viewers watch)
+ */
+export function useLiveChat(liveId: string | null, { host = false }: { host?: boolean } = {}) {
   const me = useOwnProfile();
   const [messages, setMessages] = useState<LiveChatMessage[]>([]);
+  const [viewers, setViewers] = useState(0);
+  const [frame, setFrame] = useState<string | null>(null);
+  const [ended, setEnded] = useState(false);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
 
   useEffect(() => {
     setMessages([]);
+    setViewers(0);
+    setFrame(null);
+    setEnded(false);
     if (!liveId) return;
-    const channel = supabase
-      .channel(`live:${liveId}`)
+    const channel = supabase.channel(`live:${liveId}`, { config: { presence: { key: `${host ? 'host' : 'v'}-${Math.random().toString(36).slice(2)}` } } });
+    channel
       .on('broadcast', { event: 'chat' }, ({ payload }) => {
         const m = payload as LiveChatMessage;
         setMessages((prev) => [...prev, m].slice(-LIVE_CHAT_KEEP));
       })
-      .subscribe();
+      .on('broadcast', { event: 'frame' }, ({ payload }) => {
+        const b64 = (payload as { b64?: string }).b64;
+        if (b64) setFrame(`data:image/jpeg;base64,${b64}`);
+      })
+      .on('broadcast', { event: 'end' }, () => setEnded(true))
+      .on('presence', { event: 'sync' }, () => {
+        setViewers(Object.keys(channel.presenceState()).filter((k) => !k.startsWith('host-')).length);
+      })
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') channel.track({ at: Date.now() }).catch(() => undefined);
+      });
     channelRef.current = channel;
     return () => {
       supabase.removeChannel(channel);
       channelRef.current = null;
     };
-  }, [liveId]);
+  }, [liveId, host]);
+
+  /** Host only: one camera frame out to everyone watching. */
+  const sendFrame = useCallback((b64: string) => {
+    channelRef.current?.send({ type: 'broadcast', event: 'frame', payload: { b64 } }).catch(() => undefined);
+  }, []);
+  /** Host only: tells viewers the stream is over. */
+  const sendEnd = useCallback(() => {
+    channelRef.current?.send({ type: 'broadcast', event: 'end', payload: {} }).catch(() => undefined);
+  }, []);
 
   const send = useCallback(
     (body: string) => {
@@ -155,5 +186,17 @@ export function useLiveChat(liveId: string | null) {
     [me.data?.username, me.data?.first_name],
   );
 
-  return { messages, send };
+  return { messages, send, viewers, frame, ended, sendFrame, sendEnd };
 }
+
+/** Host side: the stream's row, so it's listed and the squad hears about it. */
+export async function startLive(title: string): Promise<string | null> {
+  try {
+    return await rpc<string>('start_live', { title: title.trim() });
+  } catch {
+    // Before the go_live migration: still stream to whoever opens the room, just unlisted
+    return null;
+  }
+}
+export const liveHeartbeat = (id: string, viewers: number) => rpc<boolean>('live_heartbeat', { id, viewers }).catch(() => undefined);
+export const endLive = (id: string) => rpc<null>('end_live', { id }).catch(() => undefined);

@@ -6,6 +6,7 @@ import { Avatar, Icon, Text, color, radius, space, usePressScale, themedStyles, 
 import { relativeTime } from '@/features/circle/time';
 import { compact } from '@/features/explore/format';
 import { duration } from './api';
+import { useSignedUrl } from '@/lib/media';
 import type { LiveStream, Vlog } from '@/types/vlogs';
 import { noun } from '@/lib/plural';
 
@@ -50,11 +51,16 @@ export function VlogCard({ vlog, onPress, compactCard }: { vlog: Vlog; onPress: 
 
 export function LiveCard({ live, onPress }: { live: LiveStream; onPress: () => void }) {
   const press = usePressScale(0.98);
+  // Profile photos come back as storage paths; streams from the phone have no thumbnail yet
+  const raw = live.creator.photo;
+  const signed = useSignedUrl('profile-photos', raw && !raw.startsWith('http') ? raw : null);
+  const photo = raw?.startsWith('http') ? raw : (signed.data ?? null);
+  const thumb = live.thumbnail || photo;
   return (
     <Animated.View style={[press.style, styles.live]}>
       <Pressable onPress={onPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut} accessibilityRole="button" accessibilityLabel={`Live: ${live.title}`}>
         <View style={styles.liveThumb}>
-          <Image source={{ uri: live.thumbnail }} style={StyleSheet.absoluteFill} contentFit="cover" transition={300} />
+          {thumb ? <Image source={{ uri: thumb }} style={StyleSheet.absoluteFill} contentFit="cover" transition={300} blurRadius={live.thumbnail ? 0 : 12} /> : null}
           <MediaView style={styles.liveTag}>
             <View style={styles.liveDot} />
             <Text variant="overline">Live</Text>
@@ -65,7 +71,7 @@ export function LiveCard({ live, onPress }: { live: LiveStream; onPress: () => v
           </MediaView>
         </View>
         <View style={styles.liveMeta}>
-          <Avatar size={28} uri={live.creator.photo} initial={live.creator.name} />
+          <Avatar size={28} uri={photo} initial={live.creator.name} />
           <View style={styles.flex}>
             <Text variant="secondaryMedium" numberOfLines={1}>
               {live.title}
