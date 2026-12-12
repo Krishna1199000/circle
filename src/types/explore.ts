@@ -94,6 +94,69 @@ export interface Venue {
   phone?: string | null;
   reservable?: boolean | null;
   reviews?: PlaceReview[];
+  /** Near the top of Explore: popular, well rated, busy on Circle */
+  trending?: boolean;
+  genz?: boolean;
+  /** Plans and check-ins on Circle in the last two weeks */
+  circle_heat?: number;
+  /** Dishes and drinks named most in reviews (venue page only) */
+  loved?: LovedDish[];
+  /** Known gigs at this place (venue page only) */
+  upcoming?: VenueGig[];
+  booking_url?: string | null;
+  menu_url?: string | null;
+}
+
+export interface LovedDish {
+  name: string;
+  mentions: number;
+  drink: boolean;
+}
+
+export interface VenueGig {
+  id: string;
+  title: string;
+  artist: string | null;
+  genre: string | null;
+  image: string;
+  starts_at: string;
+  ticket_url: string | null;
+}
+
+export interface MenuItem {
+  id?: string;
+  section: string;
+  name: string;
+  price: number | null;
+  note: string;
+  signature: boolean;
+}
+
+export interface FriendFace {
+  user_id: string;
+  first_name: string;
+  photo: string | null;
+}
+
+export interface VenueNight {
+  id: string;
+  title: string;
+  lineup: string;
+  image: string | null;
+  starts_at: string;
+  ends_at: string;
+  from_price: number | null;
+  going: number;
+  friends: FriendFace[];
+}
+
+/** What a venue page adds from Circle itself: the owner's menu, club nights, who's going. */
+export interface VenueExtras {
+  venue_id: string | null;
+  can_edit: boolean;
+  menu: MenuItem[];
+  nights: VenueNight[];
+  going: { total: number; friends: FriendFace[]; days: { day: string; count: number }[] };
 }
 
 export interface PlaceReview {

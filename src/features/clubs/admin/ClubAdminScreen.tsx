@@ -151,10 +151,17 @@ function FloorTab({ home }: { home: ClubAdminHome }) {
         />
       )}
       {home.can_edit ? (
-        <Button
-          title={has ? 'Edit floor map' : 'Draw the floor map'}
-          onPress={() => router.push({ pathname: '/club-admin/layout/[id]', params: { id: home.venue.id } })}
-        />
+        <>
+          <Button
+            title={has ? 'Edit floor map' : 'Draw the floor map'}
+            onPress={() => router.push({ pathname: '/club-admin/layout/[id]', params: { id: home.venue.id } })}
+          />
+          <Button
+            title="Food & drinks menu"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/club-admin/menu', params: { venue: home.venue.id, name: home.venue.name } })}
+          />
+        </>
       ) : null}
     </View>
   );

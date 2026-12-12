@@ -187,6 +187,10 @@ export function VenueCard({ venue, onPress, wide }: { venue: Venue; onPress: () 
           <MediaView style={styles.imageTag}>
             <Text variant="overline">{venue.tonight.genre}</Text>
           </MediaView>
+        ) : venue.trending || (venue.circle_heat ?? 0) >= 3 ? (
+          <MediaView style={styles.imageTag}>
+            <Text variant="overline">{(venue.circle_heat ?? 0) >= 3 ? 'Busy on Circle' : 'Trending'}</Text>
+          </MediaView>
         ) : null}
       </View>
       <View style={styles.cardBody}>

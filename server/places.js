@@ -6,7 +6,9 @@
  * so check-ins, venue mode and the Home scene work on real places. Photos are proxied, so the key never
  * reaches the app.
  */
-const { cached, HOUR } = require('./cache');
+const { cached, recall, remember, HOUR } = require('./cache');
+const serpMaps = require('./serpMaps');
+const { lovedDishes } = require('./dishes');
 
 const API = 'https://places.googleapis.com/v1';
 const configured = () => !!process.env.GOOGLE_PLACES_KEY;
@@ -116,8 +118,9 @@ function today(weekdayDescriptions) {
 function toVenue(p, kind, origin, me) {
   const point = p.location ? { lat: p.location.latitude, lng: p.location.longitude } : null;
   const photo = (name, w = 800) => `${origin}/api/places/photo?name=${encodeURIComponent(name)}&w=${w}`;
-  const area = component(p, 'sublocality_level_1') || component(p, 'sublocality') || component(p, 'neighborhood') || (p.shortFormattedAddress ?? '').split(',').slice(-2, -1)[0]?.trim() || '';
+  let area = component(p, 'sublocality_level_1') || component(p, 'sublocality') || component(p, 'neighborhood') || (p.shortFormattedAddress ?? '').split(',').slice(-2, -1)[0]?.trim() || '';
   const type = p.primaryTypeDisplayName?.text ?? null;
+  area = area.replace(/\s*\([^)]*$/, '');
   return {
     id: `g-${p.id}`,
     place_id: p.id,
@@ -166,12 +169,17 @@ function toVenue(p, kind, origin, me) {
   };
 }
 
+// place id → venues row id, so a place is written to the database once per server run, not on
+// every request that lists it (that upsert used to sit on the path of every Explore load)
+const savedIds = new Map();
+
 /** Upserts nightlife/food places into `venues` and fills in their database ids. */
 async function saveVenues(venues) {
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
+  const known = (list) => list.map((v) => (savedIds.has(v.place_id) ? { ...v, venue_id: savedIds.get(v.place_id) } : v));
   const rows = venues
-    .filter((v) => v.db_category && v.point)
+    .filter((v) => v.db_category && v.point && !savedIds.has(v.place_id))
     .map((v) => ({
       place_provider_id: `google:${v.place_id}`,
       name: v.name,
@@ -182,7 +190,7 @@ async function saveVenues(venues) {
       address: v.address || null,
       updated_at: new Date().toISOString(),
     }));
-  if (!url || !key || rows.length === 0) return venues;
+  if (!url || !key || rows.length === 0) return known(venues);
   try {
     const res = await fetch(`${url}/rest/v1/venues?on_conflict=place_provider_id&select=id,place_provider_id`, {
       method: 'POST',
@@ -190,13 +198,146 @@ async function saveVenues(venues) {
       body: JSON.stringify(rows),
     });
     if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
-    const ids = new Map((await res.json()).map((r) => [r.place_provider_id, r.id]));
-    return venues.map((v) => ({ ...v, venue_id: ids.get(`google:${v.place_id}`) ?? null }));
+    for (const r of await res.json()) savedIds.set(r.place_provider_id.replace(/^google:/, ''), r.id);
+    return known(venues);
   } catch (err) {
     console.warn('[places] could not save venues:', err.message);
-    return venues;
+    return known(venues);
   }
 }
+
+// ── Trending first ───────────────────────────────────────────────
+// What's busy on Circle right now: plans and check-ins at each place over the last two weeks
+// (one small query, shared by everyone for 15 minutes).
+async function circleHeat() {
+  const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !key || recall('places:heat:down', 15 * 60 * 1000)) return {};
+  try {
+    return await cached('places:heat', 15 * 60 * 1000, async () => {
+      const res = await fetch(`${url}/rest/v1/rpc/place_heat`, {
+        method: 'POST',
+        headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      if (!res.ok) throw new Error(`${res.status}`);
+      return (await res.json()) ?? {};
+    });
+  } catch {
+    // Not migrated yet, or the database is busy: rank without it for a while
+    remember('places:heat:down', true);
+    return {};
+  }
+}
+
+// Names and kinds of place a young crowd goes out to
+const GENZ =
+  /rooftop|roof top|sky ?bar|terrace|lounge|social|brew|taproom|tap room|speakeasy|cocktail|gastro ?pub|techno|club|disco|house of|kitty su|toy room|dragonfly|bastian|antisocial|hammered|aer\b|lord of the drinks|imperfecto|playboy|xora|monkey bar|bombay canteen|soho|cafe|coffee|bakehouse|matcha|boba|bubble tea|pickleball|karting|bowling|arcade|trampoline/i;
+const LATE = /(1[0-2]|[1-5])(:\d\d)?\s*AM/i;
+
+/** Popular, well rated, young and busy on Circle beats merely close. */
+function trendScore(v, heat) {
+  const n = v.rating_count ?? 0;
+  let s = (v.rating || 3.5) * Math.log10(10 + n);
+  if (n >= 1000) s += 1.5;
+  if (n >= 5000) s += 1.5;
+  if (v.rating && v.rating < 3.8) s -= 3;
+  if (GENZ.test(`${v.name} ${v.tags.join(' ')}`)) s += 2.5;
+  if (v.kind === 'club' && LATE.test((v.week_hours ?? []).join(' ') || v.hours)) s += 1;
+  s += Math.min(6, (heat[v.place_id] ?? 0) * 0.75);
+  if (!v.image) s -= 2;
+  return s;
+}
+
+function rank(venues, heat) {
+  const scored = venues.map((v) => ({ v, s: trendScore(v, heat), genz: GENZ.test(`${v.name} ${v.tags.join(' ')}`) }));
+  scored.sort((a, b) => b.s - a.s);
+  // The top of the list, when it's genuinely popular, is marked "Trending"
+  return scored.map(({ v, s, genz }, i) => ({ ...v, trending: i < 6 && s >= 14, genz, circle_heat: heat[v.place_id] ?? 0 }));
+}
+
+// ── Photos without Google billing (SerpApi Maps) ─────────────────
+const SERP_QUERY = {
+  clubs: 'night clubs lounges and bars',
+  dining: 'trending restaurants and cafes',
+  outdoor: 'pickleball box cricket go karting',
+  celebrations: 'party venues',
+};
+const SERP_GRID = 0.2;
+const SERP_KIND = { clubs: 'club', dining: 'restaurant', outdoor: 'outdoor', celebrations: 'celebration' };
+const SERP_KEEP = { clubs: /club|bar|pub|lounge|brew|disco/i, dining: /restaurant|cafe|café|coffee|bakery|bistro|diner|food|kitchen|dessert|patisserie/i };
+const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
+function serpCategory(type = '') {
+  const t = type.toLowerCase();
+  if (/night ?club|disco/.test(t)) return 'club';
+  if (/bar|pub|lounge|brew/.test(t)) return 'bar';
+  if (/cafe|café|coffee/.test(t)) return 'cafe';
+  if (/restaurant|diner|bistro|kitchen|food/.test(t)) return 'restaurant';
+  return null;
+}
+
+/** A Maps result as an Explore venue (same shape as toVenue). */
+function fromSerp(r, kind, me, city) {
+  const parts = r.address.split(',').map((s) => s.trim()).filter(Boolean);
+  const hasPin = /\d{6}$/.test(parts[parts.length - 1] ?? '');
+  const cityPart = parts[parts.length - (hasPin ? 2 : 1)] ?? '';
+  const area = parts[parts.length - (hasPin ? 3 : 2)] ?? '';
+  const week = r.hours ? [1, 2, 3, 4, 5, 6, 0].map((d) => `${DAYS[d][0].toUpperCase()}${DAYS[d].slice(1)}: ${r.hours[DAYS[d]] ?? 'Closed'}`) : [];
+  const todayHours = r.hours?.[DAYS[new Date().getDay()]] ?? '';
+  const price = r.price && r.price.length <= 16 ? r.price : '';
+  return {
+    id: `g-${r.place_id}`,
+    place_id: r.place_id,
+    venue_id: null,
+    kind,
+    name: r.name,
+    area: area === cityPart ? '' : area,
+    city: cityPart || city || '',
+    address: r.address,
+    image: r.image,
+    gallery: [],
+    distance_km: r.point && me ? km(me, r.point) : null,
+    point: r.point,
+    rating: r.rating,
+    rating_count: r.rating_count,
+    tags: [r.type, price].filter(Boolean),
+    price_label: price,
+    hours: todayHours,
+    week_hours: week,
+    open_now: /^open/i.test(r.open_state),
+    about: '',
+    maps_url: `https://www.google.com/maps/place/?q=place_id:${r.place_id}`,
+    website: r.website,
+    phone: r.phone,
+    reservable: null,
+    reviews: [],
+    db_category: serpCategory(r.type),
+    discount: null,
+    discount_pct: 0,
+    verdict: null,
+    tonight: null,
+    crowd: null,
+    vibe: [],
+    packages: [],
+    slots: SLOTS[kind] ?? [],
+    sport: kind === 'outdoor' ? r.type : null,
+    min_spend: null,
+    entry: null,
+  };
+}
+
+/** Photos (and extra places) for a section from Maps; waits at most 2.5 s, then carries on in the background. */
+function serpSection(section, lat, lng, city) {
+  if (!serpMaps.configured() || !SERP_QUERY[section]) return Promise.resolve([]);
+  const hasFix = Number.isFinite(lat) && Number.isFinite(lng);
+  const where = hasFix ? square(lat, lng, SERP_GRID) : city ? { city } : null;
+  if (!where) return Promise.resolve([]);
+  return serpMaps.within(serpMaps.area(SERP_QUERY[section], where), 2500, []);
+}
+
+// Every photo seen in a Maps search, by place id: lets a venue page show a picture without a lookup
+const photoIndex = new Map();
 
 // Everyone in the same square shares one cached answer, and the search is run from the square's
 // centre, so the bill grows with how much of a city is covered, not with how many people use the
@@ -219,33 +360,115 @@ const CITY_QUERY = { clubs: 'best night clubs and bars in', dining: 'best restau
 const cityText = (q) =>
   google('/places:searchText', { method: 'POST', fields: listMask, body: { textQuery: q, pageSize: 20, regionCode: 'IN' } }).then((r) => r.places ?? []);
 
-/** One Explore section: near you (sorted by rating, distance shown), or in your city when location is off. */
+/**
+ * One Explore section, trending first: near you (distance shown), or in your city when location is off.
+ * Google gives the places; Maps (SerpApi) fills in photos and adds popular places Google missed.
+ */
 async function list(section, lat, lng, origin, city) {
   const def = KINDS[section];
   if (!def) return null;
   const hasFix = Number.isFinite(lat) && Number.isFinite(lng);
   if (!hasFix && !city) return [];
   const sq = hasFix ? square(lat, lng, GRID[section]) : null;
-  const raw = sq
-    ? await cached(`places:${section}:g${GRID[section]}:${sq.key}`, PLACE_TTL, () => def.load(sq.lat, sq.lng))
-    : await cached(`places:${section}:city:${city.toLowerCase()}`, PLACE_TTL, () => cityText(`${CITY_QUERY[section]} ${city}`));
+  const fromGoogle = (
+    sq
+      ? cached(`places:${section}:g${GRID[section]}:${sq.key}`, PLACE_TTL, () => def.load(sq.lat, sq.lng))
+      : cached(`places:${section}:city:${city.toLowerCase()}`, PLACE_TTL, () => cityText(`${CITY_QUERY[section]} ${city}`))
+  ).then(
+    (places) => ({ places, error: null }),
+    (error) => ({ places: [], error }),
+  );
+  const [{ places: raw, error }, maps, heat] = await Promise.all([fromGoogle, serpSection(section, lat, lng, city), circleHeat()]);
+  if (error && maps.length === 0) throw error;
+  if (error) console.warn('[places] google unavailable, using Maps only:', error.message);
+
+  for (const m of maps) if (m.image) photoIndex.set(m.place_id, m.image);
   const seen = new Set();
   const unique = raw
     .filter((p) => (seen.has(p.id) ? false : seen.add(p.id)))
     .filter((p) => !def.keep || !p.primaryType || def.keep.test(p.primaryType));
   const me = hasFix ? { lat, lng } : null;
-  // Places without photos still show (the app draws a placeholder)
-  const venues = unique.map((p) => toVenue(p, def.kind, origin, me));
-  const saved = await saveVenues(venues);
-  return saved.sort((a, b) => b.rating * Math.log10(10 + b.rating_count) - a.rating * Math.log10(10 + a.rating_count)).slice(0, 20);
+  // Places without any photo still show (the app draws a placeholder), just lower down
+  const venues = unique.map((p) => toVenue(p, def.kind, origin, me)).map((v) => (v.image ? v : { ...v, image: photoIndex.get(v.place_id) ?? '' }));
+  const keepMaps = SERP_KEEP[section];
+  const extra = maps
+    .filter((m) => !seen.has(m.place_id) && (!keepMaps || keepMaps.test(`${m.type ?? ''} ${(m.types ?? []).join(' ')}`)))
+    .map((m) => fromSerp(m, def.kind, me, city))
+    .filter((v) => v.distance_km === null || v.distance_km <= 25);
+  const saved = await saveVenues([...venues, ...extra]);
+  const ranked = rank(saved, heat).slice(0, 30);
+
+  // The most popular places still without a photo get one Maps lookup each (kept 30 days). Ones
+  // already looked up answer from cache straight away; new ones fill in for the next load.
+  const missing = ranked.filter((v) => !v.image && (v.rating_count ?? 0) >= 300).slice(0, 3);
+  if (missing.length && serpMaps.configured()) {
+    await serpMaps.within(
+      Promise.all(missing.map((v) => serpMaps.place(v.place_id).then((p) => p.image && photoIndex.set(v.place_id, p.image)))),
+      600,
+      null,
+    );
+  }
+  return ranked.map((v) => (v.image ? v : { ...v, image: photoIndex.get(v.place_id) ?? '' }));
+}
+
+/** Merges two review lists, one per author, longest first. */
+function mergeReviews(a = [], b = []) {
+  const seen = new Set();
+  return [...a, ...b]
+    .filter((r) => r.text && !seen.has(r.author) && seen.add(r.author))
+    .slice(0, 8);
+}
+
+/** Gigs already known (from Explore → Gigs searches) happening at this place. Costs nothing. */
+function upcomingAt(name, city) {
+  const STOP = /\b(the|bar|club|lounge|restaurant|cafe|and|kitchen|social|by|at|pvt|ltd|mumbai|delhi|bengaluru|bangalore|pune|goa|hyderabad|gurugram|gurgaon|noida|chennai|kolkata)\b/g;
+  const core = (s) => String(s ?? '').toLowerCase().replace(/&/g, ' ').replace(STOP, ' ').replace(/[^a-z0-9]+/g, '');
+  const mine = core(name);
+  if (mine.length < 4) return [];
+  const now = Date.now();
+  let known = [];
+  try {
+    known = require('./liveEvents').knownEvents();
+  } catch {
+    return [];
+  }
+  const cityWord = String(city ?? '').toLowerCase().split(/[ ,]/)[0];
+  return known
+    .filter((e) => Date.parse(e.starts_at) > now)
+    .filter((e) => {
+      const theirs = core(e.venue_name);
+      if (theirs.length < 4) return false;
+      const same = theirs.includes(mine) || mine.includes(theirs);
+      return same && (!cityWord || `${e.city} ${e.city_label ?? ''} ${e.area}`.toLowerCase().includes(cityWord) || !e.city);
+    })
+    .sort((x, y) => (x.starts_at < y.starts_at ? -1 : 1))
+    .slice(0, 6)
+    .map((e) => ({ id: e.id, title: e.title, artist: e.artist ?? null, genre: e.genre ?? null, image: e.image ?? '', starts_at: e.starts_at, ticket_url: e.ticket_url ?? null }));
 }
 
 async function detail(placeId, lat, lng, origin) {
   const p = await cached(`places:detail:${placeId}`, PLACE_TTL, () => google(`/places/${encodeURIComponent(placeId)}`, { fields: DETAIL_FIELDS.join(',') }));
   const type = [p.primaryType, ...(p.types ?? [])];
   const kind = type.includes('night_club') || type.includes('bar') ? 'club' : type.some((t) => /restaurant|cafe|coffee|bakery|food/.test(t ?? '')) ? 'restaurant' : 'outdoor';
-  const [v] = await saveVenues([toVenue(p, kind, origin, Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null)]);
-  return v;
+  let v = toVenue(p, kind, origin, Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null);
+
+  // Popular places (the ones people actually open) get one Maps lookup a month: photos, review
+  // pictures for the gallery, more reviews. Everywhere else uses the photo from a section search.
+  const popular = (v.rating_count ?? 0) >= 300;
+  const maps = popular && (!v.image || v.gallery.length < 3) ? await serpMaps.within(serpMaps.place(placeId), 4000, null) : null;
+  v = {
+    ...v,
+    image: v.image || maps?.image || photoIndex.get(placeId) || '',
+    gallery: v.gallery.length ? v.gallery : (maps?.gallery ?? []),
+    about: v.about || maps?.about || '',
+    reviews: mergeReviews(v.reviews, maps?.reviews),
+    booking_url: maps?.booking_url ?? null,
+    menu_url: maps?.menu_url ?? null,
+  };
+  v.loved = lovedDishes([...v.reviews.map((r) => r.text), ...(maps?.highlights ?? [])], { kind });
+  v.upcoming = upcomingAt(v.name, v.city);
+  const [saved] = await saveVenues([v]);
+  return saved;
 }
 
 async function search(q, lat, lng, origin) {
@@ -255,7 +478,8 @@ async function search(q, lat, lng, origin) {
   return raw.map((p) => {
     const t = [p.primaryType, ...(p.types ?? [])];
     const kind = t.includes('night_club') || t.includes('bar') ? 'club' : t.some((x) => /restaurant|cafe|food/.test(x ?? '')) ? 'restaurant' : 'outdoor';
-    return toVenue(p, kind, origin, me);
+    const v = toVenue(p, kind, origin, me);
+    return v.image ? v : { ...v, image: photoIndex.get(v.place_id) ?? '' };
   });
 }
 

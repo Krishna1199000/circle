@@ -15,6 +15,7 @@ import type {
   NightDetail,
   NightDraft,
 } from '@/types/clubs';
+import type { MenuItem, VenueExtras } from '@/types/explore';
 
 const keys = {
   bookable: ['clubs', 'bookable'] as const,
@@ -26,6 +27,28 @@ const keys = {
   admin: (venue: string) => ['clubs', 'admin', venue] as const,
   guests: (night: string) => ['clubs', 'guests', night] as const,
 };
+
+// ── venue page ───────────────────────────────────────────────
+
+/** The owner's menu, upcoming club nights and who's going, for a venue page. Missing pieces just don't show. */
+export function useVenueExtras(venue: string | null | undefined, place: string | null | undefined) {
+  return useQuery({
+    queryKey: ['clubs', 'extras', venue ?? '', place ?? ''] as const,
+    enabled: !!(venue || place),
+    staleTime: 60_000,
+    retry: false,
+    queryFn: () => rpc<VenueExtras>('venue_extras', { venue: venue ?? null, place: place ?? null }),
+  });
+}
+
+/** Owners and managers save the whole menu at once. */
+export function useSaveMenu(venue: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (items: MenuItem[]) => rpc<MenuItem[]>('club_save_menu', { venue, items }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['clubs', 'extras'] }),
+  });
+}
 
 // ── guests ───────────────────────────────────────────────────
 

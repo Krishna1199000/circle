@@ -6,7 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Avatar, Button, Divider, Icon, IconButton, type IconName, Screen, Skeleton, StateView, Text, color, hairline, radius, screenPadding, space, themedStyles } from '@/ui';
 import { ShareSheet } from '@/features/share/ShareSheet';
 import { useCurrentVenue } from '@/features/nearby/api';
-import { useBookableClubs } from '@/features/clubs/api';
+import { useBookableClubs, useVenueExtras } from '@/features/clubs/api';
 import { useTaggedVlogs } from '@/features/vlogs/api';
 import { usePlusOneBoard } from '@/features/plusone/api';
 import { EntryPricesCard, PlusOneCard } from '@/features/plusone/components';
@@ -16,6 +16,7 @@ import { DetailHero } from './DetailHero';
 import { Bars, CrowdLine, Donut, Faces, PlacePlaceholder, Rail, VerdictBlock } from './components';
 import { distance } from './format';
 import { useVenue } from './api';
+import { LovedHere, MenuBlock, WhatsOn } from './VenueExtras';
 import type { BookingKind, Venue } from '@/types/explore';
 
 const CTA: Record<Venue['kind'], { kind: BookingKind; guests: string; max: number; sheet: string }> = {
@@ -38,6 +39,7 @@ export function VenueDetailScreen() {
   const [bookingOpen, setBookingOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [allHours, setAllHours] = useState(false);
+  const extras = useVenueExtras(venue.data?.venue_id ?? (venue.data && !venue.data.place_id ? venue.data.id : null), venue.data?.place_id);
 
   if (venue.isPending) {
     return (
@@ -72,7 +74,9 @@ export function VenueDetailScreen() {
   const actions: Action[] = [];
   if (v.maps_url) actions.push({ icon: 'map', label: 'Directions', url: v.maps_url });
   if (v.phone) actions.push({ icon: 'device', label: 'Call', url: `tel:${v.phone.replace(/\s/g, '')}` });
-  if (v.website) actions.push({ icon: 'globe', label: 'Website', url: v.website });
+  if (v.booking_url) actions.push({ icon: 'calendar', label: 'Reserve', url: v.booking_url });
+  else if (v.website) actions.push({ icon: 'globe', label: 'Website', url: v.website });
+  const menu = extras.data?.menu ?? [];
 
   return (
     <View style={styles.root}>
@@ -169,6 +173,29 @@ export function VenueDetailScreen() {
                 {v.tonight.artist}  ·  {v.tonight.genre}  ·  from {v.tonight.starts}
               </Text>
             </View>
+          ) : null}
+
+          <WhatsOn
+            extras={extras.data}
+            gigs={v.upcoming ?? []}
+            onNight={(night) => router.push({ pathname: '/club/night/[id]', params: { id: night } })}
+            onGig={(gig) => router.push({ pathname: '/explore/event/[id]', params: { id: gig } })}
+          />
+
+          <LovedHere loved={v.loved ?? []} menu={menu} kind={v.kind} />
+          <MenuBlock menu={menu} menuUrl={v.menu_url} />
+          {extras.data?.can_edit && extras.data.venue_id ? (
+            <Pressable
+              onPress={() => router.push({ pathname: '/club-admin/menu', params: { venue: extras.data!.venue_id!, name: v.name } })}
+              style={styles.checkin}
+              accessibilityRole="button"
+            >
+              <Icon name="edit" size={20} />
+              <Text variant="bodyMedium" style={styles.flex}>
+                {menu.length ? 'Edit your menu' : 'Add your menu'}
+              </Text>
+              <Icon name="chevron" size={16} color={color.text.tertiary} />
+            </Pressable>
           ) : null}
 
           {v.verdict ? <VerdictBlock verdict={v.verdict} /> : null}
