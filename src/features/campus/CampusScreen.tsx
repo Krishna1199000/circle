@@ -21,6 +21,7 @@ import {
   Text,
   color,
   font,
+  hairline,
   radius,
   screenPadding,
   space,
@@ -35,6 +36,22 @@ import { PersonTile } from '@/features/home/PersonTile';
 import { useCampus, useCreateGroup, useJoinGroup, useVerifyCampus } from '@/features/social/api';
 import type { Campus, CampusGroup, Fest, GroupKind } from '@/types/social';
 import { count } from '@/lib/plural';
+import { OnboardingBackdrop } from '@/features/onboarding/OnboardingBackdrop';
+
+const CAMPUS_WORDS: [string, string] = ['CAMPUS  ✦  FESTS  ✦  CLASS GROUPS  ✦  ', 'NO RANDOMS  ✦  ONLY YOUR COLLEGE  ✦  '];
+
+type StickerTint = 'pink' | 'sky' | 'lilac' | 'mint' | 'orange';
+
+/** A tilted, bright label, like a sticker on a laptop lid. */
+function Sticker({ label, tint, tilt }: { label: string; tint: StickerTint; tilt: number }) {
+  return (
+    <View style={[styles.sticker, { backgroundColor: color.sticker[tint], transform: [{ rotate: `${tilt}deg` }] }]}>
+      <Text style={styles.stickerText} numberOfLines={1}>
+        {label}
+      </Text>
+    </View>
+  );
+}
 
 const KIND: Record<GroupKind, { label: string; icon: 'campus' | 'music' | 'confetti' | 'users'; tint: 'sky' | 'lilac' | 'pink' | 'mint' }> = {
   official: { label: 'Official', icon: 'campus', tint: 'sky' },
@@ -221,6 +238,7 @@ export function CampusScreen() {
   if (!d.me.verified || !d.me.campus) {
     return (
       <SafeAreaView style={styles.root}>
+        <OnboardingBackdrop words={CAMPUS_WORDS} />
         <StatusBar style={color.statusBar} />
         <ScrollView contentContainerStyle={styles.pad} showsVerticalScrollIndicator={false}>
           <Header back overline="Campus" title="Your college, on Circle." />
@@ -241,8 +259,9 @@ export function CampusScreen() {
   const c = d.me.campus;
   return (
     <View style={styles.root}>
+      <OnboardingBackdrop words={CAMPUS_WORDS} />
       <StatusBar style="light" />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll} stickyHeaderIndices={[1]}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll} stickyHeaderIndices={[2]}>
         <View style={styles.hero}>
           <Image source={{ uri: c.image }} style={styles.fill} contentFit="cover" />
           <View style={[styles.fill, styles.shade]} />
@@ -254,12 +273,20 @@ export function CampusScreen() {
           <OnMedia>
             <Animated.View entering={reduce ? undefined : ZoomIn.springify().damping(16)} style={styles.heroText}>
               <Tag label="Verified student" icon="checkCircle" />
-              <Text style={styles.heroTitle}>{c.short}</Text>
+              <Text style={styles.heroTitle} numberOfLines={1} adjustsFontSizeToFit>
+                {c.short}
+              </Text>
               <Text variant="secondary" tone="secondary">
                 {c.on_circle.toLocaleString()} students on Circle · {c.area}
               </Text>
             </Animated.View>
           </OnMedia>
+        </View>
+
+        <View style={styles.stickers}>
+          <Sticker label={`${c.on_circle.toLocaleString()} on Circle`} tint="pink" tilt={-4} />
+          <Sticker label={count(d.groups.length, 'group')} tint="sky" tilt={3} />
+          <Sticker label={d.fests.length ? count(d.fests.length, 'fest') : 'fests soon'} tint="lilac" tilt={-2} />
         </View>
 
         <View style={styles.sticky}>
@@ -280,11 +307,13 @@ export function CampusScreen() {
               <Tap onPress={() => setNewOpen(true)} style={styles.newGroup} accessibilityRole="button" accessibilityLabel="Create a group">
                 <View style={styles.newGroupInner}>
                   <View style={styles.newIcon}>
-                    <Icon name="plus" size={20} color={color.accent.on} />
+                    <Icon name="plus" size={20} color={color.accent.primary} />
                   </View>
                   <View style={styles.flex}>
-                    <Text variant="title">start a group</Text>
-                    <Text variant="caption" tone="tertiary">
+                    <Text variant="title" style={styles.onAccent}>
+                      start a group
+                    </Text>
+                    <Text variant="caption" style={styles.onAccentSoft}>
                       class, club, sports team, fest squad
                     </Text>
                   </View>
@@ -326,7 +355,28 @@ export function CampusScreen() {
 const styles = themedStyles(() => ({
   root: {
     flex: 1,
-    backgroundColor: color.bg.canvas,
+    backgroundColor: color.bg.base,
+  },
+  stickers: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: space.sm,
+    paddingHorizontal: screenPadding,
+    marginTop: -space.lg,
+    marginBottom: space.sm,
+  },
+  sticker: {
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs + 2,
+    borderRadius: radius.full,
+  },
+  stickerText: {
+    fontFamily: font.black,
+    fontSize: 13,
+    lineHeight: 17,
+    letterSpacing: 0.3,
+    color: color.blur === 'dark' ? color.media.bg : color.media.text,
   },
   flex: {
     flex: 1,
@@ -387,9 +437,12 @@ const styles = themedStyles(() => ({
     gap: space.md,
   },
   hero: {
-    height: 300,
+    height: 320,
     backgroundColor: color.media.bg,
     paddingHorizontal: screenPadding,
+    borderBottomLeftRadius: radius.xl,
+    borderBottomRightRadius: radius.xl,
+    overflow: 'hidden',
   },
   heroText: {
     position: 'absolute',
@@ -412,9 +465,8 @@ const styles = themedStyles(() => ({
   },
   newGroup: {
     borderRadius: radius.lg,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: color.line.strong,
+    backgroundColor: color.accent.primary,
+    transform: [{ rotate: '-1deg' }],
   },
   newGroupInner: {
     flexDirection: 'row',
@@ -428,13 +480,24 @@ const styles = themedStyles(() => ({
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: color.accent.primary,
+    backgroundColor: color.accent.on,
+  },
+  onAccent: {
+    color: color.accent.on,
+  },
+  onAccentSoft: {
+    color: color.accent.on,
+    opacity: 0.75,
   },
   group: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    paddingVertical: space.xs,
+    padding: space.md,
+    borderRadius: radius.lg,
+    backgroundColor: color.glass,
+    borderWidth: hairline,
+    borderColor: color.glassLine,
   },
   groupImg: {
     width: 56,
