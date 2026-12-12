@@ -1,11 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
-import { FlashList } from '@shopify/flash-list';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardAvoidingView, useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
+import { FlashList, type FlashListRef } from '@shopify/flash-list';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
+import Animated, { interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import {
   Avatar,
   Icon,
@@ -39,10 +41,11 @@ import * as Clipboard from 'expo-clipboard';
 import { confirm } from '@/lib/confirm';
 import { SharedCard } from './SharedCard';
 import { IcebreakerPanel } from './IcebreakerPanel';
-import { canEdit, markRead, useChatRealtime, useDeleteMessage, useEditMessage, useMessages, useReact, useSendImage, useSendMessage } from './api';
+import { canEdit, markRead, useChatRealtime, useDeleteMessage, useEditMessage, useMessages, useReact, useSend, useSendImage } from './api';
 import { REACTIONS, type Message } from '@/types/models';
 
 const GROUP_GAP_MS = 10 * 60_000;
+const DOUBLE_TAP_MS = 260;
 
 const fullTime = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -69,6 +72,243 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
+interface RowHandlers {
+  onMenu: (m: Message) => void;
+  onOpenImage: (path: string) => void;
+  onHeart: (m: Message) => void;
+  onRetry: (m: Message) => void;
+  onAnswer: (text: string) => void;
+}
+
+/**
+ * One message. Memoised: typing, a new message or a reaction elsewhere doesn't re-draw it, which
+ * is what keeps the list smooth.
+ */
+const MessageRow = memo(function MessageRow({
+  item,
+  mine,
+  endsGroup,
+  isLastMine,
+  handlers,
+}: {
+  item: Message;
+  mine: boolean;
+  endsGroup: boolean;
+  isLastMine: boolean;
+  handlers: RowHandlers;
+}) {
+  const reduce = useReducedMotion();
+  const lastTap = useRef(0);
+  const heart = useSharedValue(0);
+  const heartStyle = useAnimatedStyle(() => ({ opacity: heart.value, transform: [{ scale: 0.4 + heart.value * 0.8 }] }));
+  const sending = item.status === 'sending';
+  const failed = item.status === 'failed';
+  const reactions = item.message_reactions ?? [];
+
+  const onPress = () => {
+    if (failed) {
+      handlers.onRetry(item);
+      return;
+    }
+    if (item.type === 'image' && item.media_path) {
+      handlers.onOpenImage(item.media_path);
+      return;
+    }
+    // Double tap a message to heart it, like Instagram
+    const now = Date.now();
+    if (now - lastTap.current < DOUBLE_TAP_MS && item.type !== 'deleted' && !sending) {
+      lastTap.current = 0;
+      if (!reduce) heart.value = withSequence(withSpring(1, { damping: 9, stiffness: 320 }), withTiming(0, { duration: 350 }));
+      handlers.onHeart(item);
+    } else lastTap.current = now;
+  };
+
+  const content =
+    item.type === 'deleted' ? (
+      <View style={[styles.bubble, styles.deleted]}>
+        <Text variant="secondary" tone="tertiary" style={styles.italic}>
+          {mine ? 'You deleted this message' : 'This message was deleted'}
+        </Text>
+      </View>
+    ) : item.type === 'image' ? (
+      item.local_uri ? (
+        <View style={[styles.photo, styles.photoFrame]}>
+          <Image source={{ uri: item.local_uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          {sending ? (
+            <View style={styles.photoSending}>
+              <Spinner size={22} />
+            </View>
+          ) : null}
+        </View>
+      ) : (
+        <SignedImage bucket="chat-media" path={item.media_path} style={styles.photo} corner={radius.lg} accessibilityLabel="Photo, tap to open" />
+      )
+    ) : item.type === 'share' && item.body ? (
+      <SharedCard payload={item.body} mine={mine} onAnswer={handlers.onAnswer} />
+    ) : (
+      <View style={[styles.bubble, mine ? styles.mine : styles.theirs, failed && styles.failedBubble]}>
+        <Text variant="body" tone={mine ? 'onAccent' : 'primary'}>
+          {item.body}
+        </Text>
+      </View>
+    );
+
+  const meta = failed
+    ? 'Not delivered · Tap to retry'
+    : sending
+      ? 'Sending…'
+      : `${item.edited_at && item.type !== 'deleted' ? 'edited · ' : ''}${isLastMine && item.read_at ? `Seen ${clockTime(item.read_at)}` : clockTime(item.created_at)}`;
+
+  return (
+    <View style={[styles.messageRow, mine ? styles.mineRow : styles.theirsRow, endsGroup && styles.groupEnd]}>
+      <Pressable
+        onPress={onPress}
+        onLongPress={() => {
+          if (sending || failed) return;
+          haptics.light();
+          handlers.onMenu(item);
+        }}
+        delayLongPress={300}
+        accessibilityHint={failed ? 'Tap to send again' : 'Double tap to heart, long press for more'}
+      >
+        {content}
+        <Animated.View pointerEvents="none" style={[styles.heart, heartStyle]}>
+          <Icon name="heart" size={34} filled color={color.state.danger} />
+        </Animated.View>
+      </Pressable>
+
+      {reactions.length > 0 ? (
+        <View style={styles.reactions} accessibilityLabel={`Reactions: ${reactions.map((r) => r.emoji).join(' ')}`}>
+          <Text variant="caption">
+            {Array.from(new Set(reactions.map((r) => r.emoji))).join(' ')}
+            {reactions.length > 1 ? `  ${reactions.length}` : ''}
+          </Text>
+        </View>
+      ) : null}
+
+      {endsGroup || failed || (mine && isLastMine) ? (
+        <Text variant="caption" tone={failed ? 'danger' : 'tertiary'} style={styles.meta}>
+          {meta}
+        </Text>
+      ) : null}
+    </View>
+  );
+});
+
+/**
+ * The message box owns what you're typing, so a keystroke re-draws only the box, never the
+ * conversation above it.
+ */
+const Composer = memo(function Composer({
+  editing,
+  iceShown,
+  imageBusy,
+  onSend,
+  onEdit,
+  onCancelEdit,
+  onTyping,
+  onPickImage,
+  onToggleIce,
+}: {
+  editing: Message | null;
+  iceShown: boolean;
+  imageBusy: boolean;
+  onSend: (body: string) => void;
+  onEdit: (target: Message, body: string) => void;
+  onCancelEdit: () => void;
+  onTyping: () => void;
+  onPickImage: () => void;
+  onToggleIce: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const [draft, setDraft] = useState('');
+  const input = useRef<TextInput>(null);
+  const { progress } = useReanimatedKeyboardAnimation();
+  const rest = Math.max(insets.bottom, space.sm);
+  // Home-indicator space while the keyboard is down; none above the keyboard (no gap)
+  const pad = useAnimatedStyle(() => ({ paddingBottom: interpolate(progress.value, [0, 1], [rest, space.sm]) }));
+
+  useEffect(() => {
+    if (!editing) return;
+    setDraft(editing.body ?? '');
+    input.current?.focus();
+  }, [editing]);
+
+  const submit = () => {
+    const body = draft.trim();
+    if (!body) return;
+    setDraft('');
+    haptics.light();
+    if (editing) onEdit(editing, body);
+    else onSend(body);
+  };
+
+  const ready = !!draft.trim();
+
+  return (
+    <Animated.View style={pad}>
+      {editing ? (
+        <View style={styles.editBar}>
+          <Icon name="edit" size={16} color={color.text.secondary} />
+          <View style={styles.flex}>
+            <Text variant="caption" tone="secondary">
+              Editing message
+            </Text>
+            <Text variant="secondary" numberOfLines={1}>
+              {editing.body}
+            </Text>
+          </View>
+          <IconButton
+            name="close"
+            onPress={() => {
+              setDraft('');
+              onCancelEdit();
+            }}
+            accessibilityLabel="Cancel editing"
+          />
+        </View>
+      ) : null}
+      <View style={styles.composer}>
+        <View style={styles.inputWrap}>
+          {!ready && !editing ? (
+            <IconButton
+              name="sparkle"
+              onPress={onToggleIce}
+              accessibilityLabel={iceShown ? 'Hide icebreakers' : 'Show icebreakers'}
+              tint={iceShown ? color.accent.text : color.text.secondary}
+            />
+          ) : null}
+          <TextInput
+            ref={input}
+            value={draft}
+            onChangeText={(v) => {
+              setDraft(v);
+              if (v) onTyping();
+            }}
+            placeholder="Message…"
+            placeholderTextColor={color.text.tertiary}
+            selectionColor={color.accent.text}
+            keyboardAppearance={color.blur}
+            multiline
+            maxLength={2000}
+            style={[styles.input, (ready || editing) && styles.inputTyping]}
+            accessibilityLabel="Message"
+          />
+          {ready || editing ? (
+            <Pressable onPress={submit} disabled={!ready} hitSlop={space.sm} style={styles.sendText} accessibilityRole="button" accessibilityLabel={editing ? 'Save edit' : 'Send message'}>
+              <Text variant="bodyMedium" tone="accent">
+                {editing ? 'Save' : 'Send'}
+              </Text>
+            </Pressable>
+          ) : (
+            <IconButton name="image" onPress={onPickImage} disabled={imageBusy} accessibilityLabel="Send a photo" tint={color.text.secondary} />
+          )}
+        </View>
+      </View>
+    </Animated.View>
+  );
+});
+
 export function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -78,29 +318,19 @@ export function ChatScreen() {
   const summary = conversations.data?.find((c) => c.conversation_id === id);
   const photo = useSignedUrl('profile-photos', summary?.photo_path);
   const messages = useMessages(id);
-  const send = useSendMessage(id);
+  const send = useSend(id);
   const sendImage = useSendImage(id);
   const react = useReact(id);
   const edit = useEditMessage(id);
   const remove = useDeleteMessage(id);
   const { otherTyping, notifyTyping } = useChatRealtime(id);
-  const [draft, setDraft] = useState('');
   const [safetyOpen, setSafetyOpen] = useState(false);
   const [menuFor, setMenuFor] = useState<Message | null>(null);
   const [menuMode, setMenuMode] = useState<'actions' | 'info'>('actions');
   const [editing, setEditing] = useState<Message | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
   const [iceOpen, setIceOpen] = useState<boolean | null>(null);
-
-  const pickImage = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
-    if (result.canceled) return;
-    const asset = result.assets[0];
-    sendImage.mutate(
-      { uri: asset.uri, mimeType: asset.mimeType ?? 'image/jpeg' },
-      { onError: (e) => toast(friendlyError(e, "That photo didn't send."), 'danger') },
-    );
-  };
+  const listRef = useRef<FlashListRef<Message>>(null);
 
   useEffect(() => {
     markRead(id).then(() => qc.invalidateQueries({ queryKey: circleKeys.conversations }));
@@ -108,30 +338,70 @@ export function ChatScreen() {
 
   // Oldest → newest for display
   const list = useMemo(() => (messages.data?.pages.flat() ?? []).slice().reverse(), [messages.data]);
-  const lastMineId = useMemo(() => [...list].reverse().find((m) => m.sender_id === me)?.id, [list, me]);
+  const lastMineId = useMemo(() => {
+    for (let i = list.length - 1; i >= 0; i--) if (list[i].sender_id === me) return list[i].id;
+    return undefined;
+  }, [list, me]);
 
-  const sendText = (body: string) => send.mutate(body, { onError: (e) => toast(friendlyError(e, "That message didn't send."), 'danger') });
+  const toBottom = () => requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }));
+
+  // Handlers read the latest state through a ref, so the object (and every row) stays the same
+  const latest = useRef({ send, sendImage, react, list });
+  latest.current = { send, sendImage, react, list };
+  const sendText = useCallback((body: string) => {
+    latest.current.send.send(body, { onError: (e) => toast(friendlyError(e, "That message didn't send."), 'danger') });
+    toBottom();
+  }, []);
+  const handlers = useMemo<RowHandlers>(
+    () => ({
+      onMenu: (m) => {
+        setMenuMode('actions');
+        setMenuFor(m);
+      },
+      onOpenImage: (path) => setViewing(path),
+      onHeart: (m) => {
+        haptics.light();
+        const mine = m.message_reactions?.find((r) => r.user_id === me);
+        // Double tap adds a heart; it never takes one away
+        if (mine?.emoji !== '❤️') latest.current.react.mutate({ message: m, emoji: '❤️' });
+      },
+      onRetry: (m) => {
+        haptics.light();
+        if (m.type === 'image' && m.local_uri) latest.current.sendImage.send({ uri: m.local_uri, mimeType: 'image/jpeg', retryId: m.id });
+        else if (m.body) latest.current.send.send({ body: m.body, type: m.type === 'share' ? 'share' : 'text', retryId: m.id });
+      },
+      onAnswer: sendText,
+    }),
+    [me, sendText],
+  );
+
+  const pickImage = useCallback(async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
+    if (result.canceled) return;
+    const asset = result.assets[0];
+    latest.current.sendImage.send({ uri: asset.uri, mimeType: asset.mimeType ?? 'image/jpeg' }, { onError: (e) => toast(friendlyError(e, "That photo didn't send."), 'danger') });
+    toBottom();
+  }, []);
+
   const sendShare = (payload: string) => {
-    send.mutate({ body: payload, type: 'share' }, { onError: (e) => toast(friendlyError(e, "That didn't send."), 'danger') });
+    send.send({ body: payload, type: 'share' }, { onError: (e) => toast(friendlyError(e, "That didn't send."), 'danger') });
     setIceOpen(false);
+    toBottom();
   };
-  // Icebreakers show by themselves while the chat is still quiet; the bulb toggles them any time
+  // Icebreakers show by themselves while the chat is still quiet; the sparkle toggles them any time
   const quiet = !messages.isPending && list.length < 2;
   const showIce = !!summary && (iceOpen ?? quiet);
 
-  const submit = () => {
-    const body = draft.trim();
-    if (!body) return;
-    setDraft('');
-    if (editing) {
-      const target = editing;
+  const onEdit = useCallback(
+    (target: Message, body: string) => {
       setEditing(null);
       if (body === target.body) return;
       edit.mutate({ id: target.id, body }, { onError: (e) => toast(friendlyError(e, "Couldn't edit that message."), 'danger') });
-      return;
-    }
-    send.mutate(body, { onError: (e) => toast(friendlyError(e, "That message didn't send."), 'danger') });
-  };
+    },
+    [edit],
+  );
+  const onCancelEdit = useCallback(() => setEditing(null), []);
+  const onToggleIce = useCallback(() => setIceOpen((v) => !(v ?? quiet)), [quiet]);
 
   const closeMenu = () => {
     setMenuFor(null);
@@ -141,12 +411,6 @@ export function ChatScreen() {
   const startEdit = (m: Message) => {
     closeMenu();
     setEditing(m);
-    setDraft(m.body ?? '');
-  };
-
-  const cancelEdit = () => {
-    setEditing(null);
-    setDraft('');
   };
 
   const deleteMessage = async (m: Message) => {
@@ -164,76 +428,20 @@ export function ChatScreen() {
     toast('Copied');
   };
 
-  const renderMessage = ({ item, index }: { item: Message; index: number }) => {
-    const mine = item.sender_id === me;
-    const next = list[index + 1];
-    const endsGroup =
-      !next || next.sender_id !== item.sender_id || Date.parse(next.created_at) - Date.parse(item.created_at) > GROUP_GAP_MS;
-    const pending = item.id.startsWith('temp-');
-    const reactions = item.message_reactions ?? [];
-
-    const content =
-      item.type === 'deleted' ? (
-        <View style={[styles.bubble, styles.deleted]}>
-          <Text variant="secondary" tone="tertiary" style={styles.italic}>
-            {mine ? 'You deleted this message' : 'This message was deleted'}
-          </Text>
-        </View>
-      ) : item.type === 'image' ? (
-        <SignedImage bucket="chat-media" path={item.media_path} style={styles.photo} corner={radius.lg} accessibilityLabel="Photo, tap to open" />
-      ) : item.type === 'share' && item.body ? (
-        <SharedCard payload={item.body} mine={mine} onAnswer={sendText} />
-      ) : (
-        <View style={[styles.bubble, mine ? styles.mine : styles.theirs, pending && styles.pending]}>
-          <Text variant="body" tone={mine ? 'onAccent' : 'primary'}>
-            {item.body}
-          </Text>
-        </View>
-      );
-
-    return (
-      <View style={[styles.messageRow, mine ? styles.mineRow : styles.theirsRow, endsGroup && styles.groupEnd]}>
-        <Pressable
-          onPress={item.type === 'image' && item.media_path ? () => setViewing(item.media_path) : undefined}
-          onLongPress={() => {
-            if (pending) return;
-            haptics.light();
-            setMenuMode('actions');
-            setMenuFor(item);
-          }}
-          delayLongPress={300}
-          accessibilityHint="Long press for reactions, edit, delete and info"
-        >
-          {content}
-        </Pressable>
-
-        {reactions.length > 0 ? (
-          <View style={styles.reactions} accessibilityLabel={`Reactions: ${reactions.map((r) => r.emoji).join(' ')}`}>
-            <Text variant="caption">
-              {Array.from(new Set(reactions.map((r) => r.emoji))).join(' ')}
-              {reactions.length > 1 ? `  ${reactions.length}` : ''}
-            </Text>
-          </View>
-        ) : null}
-
-        {endsGroup ? (
-          <Text variant="caption" tone="tertiary" style={styles.meta}>
-            {pending
-              ? 'Sending'
-              : `${item.edited_at && item.type !== 'deleted' ? 'edited · ' : ''}${
-                  item.id === lastMineId && item.read_at ? `Seen ${clockTime(item.read_at)}` : clockTime(item.created_at)
-                }`}
-          </Text>
-        ) : null}
-      </View>
-    );
-  };
+  const renderMessage = useCallback(
+    ({ item, index }: { item: Message; index: number }) => {
+      const next = list[index + 1];
+      const endsGroup = !next || next.sender_id !== item.sender_id || Date.parse(next.created_at) - Date.parse(item.created_at) > GROUP_GAP_MS;
+      return <MessageRow item={item} mine={item.sender_id === me} endsGroup={endsGroup} isLastMine={item.id === lastMineId} handlers={handlers} />;
+    },
+    [list, me, lastMineId, handlers],
+  );
 
   return (
-    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.root} edges={['top']}>
       <StatusBar style={color.statusBar} />
       <View style={styles.header}>
-        <IconButton name="back" onPress={() => router.back()} accessibilityLabel="Back" />
+        <IconButton name="back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/chats'))} accessibilityLabel="Back" />
         <Pressable
           style={styles.who}
           onPress={() => summary && router.push({ pathname: '/user/[id]', params: { id: summary.user_id } })}
@@ -242,12 +450,12 @@ export function ChatScreen() {
         >
           <Avatar size={36} uri={photo.data} initial={summary?.first_name ?? ''} />
           <View style={styles.whoText}>
-            <Text numberOfLines={1} variant="bodyMedium">{summary?.first_name ?? ''}</Text>
-            {otherTyping ? (
-              <Text variant="caption" tone="secondary">
-                typing…
-              </Text>
-            ) : null}
+            <Text numberOfLines={1} variant="bodyMedium">
+              {summary?.first_name ?? ''}
+            </Text>
+            <Text variant="caption" tone="secondary" numberOfLines={1}>
+              {otherTyping ? 'typing…' : 'in your Circle'}
+            </Text>
           </View>
         </Pressable>
         <IconButton name="more" onPress={() => setSafetyOpen(true)} accessibilityLabel="More options" />
@@ -268,12 +476,15 @@ export function ChatScreen() {
           </View>
         ) : (
           <FlashList
+            ref={listRef}
             data={list}
             keyExtractor={(m) => m.id}
             renderItem={renderMessage}
+            getItemType={(m) => m.type}
             contentContainerStyle={styles.messages}
             maintainVisibleContentPosition={{ startRenderingFromBottom: true, autoscrollToBottomThreshold: 0.2 }}
-            extraData={lastMineId}
+            keyboardDismissMode="interactive"
+            keyboardShouldPersistTaps="handled"
             onStartReached={() => {
               if (messages.hasNextPage && !messages.isFetchingNextPage) messages.fetchNextPage();
             }}
@@ -320,60 +531,17 @@ export function ChatScreen() {
           />
         ) : null}
 
-        {editing ? (
-          <View style={styles.editBar}>
-            <Icon name="edit" size={16} color={color.text.secondary} />
-            <View style={styles.flex}>
-              <Text variant="caption" tone="secondary">
-                Editing message
-              </Text>
-              <Text variant="secondary" numberOfLines={1}>
-                {editing.body}
-              </Text>
-            </View>
-            <IconButton name="close" onPress={cancelEdit} accessibilityLabel="Cancel editing" />
-          </View>
-        ) : null}
-
-        <View style={styles.composer}>
-          <IconButton
-            name="sparkle"
-            onPress={() => setIceOpen(!showIce)}
-            accessibilityLabel={showIce ? 'Hide icebreakers' : 'Show icebreakers'}
-            tint={showIce ? color.accent.text : color.text.secondary}
-          />
-          <IconButton
-            name="image"
-            onPress={pickImage}
-            disabled={sendImage.isPending}
-            accessibilityLabel="Send a photo"
-            tint={color.text.secondary}
-          />
-          <TextInput
-            value={draft}
-            onChangeText={(v) => {
-              setDraft(v);
-              if (v) notifyTyping();
-            }}
-            placeholder="Message"
-            placeholderTextColor={color.text.tertiary}
-            selectionColor={color.accent.text}
-            keyboardAppearance={color.blur}
-            multiline
-            maxLength={2000}
-            style={styles.input}
-            accessibilityLabel="Message"
-          />
-          <Pressable
-            onPress={submit}
-            disabled={!draft.trim()}
-            accessibilityRole="button"
-            accessibilityLabel={editing ? 'Save edit' : 'Send message'}
-            style={[styles.send, !draft.trim() && styles.sendOff]}
-          >
-            <Icon name={editing ? 'check' : 'send'} size={20} color={draft.trim() ? color.accent.on : color.text.tertiary} />
-          </Pressable>
-        </View>
+        <Composer
+          editing={editing}
+          iceShown={showIce}
+          imageBusy={false}
+          onSend={sendText}
+          onEdit={onEdit}
+          onCancelEdit={onCancelEdit}
+          onTyping={notifyTyping}
+          onPickImage={pickImage}
+          onToggleIce={onToggleIce}
+        />
       </KeyboardAvoidingView>
 
       <Sheet visible={!!menuFor} onClose={closeMenu} title={menuMode === 'info' ? 'Message info' : undefined}>
@@ -435,13 +603,7 @@ export function ChatScreen() {
       <ImageViewer bucket="chat-media" path={viewing} onClose={() => setViewing(null)} caption={summary?.first_name} />
 
       {summary ? (
-        <SafetySheet
-          visible={safetyOpen}
-          onClose={() => setSafetyOpen(false)}
-          userId={summary.user_id}
-          name={summary.first_name}
-          connected
-        />
+        <SafetySheet visible={safetyOpen} onClose={() => setSafetyOpen(false)} userId={summary.user_id} name={summary.first_name} connected />
       ) : null}
     </SafeAreaView>
   );
@@ -491,23 +653,8 @@ const styles = themedStyles(() => ({
     gap: space.sm,
     alignItems: 'center',
   },
-  emptyEmoji: {
-    fontSize: 48,
-    lineHeight: 58,
-  },
-  send: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: color.accent.primary,
-  },
-  sendOff: {
-    backgroundColor: color.fill.secondary,
-  },
   messageRow: {
-    marginBottom: space.xs,
+    marginBottom: 3,
   },
   groupEnd: {
     marginBottom: space.lg,
@@ -519,25 +666,47 @@ const styles = themedStyles(() => ({
     alignItems: 'flex-start',
   },
   bubble: {
-    maxWidth: '80%',
+    maxWidth: '78%',
     borderRadius: radius.xl,
-    paddingVertical: space.md,
+    paddingVertical: space.sm + 2,
     paddingHorizontal: space.lg,
   },
   mine: {
     backgroundColor: color.accent.primary,
-    borderBottomRightRadius: 6,
   },
   theirs: {
     backgroundColor: color.bg.raised,
-    borderBottomLeftRadius: 6,
   },
-  pending: {
-    opacity: 0.6,
+  failedBubble: {
+    opacity: 0.55,
   },
   photo: {
     width: 220,
     height: 275,
+  },
+  photoFrame: {
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+    backgroundColor: color.bg.raised,
+  },
+  photoSending: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: color.media.dim,
+  },
+  heart: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   deleted: {
     borderWidth: hairline,
@@ -615,26 +784,37 @@ const styles = themedStyles(() => ({
     marginHorizontal: space.xs,
   },
   composer: {
+    paddingHorizontal: space.md,
+    paddingTop: space.sm,
+  },
+  // One rounded field holding the buttons, like Instagram's message box
+  inputWrap: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    gap: space.sm,
-    paddingHorizontal: screenPadding,
-    paddingTop: space.sm,
-    paddingBottom: space.sm,
+    minHeight: 48,
+    borderRadius: radius.full,
+    backgroundColor: color.bg.raised,
+    borderWidth: hairline,
+    borderColor: color.line.subtle,
+    paddingHorizontal: space.xs,
   },
   input: {
     flex: 1,
     maxHeight: 120,
-    minHeight: 44,
+    minHeight: 46,
     ...typeScale.body,
     color: color.text.primary,
-    backgroundColor: color.bg.raised,
-    borderWidth: 1,
-    borderColor: color.line.subtle,
-    borderRadius: radius.xl,
-    paddingHorizontal: space.lg,
-    paddingTop: space.sm + space.xs,
-    paddingBottom: space.sm + space.xs,
+    paddingHorizontal: space.sm,
+    paddingTop: space.md,
+    paddingBottom: space.md,
     outlineWidth: 0,
+  },
+  inputTyping: {
+    paddingLeft: space.md,
+  },
+  sendText: {
+    height: 46,
+    justifyContent: 'center',
+    paddingHorizontal: space.md,
   },
 }));

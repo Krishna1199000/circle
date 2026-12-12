@@ -183,6 +183,10 @@ export interface Message {
   edited_at?: string | null;
   deleted_at?: string | null;
   message_reactions?: { user_id: string; emoji: Reaction }[];
+  /** On this phone only, while a message you sent is on its way (or didn't make it) */
+  status?: 'sending' | 'failed';
+  /** On this phone only: the photo you're sending, shown before (and after) it uploads */
+  local_uri?: string;
 }
 
 // ── Posts & reels ──

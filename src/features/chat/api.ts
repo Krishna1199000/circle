@@ -35,44 +35,60 @@ export function useMessages(conversationId: string) {
   });
 }
 
-function upsertMessage(pages: Pages | undefined, message: Message, replaceId?: string): Pages | undefined {
+/**
+ * Adds or updates one message. Only the message that changed gets a new object, so the list
+ * re-draws just that bubble.
+ */
+function upsertMessage(pages: Pages | undefined, message: Message): Pages | undefined {
   if (!pages) return pages;
-  const exists = pages.pages.some((p) => p.some((m) => m.id === message.id));
-  // Realtime rows arrive without the joined reactions — keep the ones we already have
-  const next = pages.pages.map((page) =>
-    page.map((m) =>
-      m.id === message.id || (replaceId && m.id === replaceId)
-        ? { ...m, ...message, message_reactions: message.message_reactions ?? m.message_reactions }
-        : m,
-    ),
-  );
-  if (!exists && !next.some((p) => p.some((m) => m.id === message.id))) {
-    next[0] = [message, ...(next[0] ?? [])];
-  }
+  let found = false;
+  const next = pages.pages.map((page) => {
+    const i = page.findIndex((m) => m.id === message.id);
+    if (i < 0) return page;
+    found = true;
+    const prev = page[i];
+    const copy = page.slice();
+    // Realtime rows arrive without the joined reactions, and without our local status: keep what we had
+    copy[i] = {
+      ...prev,
+      ...message,
+      message_reactions: message.message_reactions ?? prev.message_reactions,
+      status: 'status' in message ? message.status : undefined,
+    };
+    return copy;
+  });
+  if (!found) next[0] = [message, ...(next[0] ?? [])];
   return { ...pages, pages: next };
 }
 
 /** Plain text, or a share payload ("meme:<id>", "tot:<id>", "wave") rendered as a card */
-export type OutgoingMessage = string | { body: string; type: 'text' | 'share' };
+export type OutgoingMessage = string | { body: string; type: 'text' | 'share'; retryId?: string };
 
+/**
+ * Sends straight away on screen. The message's id is made here, so the copy that comes back
+ * over Realtime and the server's reply both land on the same bubble (never a duplicate). If it
+ * fails, the bubble stays with "Not delivered" and a tap sends it again.
+ */
 export function useSendMessage(conversationId: string) {
   const qc = useQueryClient();
   const userId = useUserId();
   return useMutation({
-    mutationFn: async (input: OutgoingMessage) => {
+    mutationFn: async ({ id, input }: { id: string; input: OutgoingMessage }) => {
       const { body, type } = typeof input === 'string' ? { body: input, type: 'text' as const } : input;
       const { data, error } = await supabase
         .from('messages')
-        .insert({ conversation_id: conversationId, sender_id: userId, type, body })
+        .insert({ id, conversation_id: conversationId, sender_id: userId, type, body })
         .select(COLUMNS)
         .single();
+      // Already there (a retry after the first try actually landed): that's a success
+      if (error?.code === '23505') return null;
       if (error) throw error;
       return data as Message;
     },
-    onMutate: (input) => {
+    onMutate: ({ id, input }) => {
       const { body, type } = typeof input === 'string' ? { body: input, type: 'text' as const } : input;
       const temp: Message = {
-        id: `temp-${Crypto.randomUUID()}`,
+        id,
         conversation_id: conversationId,
         sender_id: userId ?? '',
         type,
@@ -80,20 +96,46 @@ export function useSendMessage(conversationId: string) {
         media_path: null,
         created_at: new Date().toISOString(),
         read_at: null,
+        status: 'sending',
       };
       qc.setQueryData<Pages>(messagesKey(conversationId), (pages) => upsertMessage(pages, temp));
-      return { tempId: temp.id };
     },
-    onSuccess: (message, _body, ctx) => {
-      qc.setQueryData<Pages>(messagesKey(conversationId), (pages) => upsertMessage(pages, message, ctx?.tempId));
+    onSuccess: (message, { id }) => {
+      qc.setQueryData<Pages>(messagesKey(conversationId), (pages) =>
+        message ? upsertMessage(pages, { ...message, status: undefined }) : patchPages(pages, id, { status: undefined }),
+      );
       qc.invalidateQueries({ queryKey: circleKeys.conversations });
     },
-    onError: (_e, _body, ctx) => {
-      qc.setQueryData<Pages>(messagesKey(conversationId), (pages) =>
-        pages ? { ...pages, pages: pages.pages.map((p) => p.filter((m) => m.id !== ctx?.tempId)) } : pages,
-      );
+    onError: (_e, { id }) => {
+      qc.setQueryData<Pages>(messagesKey(conversationId), (pages) => patchPages(pages, id, { status: 'failed' }));
     },
   });
+}
+
+/** Wraps useSendMessage so callers just pass the text (or share payload). */
+export function useSend(conversationId: string) {
+  const send = useSendMessage(conversationId);
+  return {
+    ...send,
+    send: (input: OutgoingMessage, opts?: { onError?: (e: unknown) => void }) => {
+      const id = (typeof input !== 'string' && input.retryId) || Crypto.randomUUID();
+      send.mutate({ id, input }, { onError: opts?.onError });
+    },
+  };
+}
+
+function patchPages(pages: Pages | undefined, id: string, patch: Partial<Message>): Pages | undefined {
+  if (!pages) return pages;
+  return {
+    ...pages,
+    pages: pages.pages.map((p) => {
+      const i = p.findIndex((m) => m.id === id);
+      if (i < 0) return p;
+      const copy = p.slice();
+      copy[i] = { ...p[i], ...patch };
+      return copy;
+    }),
+  };
 }
 
 export async function markRead(conversationId: string) {
@@ -121,15 +163,30 @@ export function useChatRealtime(conversationId: string) {
         (payload) => {
           const message = payload.new as Message;
           if (!message?.id) return;
-          qc.setQueryData<Pages>(messagesKey(conversationId), (pages) => upsertMessage(pages, message));
+          qc.setQueryData<Pages>(messagesKey(conversationId), (pages) => upsertMessage(pages, { ...message, status: undefined }));
           if (payload.eventType === 'INSERT' && message.sender_id !== userId) {
             setOtherTyping(false);
             markRead(conversationId).then(() => qc.invalidateQueries({ queryKey: circleKeys.conversations }));
           }
         },
       )
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'message_reactions' }, () => {
-        qc.invalidateQueries({ queryKey: messagesKey(conversationId) });
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'message_reactions' }, (payload) => {
+        // Re-read just that message's reactions instead of reloading the whole chat
+        const messageId =
+          (payload.new as { message_id?: string } | null)?.message_id ?? (payload.old as { message_id?: string } | null)?.message_id;
+        if (!messageId) {
+          qc.invalidateQueries({ queryKey: messagesKey(conversationId) });
+          return;
+        }
+        const pages = qc.getQueryData<Pages>(messagesKey(conversationId));
+        if (!pages?.pages.some((p) => p.some((m) => m.id === messageId))) return;
+        supabase
+          .from('message_reactions')
+          .select('user_id, emoji')
+          .eq('message_id', messageId)
+          .then(({ data }) => {
+            if (data) qc.setQueryData<Pages>(messagesKey(conversationId), (pg) => patchPages(pg, messageId, { message_reactions: data as Message['message_reactions'] }));
+          });
       })
       .on('broadcast', { event: 'typing' }, ({ payload }) => {
         if ((payload as { userId?: string }).userId === userId) return;
@@ -161,8 +218,8 @@ export function useChatRealtime(conversationId: string) {
 export function useSendImage(conversationId: string) {
   const qc = useQueryClient();
   const userId = useUserId();
-  return useMutation({
-    mutationFn: async ({ uri, mimeType }: { uri: string; mimeType: string }) => {
+  const mutation = useMutation({
+    mutationFn: async ({ id, uri, mimeType }: { id: string; uri: string; mimeType: string }) => {
       if (!userId) throw new Error('not_authenticated');
       const path = await uploadFile({
         bucket: 'chat-media',
@@ -172,7 +229,7 @@ export function useSendImage(conversationId: string) {
       });
       const { data, error } = await supabase
         .from('messages')
-        .insert({ conversation_id: conversationId, sender_id: userId, type: 'image', media_path: path })
+        .insert({ id, conversation_id: conversationId, sender_id: userId, type: 'image', media_path: path })
         .select(COLUMNS)
         .single();
       if (error) {
@@ -181,11 +238,35 @@ export function useSendImage(conversationId: string) {
       }
       return data as Message;
     },
+    // The photo shows in the chat at once, from the phone, while it uploads
+    onMutate: ({ id, uri }) => {
+      const temp: Message = {
+        id,
+        conversation_id: conversationId,
+        sender_id: userId ?? '',
+        type: 'image',
+        body: null,
+        media_path: null,
+        local_uri: uri,
+        created_at: new Date().toISOString(),
+        read_at: null,
+        status: 'sending',
+      };
+      qc.setQueryData<Pages>(messagesKey(conversationId), (pages) => upsertMessage(pages, temp));
+    },
     onSuccess: (message) => {
-      qc.setQueryData<Pages>(messagesKey(conversationId), (pages) => upsertMessage(pages, message));
+      qc.setQueryData<Pages>(messagesKey(conversationId), (pages) => upsertMessage(pages, { ...message, status: undefined }));
       qc.invalidateQueries({ queryKey: circleKeys.conversations });
     },
+    onError: (_e, { id }) => {
+      qc.setQueryData<Pages>(messagesKey(conversationId), (pages) => patchPages(pages, id, { status: 'failed' }));
+    },
   });
+  return {
+    ...mutation,
+    send: (file: { uri: string; mimeType: string; retryId?: string }, opts?: { onError?: (e: unknown) => void }) =>
+      mutation.mutate({ id: file.retryId ?? Crypto.randomUUID(), uri: file.uri, mimeType: file.mimeType }, { onError: opts?.onError }),
+  };
 }
 
 /** One reaction per person per message; choosing the same one again removes it. */
@@ -227,9 +308,7 @@ export const canEdit = (m: Message, me: string | null | undefined) =>
   m.sender_id === me && m.type === 'text' && Date.now() - Date.parse(m.created_at) < EDIT_WINDOW_MS;
 
 function patchMessage(qc: ReturnType<typeof useQueryClient>, conversationId: string, id: string, patch: Partial<Message>) {
-  qc.setQueryData<Pages>(messagesKey(conversationId), (pages) =>
-    pages ? { ...pages, pages: pages.pages.map((p) => p.map((m) => (m.id === id ? { ...m, ...patch } : m))) } : pages,
-  );
+  qc.setQueryData<Pages>(messagesKey(conversationId), (pages) => patchPages(pages, id, patch));
 }
 
 export function useEditMessage(conversationId: string) {
