@@ -10,6 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { IconButton, StateView, Text, color, radius, screenPadding, space, Spinner, themedStyles } from '@/ui';
 import { openSnap, reportSnapScreenshot, snapKeys } from './api';
+import { FilterLayer } from './filters';
 
 const PHOTO_SECONDS = 10;
 
@@ -22,7 +23,7 @@ export function SnapViewerScreen() {
   const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
   const router = useRouter();
   const qc = useQueryClient();
-  const [media, setMedia] = useState<{ url: string; media_type: 'photo' | 'video' } | null>(null);
+  const [media, setMedia] = useState<{ url: string; media_type: 'photo' | 'video'; filter?: string | null } | null>(null);
   const [phase, setPhase] = useState<'ready' | 'loading' | 'showing' | 'gone'>('ready');
   const finished = useRef(false);
   const progress = useSharedValue(0);
@@ -103,6 +104,7 @@ export function SnapViewerScreen() {
           <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />
         )
       ) : null}
+      {media && phase === 'showing' ? <FilterLayer filter={media.filter} /> : null}
 
       <SafeAreaView style={styles.overlay} edges={['top', 'bottom']} pointerEvents="box-none">
         <View style={styles.track}>

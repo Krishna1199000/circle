@@ -37,6 +37,17 @@ export function useStories() {
 export interface Capture {
   uri: string;
   type: 'photo' | 'video';
+  /** From the gallery rather than the camera; its own type (png, mov…) */
+  mimeType?: string;
+  filter?: string | null;
+}
+
+/** The database hasn't been given the filter parameter yet (older schema): call without it. */
+const missingParam = (e: { code?: string; message?: string } | null) => !!e && (e.code === 'PGRST202' || /function .* does not exist|Could not find the function/i.test(e.message ?? ''));
+
+function contentTypeOf(capture: Capture) {
+  if (capture.mimeType && /^(image\/(jpeg|png)|video\/(mp4|quicktime))$/.test(capture.mimeType)) return capture.mimeType;
+  return capture.type === 'photo' ? 'image/jpeg' : 'video/mp4';
 }
 
 export function useSendSnap() {
@@ -45,32 +56,58 @@ export function useSendSnap() {
   return useMutation({
     mutationFn: async ({ capture, recipients, toStory }: { capture: Capture; recipients: string[]; toStory: boolean }) => {
       if (!userId) throw new Error('not_authenticated');
-      const contentType = capture.type === 'photo' ? 'image/jpeg' : 'video/mp4';
+      const contentType = contentTypeOf(capture);
+      const filter = capture.filter ?? null;
 
-      if (recipients.length > 0) {
-        const key = await uploadFile({ bucket: 'snaps', folder: userId, uri: capture.uri, contentType });
-        const { error } = await supabase.rpc('send_snap', {
-          media_key: key,
-          snap_media_type: capture.type,
-          recipients,
-        });
-        if (error) throw error;
-      }
-
-      if (toStory) {
-        const key = await uploadFile({ bucket: 'stories', folder: userId, uri: capture.uri, contentType });
-        const { error } = await supabase.rpc('post_story', { media_key: key, story_media_type: capture.type });
-        if (error) throw error;
-      }
+      // Both uploads at once: a story and a snap of the same video shouldn't take twice as long
+      await Promise.all([
+        recipients.length > 0
+          ? (async () => {
+              const key = await uploadFile({ bucket: 'snaps', folder: userId, uri: capture.uri, contentType });
+              let { error } = await supabase.rpc('send_snap', { media_key: key, snap_media_type: capture.type, recipients, snap_filter: filter });
+              if (missingParam(error)) ({ error } = await supabase.rpc('send_snap', { media_key: key, snap_media_type: capture.type, recipients }));
+              if (error) throw error;
+            })()
+          : null,
+        toStory
+          ? (async () => {
+              const key = await uploadFile({ bucket: 'stories', folder: userId, uri: capture.uri, contentType });
+              let { error } = await supabase.rpc('post_story', { media_key: key, story_media_type: capture.type, story_filter: filter });
+              if (missingParam(error)) ({ error } = await supabase.rpc('post_story', { media_key: key, story_media_type: capture.type }));
+              if (error) throw error;
+            })()
+          : null,
+      ]);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: snapKeys.stories }),
   });
 }
 
+export interface StoryViewer {
+  user_id: string;
+  first_name: string;
+  photo_path: string | null;
+  viewed_at: string;
+}
+
+/** Who has seen one of your stories. Empty until the story_filters migration is in. */
+export function useStoryViewers(storyId: string | null) {
+  return useQuery({
+    queryKey: ['stories', 'viewers', storyId],
+    enabled: !!storyId,
+    queryFn: async (): Promise<StoryViewer[]> => {
+      const { data, error } = await supabase.rpc('story_viewers', { story: storyId });
+      if (missingParam(error)) return [];
+      if (error) throw error;
+      return (data ?? []) as StoryViewer[];
+    },
+  });
+}
+
 /** One view only: the server marks it opened and returns a URL that lives for 60 seconds. */
-export async function openSnap(snapId: string): Promise<{ url: string; media_type: 'photo' | 'video' } | null> {
+export async function openSnap(snapId: string): Promise<{ url: string; media_type: 'photo' | 'video'; filter?: string | null } | null> {
   try {
-    const data = await invoke<{ url: string; media_type: 'photo' | 'video' }>('open-snap', { snap_id: snapId });
+    const data = await invoke<{ url: string; media_type: 'photo' | 'video'; filter?: string | null }>('open-snap', { snap_id: snapId });
     return data?.url ? data : null;
   } catch {
     return null;

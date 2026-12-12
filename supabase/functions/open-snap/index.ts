@@ -15,7 +15,8 @@ Deno.serve(async (req) => {
   const admin = adminClient();
   const { data: snap } = await admin
     .from('snaps')
-    .select('id, sender_id, media_key, media_type, expires_at')
+    // '*' so this keeps working whether or not the filter column has been added yet
+    .select('*')
     .eq('id', snap_id)
     .maybeSingle();
   if (!snap || Date.parse(snap.expires_at as string) < Date.now()) return json({ error: 'snap_gone' }, 410);
@@ -34,5 +35,5 @@ Deno.serve(async (req) => {
   const { data: signed, error } = await admin.storage.from('snaps').createSignedUrl(snap.media_key as string, 60);
   if (error || !signed) return json({ error: 'snap_gone' }, 410);
 
-  return json({ url: signed.signedUrl, media_type: snap.media_type });
+  return json({ url: signed.signedUrl, media_type: snap.media_type, filter: (snap.filter as string | null | undefined) ?? null });
 });

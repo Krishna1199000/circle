@@ -237,6 +237,10 @@ export interface StoryItem {
   media_key: string;
   media_type: 'photo' | 'video';
   created_at: string;
+  /** Colour filter it was shared with (see snaps/filters.ts) */
+  filter?: string | null;
+  /** How many people have seen it: only present on your own stories */
+  views?: number | null;
 }
 
 export interface StoryGroup {
