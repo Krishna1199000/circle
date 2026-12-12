@@ -89,8 +89,8 @@ export function NightBackdrop() {
         <Slide key={n} source={p} on={n === i} reduce={reduce} />
       ))}
       <EasedGradient colors={color.media.topFade} style={styles.topFade} />
-      <Marquee words="CLUBS â€¢ GIGS â€¢ HOUSE PARTIES â€¢ ROOFTOPS â€¢ AFTERS â€¢ " speed={42} style={styles.stripA} />
-      <Marquee words="WHO'S OUT TONIGHT? â€¢ WHO'S OUT TONIGHT? â€¢ " speed={30} reverse style={styles.stripB} />
+      <Marquee words="CLUBS • GIGS • HOUSE PARTIES • ROOFTOPS • AFTERS • " speed={42} style={styles.stripA} />
+      <Marquee words="WHO'S OUT TONIGHT? • WHO'S OUT TONIGHT? • " speed={30} reverse style={styles.stripB} />
       <EasedGradient colors={color.media.heavyFade} style={styles.bottomFade} />
     </View>
   );

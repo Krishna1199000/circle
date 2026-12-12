@@ -9,6 +9,7 @@ import { Button, Header, Screen, Text, color, space, toast, themedStyles } from 
 import { errorCode, friendlyError } from '@/lib/errors';
 import { profileKey } from '@/features/auth/session';
 import { completeOnboarding } from './api';
+import { OnboardingBackdrop } from './OnboardingBackdrop';
 
 const SIZE = 220;
 
@@ -51,27 +52,33 @@ export function LocationScreen() {
   };
 
   return (
-    <Screen
-      footer={
-        <View style={styles.footer}>
-          <Button title="Allow location" onPress={() => finish('allow')} loading={busy === 'allow'} disabled={busy !== null} />
-          <Button title="Not now" variant="ghost" size="md" onPress={() => finish('skip')} disabled={busy !== null} />
-        </View>
-      }
-    >
-      <Header back />
-      <Animated.View entering={FadeIn.duration(600)} style={styles.visual}>
-        <Rings />
-      </Animated.View>
-      <Text variant="h1">Circle works best when it knows where you are.</Text>
-      <Text variant="body" tone="secondary" style={styles.body}>
-        We never show your exact location, only roughly how far away you are.
-      </Text>
-    </Screen>
+    <View style={styles.page}>
+      <OnboardingBackdrop />
+      <Screen
+        footer={
+          <View style={styles.footer}>
+            <Button title="Allow location" onPress={() => finish('allow')} loading={busy === 'allow'} disabled={busy !== null} />
+            <Button title="Not now" variant="ghost" size="md" onPress={() => finish('skip')} disabled={busy !== null} />
+          </View>
+        }
+      >
+        <Header back />
+        <Animated.View entering={FadeIn.duration(600)} style={styles.visual}>
+          <Rings />
+        </Animated.View>
+        <Text variant="h1">Circle works best when it knows where you are.</Text>
+        <Text variant="body" tone="secondary" style={styles.body}>
+          We never show your exact location, only roughly how far away you are.
+        </Text>
+      </Screen>
+    </View>
   );
 }
 
 const styles = themedStyles(() => ({
+  page: {
+    flex: 1,
+  },
   visual: {
     alignItems: 'flex-start',
     marginTop: space.xl,

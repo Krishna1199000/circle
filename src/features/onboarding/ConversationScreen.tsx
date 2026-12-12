@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
-import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeInDown, FadeInRight, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
@@ -33,6 +33,7 @@ import { ChoiceComposer } from './composers/ChoiceComposer';
 import { SliderComposer } from './composers/SliderComposer';
 import { PhotosComposer } from './composers/PhotosComposer';
 import { PhotoStrip } from './PhotoStrip';
+import { OnboardingBackdrop } from './OnboardingBackdrop';
 import type { AnswerValue, OnboardingQuestion } from '@/types/models';
 
 type Item =
@@ -227,6 +228,7 @@ export function ConversationScreen() {
   if (questionsQuery.isError || answersQuery.isError || photosQuery.isError) {
     return (
       <SafeAreaView style={styles.root}>
+        <OnboardingBackdrop />
         <View style={styles.padded}>
           <StateView
             icon="chat"
@@ -246,6 +248,7 @@ export function ConversationScreen() {
 
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+      <OnboardingBackdrop />
       <StatusBar style={color.statusBar} />
       <ProgressLine progress={progress} />
 
@@ -270,7 +273,7 @@ export function ConversationScreen() {
               return (
                 <Animated.View
                   key={item.id}
-                  entering={item.animate && !reduce ? FadeInDown.duration(420) : undefined}
+                  entering={item.animate && !reduce ? FadeInDown.duration(560).easing(Easing.out(Easing.cubic)) : undefined}
                   style={styles.circleLine}
                 >
                   <Text variant="h2">{fillTemplate(item.template, { first_name: firstName })}</Text>
@@ -284,7 +287,7 @@ export function ConversationScreen() {
             return (
               <Animated.View
                 key={item.id}
-                entering={item.animate && !reduce ? FadeIn.duration(280) : undefined}
+                entering={item.animate && !reduce ? FadeInRight.springify().damping(20).stiffness(180) : undefined}
                 style={styles.answerRow}
               >
                 <Pressable
@@ -320,7 +323,7 @@ export function ConversationScreen() {
               <Button title="Continue" onPress={() => router.push('/onboarding/location')} />
             </Animated.View>
           ) : composerQuestion ? (
-            <Animated.View key={`${composerQuestion.key}-${editingKey ?? 'ask'}`} entering={reduce ? undefined : FadeInDown.duration(360)}>
+            <Animated.View key={`${composerQuestion.key}-${editingKey ?? 'ask'}`} entering={reduce ? undefined : FadeInDown.duration(460).easing(Easing.out(Easing.cubic))}>
               {editingKey ? (
                 <View style={styles.editingBar}>
                   <Text variant="caption" tone="secondary">
@@ -384,7 +387,7 @@ function Composer({
 const styles = themedStyles(() => ({
   root: {
     flex: 1,
-    backgroundColor: color.bg.canvas,
+    backgroundColor: color.bg.base,
   },
   flex: {
     flex: 1,

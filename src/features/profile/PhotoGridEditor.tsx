@@ -37,7 +37,15 @@ export function PhotoGridEditor({ maxCount = 6, minCount = 2 }: Props) {
     const next = list.length ? Math.max(...list.map((p) => p.position)) + 1 : 0;
     add.mutate(
       { uri: asset.uri, mimeType: asset.mimeType ?? 'image/jpeg', position: next },
-      { onError: (e) => toast(friendlyError(e, "That photo didn't upload. Try another?"), 'danger') },
+      {
+        onError: (e) =>
+          toast(
+            e instanceof Error && e.message === 'ai_photo'
+              ? 'That photo looks AI-generated. Add a real photo of you.'
+              : friendlyError(e, "That photo didn't upload. Try another?"),
+            'danger',
+          ),
+      },
     );
   };
 

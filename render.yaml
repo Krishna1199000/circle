@@ -28,5 +28,10 @@ services:
       # Video memes: a free app from reddit.com/prefs/apps (secret only for a "script" app)
       - key: REDDIT_CLIENT_ID
         sync: false
+      # Turns away AI-generated profile photos (sightengine.com, free plan): API user + secret
+      - key: SIGHTENGINE_USER
+        sync: false
+      - key: SIGHTENGINE_SECRET
+        sync: false
       - key: REDDIT_CLIENT_SECRET
         sync: false

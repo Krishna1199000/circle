@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { uploadFile } from '@/lib/media';
+import { invoke } from '@/lib/rpc';
 import { useUserId, profileKey } from '@/features/auth/session';
 import type { AnswerValue, OnboardingQuestion, ProfilePhoto } from '@/types/models';
 
@@ -84,6 +85,10 @@ export function useAddPhoto() {
         await supabase.storage.from('profile-photos').remove([path]);
         throw error;
       }
+      // Real photos only: the server removes one that looks AI-generated. If the check itself
+      // can't run (offline, server not updated yet), the photo stays.
+      const check = await invoke<{ rejected: boolean }>('check-photo', { path }).catch(() => null);
+      if (check?.rejected) throw new Error('ai_photo');
     },
     onSettled: () => qc.invalidateQueries({ queryKey: photosKey }),
   });

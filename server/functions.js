@@ -14,7 +14,7 @@ const ts = require('typescript');
 
 const ROOT = path.join(__dirname, '..', 'supabase', 'functions');
 /** Functions the app calls directly. Internal ones (push, media-cleanup) stay database-triggered. */
-const PUBLIC = new Set(['claim-badge', 'open-snap', 'delete-account', 'memories', 'sync-venues']);
+const PUBLIC = new Set(['claim-badge', 'open-snap', 'delete-account', 'memories', 'sync-venues', 'check-photo']);
 
 const ENV = {
   SUPABASE_URL: () => process.env.EXPO_PUBLIC_SUPABASE_URL,
