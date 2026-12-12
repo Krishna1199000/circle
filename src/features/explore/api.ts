@@ -1,6 +1,7 @@
 import { Platform, Share } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { rpc } from '@/lib/rpc';
 import { supabase } from '@/lib/supabase';
 import { env } from '@/lib/env';
@@ -77,53 +78,75 @@ async function settle<T>(label: string, p: Promise<T>, fallback: T): Promise<{ v
 
 const sameDay = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
 
-async function fetchHome(city: string, fix: Fix): Promise<ExploreHome> {
-  const venues = (section: string) => liveGet<{ items: Venue[] }>(placesPath(section, city, fix)).then((r) => r?.items ?? null);
-  const [events, artists, globalArtists, movies, clubs, dining, outdoor, celebrations, parties] = await Promise.all([
-    settle('events', liveConcerts(city), null),
-    settle('artists', fetchTrendingArtists('india'), null),
-    settle('global artists', fetchTrendingArtists('global'), null),
-    settle('movies', liveGet<{ now_playing: Movie[]; upcoming: Movie[] }>('movies'), null),
-    settle('clubs', venues('clubs'), null),
-    settle('dining', venues('dining'), null),
-    settle('outdoor', venues('outdoor'), null),
-    settle('celebrations', venues('celebrations'), null),
-    settle('parties', rpc<HouseParty[]>('explore_parties'), [] as HouseParty[]),
-  ]);
-  const gigs = events.value?.items ?? [];
-  const fests = events.value?.festivals ?? [];
-  return {
-    city,
-    tonight: [...fests, ...gigs].filter((e) => sameDay(e.starts_at)),
-    concerts: gigs,
-    festivals: fests,
-    elsewhere: events.value?.elsewhere ?? [],
-    artists: artists.value ?? [],
-    global_artists: globalArtists.value ?? [],
-    movies: movies.value ?? { now_playing: [], upcoming: [] },
-    clubs: clubs.value ?? [],
-    dining: dining.value ?? [],
-    outdoor: outdoor.value ?? [],
-    celebrations: celebrations.value ?? [],
-    parties: parties.value.map(withCovers),
-    sources: {
-      events: !!events.value,
-      artists: !!artists.value,
-      movies: !!movies.value,
-      places: !!(clubs.value ?? dining.value),
-    },
-  };
-}
+const EMPTY_MOVIES = { now_playing: [] as Movie[], upcoming: [] as Movie[] };
 
-export function useExploreHome() {
+/**
+ * Explore's front page, one query per source so each section appears the moment its own data
+ * arrives (and is saved for the next open): a slow or sleeping source never holds back the rest.
+ * `isPending` is true only until the first section lands.
+ */
+export function useExploreHome(): {
+  data: ExploreHome | undefined;
+  isPending: boolean;
+  isError: boolean;
+  isFetching: boolean;
+  refetch: () => Promise<unknown>;
+} {
   const { city, fix, ready } = useExploreWhere();
-  return useQuery({
-    queryKey: exploreKeys.home(city, fix),
-    queryFn: () => fetchHome(city, fix),
-    enabled: ready,
-    staleTime: 5 * 60_000,
-    placeholderData: (prev) => prev,
+  const base = ['explore', 'home', city, fix?.lat ?? null, fix?.lng ?? null] as const;
+  const venues = (section: string) => () => liveGet<{ items: Venue[] }>(placesPath(section, city, fix)).then((r) => r?.items ?? []);
+  const opts = { enabled: ready, staleTime: 5 * 60_000, placeholderData: <T,>(prev: T | undefined) => prev };
+  const results = useQueries({
+    queries: [
+      { queryKey: [...base, 'events'], queryFn: () => liveConcerts(city), ...opts },
+      { queryKey: ['explore', 'artists', 'india'], queryFn: () => fetchTrendingArtists('india'), ...opts, staleTime: 30 * 60_000 },
+      { queryKey: ['explore', 'artists', 'global'], queryFn: () => fetchTrendingArtists('global'), ...opts, staleTime: 30 * 60_000 },
+      { queryKey: ['explore', 'movies'], queryFn: () => liveGet<{ now_playing: Movie[]; upcoming: Movie[] }>('movies'), ...opts, staleTime: 60 * 60_000 },
+      { queryKey: [...base, 'clubs'], queryFn: venues('clubs'), ...opts },
+      { queryKey: [...base, 'dining'], queryFn: venues('dining'), ...opts },
+      { queryKey: [...base, 'outdoor'], queryFn: venues('outdoor'), ...opts },
+      { queryKey: [...base, 'celebrations'], queryFn: venues('celebrations'), ...opts },
+      { queryKey: ['explore', 'parties'], queryFn: () => rpc<HouseParty[]>('explore_parties'), ...opts },
+    ],
   });
+  const [events, artists, globalArtists, movies, clubs, dining, outdoor, celebrations, parties] = results;
+
+  const data = useMemo<ExploreHome | undefined>(() => {
+    if (results.every((r) => r.data === undefined)) return undefined;
+    const ev = events.data as Awaited<ReturnType<typeof liveConcerts>> | undefined;
+    const gigs = ev?.items ?? [];
+    const fests = ev?.festivals ?? [];
+    return {
+      city,
+      tonight: [...fests, ...gigs].filter((e) => sameDay(e.starts_at)),
+      concerts: gigs,
+      festivals: fests,
+      elsewhere: ev?.elsewhere ?? [],
+      artists: (artists.data as Artist[] | undefined) ?? [],
+      global_artists: (globalArtists.data as Artist[] | undefined) ?? [],
+      movies: (movies.data as ExploreHome['movies'] | null | undefined) ?? EMPTY_MOVIES,
+      clubs: (clubs.data as Venue[] | undefined) ?? [],
+      dining: (dining.data as Venue[] | undefined) ?? [],
+      outdoor: (outdoor.data as Venue[] | undefined) ?? [],
+      celebrations: (celebrations.data as Venue[] | undefined) ?? [],
+      parties: ((parties.data as HouseParty[] | undefined) ?? []).map(withCovers),
+      sources: {
+        events: !!ev,
+        artists: !!artists.data,
+        movies: !!movies.data,
+        places: !!(clubs.data ?? dining.data),
+      },
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- each result's data is the real input
+  }, [city, ...results.map((r) => r.data)]);
+
+  return {
+    data,
+    isPending: !data && results.some((r) => r.isPending),
+    isError: !data && results.every((r) => r.isError),
+    isFetching: results.some((r) => r.isFetching),
+    refetch: () => Promise.all(results.map((r) => r.refetch())),
+  };
 }
 
 export function useExploreList(category: ExploreCategory) {
@@ -229,13 +252,21 @@ export function useSearch(query: string) {
     placeholderData: (prev) => prev,
     queryFn: async (): Promise<SearchResults> => {
       const q = query.trim();
-      const home = qc.getQueriesData<ExploreHome>({ queryKey: ['explore', 'home'] }).find(([, d]) => d)?.[1];
-      if (!q) return { ...EMPTY, events: (home?.concerts ?? []).slice(0, 6), movies: (home?.movies.now_playing ?? []).slice(0, 6), artists: (home?.artists ?? []).slice(0, 6) };
+      // What Explore's front page already loaded (each section is its own cached query)
+      const cachedEvents = qc.getQueriesData<Awaited<ReturnType<typeof liveConcerts>>>({ queryKey: ['explore', 'home'] }).find(([k, d]) => k[k.length - 1] === 'events' && d)?.[1];
+      const home = {
+        concerts: cachedEvents?.items ?? [],
+        movies: qc.getQueryData<ExploreHome['movies']>(['explore', 'movies']) ?? { now_playing: [], upcoming: [] },
+        artists: qc.getQueryData<Artist[]>(['explore', 'artists', 'india']) ?? [],
+        global_artists: qc.getQueryData<Artist[]>(['explore', 'artists', 'global']) ?? [],
+        parties: (qc.getQueryData<HouseParty[]>(['explore', 'parties']) ?? []).map(withCovers),
+      };
+      if (!q) return { ...EMPTY, events: home.concerts.slice(0, 6), movies: home.movies.now_playing.slice(0, 6), artists: home.artists.slice(0, 6) };
       const lower = q.toLowerCase();
-      const parties = (home?.parties ?? []).filter((p) => `${p.title} ${p.area}`.toLowerCase().includes(lower));
+      const parties = home.parties.filter((p) => `${p.title} ${p.area}`.toLowerCase().includes(lower));
       // Both charts, each artist once (India first)
       const seenArtist = new Set<string>();
-      const artists = [...(home?.artists ?? []), ...(home?.global_artists ?? [])]
+      const artists = [...home.artists, ...home.global_artists]
         .filter((a) => a.name.toLowerCase().includes(lower))
         .filter((a) => (seenArtist.has(a.id) ? false : (seenArtist.add(a.id), true)));
       // Each live search spends provider quota, so skip one- and two-letter queries

@@ -58,7 +58,8 @@ export function ThemeProvider({
   const contrast = contrastIos || contrastAndroid;
 
   useEffect(() => {
-    store.get().then((v) => setModeState(v === 'light' || v === 'dark' || v === 'system' ? v : 'system'));
+    // Day (warm cream) is the default look until someone picks otherwise in Settings › Appearance
+    store.get().then((v) => setModeState(v === 'light' || v === 'dark' || v === 'system' ? v : 'light'));
   }, []);
 
   const resolved: ThemeName = (mode ?? 'system') === 'system' ? (system === 'light' ? 'light' : 'dark') : (mode as ThemeName);

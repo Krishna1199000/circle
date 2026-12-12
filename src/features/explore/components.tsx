@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import Animated from 'react-native-reanimated';
 import Svg, { Circle, Rect } from 'react-native-svg';
-import { Avatar, Icon, type IconName, Text, categoryTint, color, font, hairline, radius, screenPadding, space, usePressScale, themedStyles, MediaView, EasedGradient } from '@/ui';
+import { Avatar, Icon, type IconName, Text, categoryTint, color, font, hairline, lift, radius, screenPadding, space, usePressScale, themedStyles, MediaView, EasedGradient } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { compact, dayLabel, distance, fromPrice, listenersLabel, price, timeLabel } from './format';
 import type { Artist, Crowd, EventItem, Face, HouseParty, Movie, Package, Venue, Verdict } from '@/types/explore';
@@ -24,10 +24,10 @@ export function SectionHeader({ title, caption, action, onAction }: { title: str
       </View>
       {action && onAction ? (
         <Pressable onPress={onAction} hitSlop={space.sm} accessibilityRole="button" style={styles.sectionAction}>
-          <Text variant="caption" tone="secondary">
+          <Text variant="secondaryMedium" tone="accent">
             {action}
           </Text>
-          <Icon name="chevron" size={14} color={color.text.secondary} />
+          <Icon name="chevron" size={14} color={color.accent.text} />
         </Pressable>
       ) : null}
     </View>
@@ -237,10 +237,7 @@ export function EventCard({ event, onPress, wide }: { event: EventItem; onPress:
     <PressCard onPress={onPress} label={event.title} style={wide ? styles.wideCard : styles.eventCard}>
       <View style={[styles.cardImage, wide ? styles.wideImage : styles.eventImage]}>
         <Image source={{ uri: event.image }} style={StyleSheet.absoluteFill} contentFit="cover" transition={300} />
-        <EasedGradient colors={color.photoFade} style={styles.fade} pointerEvents="none" />
-        <MediaView style={styles.dateTag}>
-          <Text variant="overline">{dayLabel(event.starts_at)}</Text>
-        </MediaView>
+        <DateBadge iso={event.starts_at} />
         {event.rank ? (
           <MediaView style={styles.fastTag}>
             <Icon name="chart" size={12} />
@@ -252,25 +249,43 @@ export function EventCard({ event, onPress, wide }: { event: EventItem; onPress:
             <Text variant="overline">Selling fast</Text>
           </MediaView>
         ) : null}
-        <View style={styles.onImage}>
-          <Text variant="h2" numberOfLines={2}>
-            {event.title}
-          </Text>
-        </View>
       </View>
       <View style={styles.cardBody}>
-        <Text variant="caption" tone="secondary" numberOfLines={1}>
+        <Text variant="title" numberOfLines={wide ? 2 : 1}>
+          {event.title}
+        </Text>
+        <Text variant="caption" tone="tertiary" numberOfLines={1}>
           {event.rank && event.artist && !event.title.toLowerCase().includes(event.artist.toLowerCase()) ? `${event.artist}  ·  ` : ''}
           {place}  ·  {timeLabel(event.starts_at)}
         </Text>
         <View style={styles.titleRow}>
-          <Text variant="secondaryMedium" style={styles.flex}>
-            {fromPrice(event)}
+          {event.crowd.faces.length ? <Faces faces={event.crowd.faces} size={22} max={3} /> : null}
+          <Text variant="caption" tone="secondary" style={styles.flex} numberOfLines={1}>
+            {event.crowd.going > 0 ? `+${compact(event.crowd.going)} going` : fromPrice(event)}
           </Text>
-          <Faces faces={event.crowd.faces} size={22} max={4} />
         </View>
       </View>
     </PressCard>
+  );
+}
+
+/** SAT / 20 / DEC, stacked on a dark tile in the photo's corner. */
+export function DateBadge({ iso }: { iso: string }) {
+  const d = new Date(iso);
+  const day = d.toLocaleDateString('en-IN', { weekday: 'short' }).toUpperCase();
+  const month = d.toLocaleDateString('en-IN', { month: 'short' }).toUpperCase();
+  return (
+    <MediaView style={styles.dateTag} accessibilityLabel={dayLabel(iso)}>
+      <Text variant="overline" style={styles.dateSmall}>
+        {day}
+      </Text>
+      <Text numeric style={styles.dateBig}>
+        {d.getDate()}
+      </Text>
+      <Text variant="overline" style={styles.dateSmall}>
+        {month}
+      </Text>
+    </MediaView>
   );
 }
 
@@ -562,16 +577,29 @@ const styles = themedStyles(() => ({
   },
   railContent: {
     paddingHorizontal: screenPadding,
-    gap: space.lg,
+    // Room for the cards' shadows, which a horizontal scroller would otherwise clip
+    paddingTop: space.xs,
+    paddingBottom: space.lg,
+    gap: space.md + space.xs,
   },
+  // White cards lifted off the cream page; the photo fills the top, text sits below on white
   venueCard: {
     width: CARD_W,
+    borderRadius: radius.lg,
+    backgroundColor: color.bg.raised,
+    ...lift(1),
   },
   eventCard: {
     width: EVENT_W,
+    borderRadius: radius.lg,
+    backgroundColor: color.bg.raised,
+    ...lift(1),
   },
   wideCard: {
     width: '100%',
+    borderRadius: radius.lg,
+    backgroundColor: color.bg.raised,
+    ...lift(1),
   },
   placeholder: {
     alignItems: 'center',
@@ -608,9 +636,10 @@ const styles = themedStyles(() => ({
     backgroundColor: color.state.live,
   },
   cardImage: {
-    borderRadius: radius.lg,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
     overflow: 'hidden',
-    backgroundColor: color.bg.raised,
+    backgroundColor: color.fill.secondary,
   },
   venueImage: {
     width: CARD_W,
@@ -644,10 +673,22 @@ const styles = themedStyles(() => ({
     position: 'absolute',
     left: space.md,
     top: space.md,
+    minWidth: 44,
     paddingHorizontal: space.sm,
-    paddingVertical: space.xs,
-    borderRadius: radius.full,
+    paddingVertical: space.xs + 2,
+    borderRadius: radius.xs + 2,
+    alignItems: 'center',
     backgroundColor: color.media.scrim,
+  },
+  dateSmall: {
+    fontSize: 11,
+    lineHeight: 13,
+    letterSpacing: 0.8,
+  },
+  dateBig: {
+    fontFamily: font.display,
+    fontSize: 22,
+    lineHeight: 26,
   },
   fastTag: {
     position: 'absolute',
@@ -668,7 +709,9 @@ const styles = themedStyles(() => ({
     bottom: space.md,
   },
   cardBody: {
+    paddingHorizontal: space.md,
     paddingTop: space.md,
+    paddingBottom: space.md,
     gap: space.xs,
   },
   titleRow: {

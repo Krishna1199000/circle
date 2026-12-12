@@ -5,9 +5,10 @@ import { color } from '@/ui';
 import { TabBar, type TabBarProps } from '@/features/navigation/TabBar';
 
 /**
- * Home · Vlogs · Explore · Chats · Profile, as swipeable pages: swipe left for the next tab, right for
- * the previous one. Tapping a tab jumps straight there (no slide). Pages mount the first time they're
- * opened, then stay mounted; media inside pauses when its page isn't focused.
+ * Home · Discover · (+) · Inbox · Profile, as swipeable pages: swipe left for the next tab, right for
+ * the previous one. Tapping a tab jumps straight there (no slide). The centre + is a button (a
+ * create sheet), not a page. Pages mount the first time they're opened, then stay mounted; media
+ * inside pauses when its page isn't focused. Vlogs and memes live at /vlogs.
  */
 export default function TabsLayout() {
   return (
@@ -24,7 +25,6 @@ export default function TabsLayout() {
       }}
     >
       <TopTabs.Screen name="home" />
-      <TopTabs.Screen name="vlogs" />
       <TopTabs.Screen name="explore" />
       <TopTabs.Screen name="chats" />
       <TopTabs.Screen name="profile" />

@@ -24,6 +24,7 @@ export { StateView } from './StateView';
 export { ToggleRow } from './ToggleRow';
 export { ease, enter, project, reflow, riseAt, rubberband, usePressScale, spring } from './motion';
 export { ActionSheet, type SheetAction } from './ActionSheet';
+export { ConfirmHost } from './Confirm';
 export {
   AmbientBackdrop,
   Billboard,

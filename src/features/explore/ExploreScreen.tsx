@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter, type Href } from 'expo-router';
@@ -99,6 +99,8 @@ export function ExploreScreen() {
   const router = useRouter();
   const bottom = useTabBarInset();
   const home = useExploreHome();
+  // Only a pull shows the spinner; background refreshes stay silent
+  const [pulling, setPulling] = useState(false);
   const plans = useMyBookings();
   const plusOnes = usePlusOneBoard();
   const events = useCircleEvents();
@@ -124,11 +126,22 @@ export function ExploreScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: bottom }}
-        refreshControl={<RefreshControl refreshing={home.isRefetching} onRefresh={home.refetch} tintColor={color.text.secondary} colors={[color.text.secondary]} />}
+        refreshControl={
+          <RefreshControl
+            refreshing={pulling}
+            onRefresh={async () => {
+              setPulling(true);
+              await home.refetch().catch(() => undefined);
+              setPulling(false);
+            }}
+            tintColor={color.text.secondary}
+            colors={[color.text.secondary]}
+          />
+        }
       >
         <View style={styles.header}>
           <Text variant="display" style={styles.flex}>
-            Explore
+            Discover
           </Text>
           <IconButton name="ticket" onPress={() => router.push('/plans')} accessibilityLabel="Your plans" />
           <BellButton count={counts.data?.alerts ?? 0} />

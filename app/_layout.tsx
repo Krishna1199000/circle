@@ -17,7 +17,7 @@ import {
   Figtree_900Black,
 } from '@expo-google-fonts/figtree';
 import { Anton_400Regular } from '@expo-google-fonts/anton';
-import { Button, Text, ThemeProvider, ToastHost, color, screenPadding, space, themedStyles } from '@/ui';
+import { Button, ConfirmHost, Text, ThemeProvider, ToastHost, color, screenPadding, space, themedStyles } from '@/ui';
 import { queryClient } from '@/lib/queryClient';
 import { startAuthListener } from '@/features/auth/session';
 
@@ -58,6 +58,7 @@ function Navigator({ skin }: { skin: string }) {
         <Stack.Screen name="invite/[id]" options={{ animation: 'fade' }} />
       </Stack>
       <ToastHost />
+      <ConfirmHost />
     </GestureHandlerRootView>
   );
 }

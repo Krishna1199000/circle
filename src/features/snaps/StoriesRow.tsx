@@ -7,7 +7,7 @@ import { useUserId } from '@/features/auth/session';
 import { useSnapInbox, useStories } from './api';
 import type { SnapInboxItem, StoryGroup } from '@/types/models';
 
-const SIZE = 60;
+const SIZE = 70;
 const RING = SIZE + 8;
 
 function Ring({ seen, children }: { seen: boolean; children: React.ReactNode }) {
@@ -27,7 +27,7 @@ function StoryBubble({ group }: { group: StoryGroup }) {
       <Ring seen={group.all_viewed}>
         <Avatar size={SIZE} uri={photo.data} initial={group.first_name} />
       </Ring>
-      <Text variant="caption" tone={group.all_viewed ? 'tertiary' : 'primary'} numberOfLines={1}>
+      <Text variant="secondary" tone={group.all_viewed ? 'tertiary' : 'primary'} numberOfLines={1}>
         {group.is_self ? 'You' : group.first_name}
       </Text>
     </Pressable>
@@ -68,10 +68,10 @@ export function StoriesRow() {
       {!hasOwn ? (
         <Pressable style={styles.item} onPress={() => router.push('/camera')} accessibilityRole="button" accessibilityLabel="Add to your story">
           <View style={[styles.ring, styles.addRing]}>
-            <Icon name="plus" size={22} color={color.text.secondary} />
+            <Icon name="plus" size={28} color={color.text.primary} />
           </View>
-          <Text variant="caption" tone="tertiary">
-            Your story
+          <Text variant="secondary" tone="secondary">
+            Add
           </Text>
         </Pressable>
       ) : null}
@@ -114,8 +114,7 @@ const styles = themedStyles(() => ({
   },
   addRing: {
     borderColor: color.line.strong,
-    borderStyle: 'dashed',
-    borderWidth: 1.5,
+    borderWidth: 0,
     backgroundColor: color.fill.secondary,
   },
 }));

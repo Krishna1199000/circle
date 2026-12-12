@@ -4,7 +4,7 @@
  * Apple's colour model (HIG › Color, Dark Mode, Materials):
  * - Neutral surfaces: the iOS system backgrounds and greys (base, then brighter elevated
  *   layers), and neutral label colours. No tint and no ambient glow behind content.
- * - One app accent, Circle violet, used only on things you can act on or that are selected:
+ * - One app accent, Circle peach (terracotta in Day), used only on things you can act on or that are selected:
  *   prominent buttons, links, selected tabs and toggles. Never on plain text.
  * - Two layers: solid content (cards, rows, chips, inputs) and frosted glass only on the
  *   functional layer floating above it (tab bar, sheets, toasts, bars over content).
@@ -43,17 +43,20 @@ const dark = {
     tertiary: '#98989F',
     inverse: '#000000',
   },
-  /** Circle violet, the app accent. Fill with `on` text; use `text` for violet links and selected icons. */
+  /** Circle peach, the app accent. Fill with `on` text; use `text` for peach links and selected icons. */
   accent: {
-    primary: '#7C3AED',
-    on: '#FFFFFF',
-    text: '#BC9CFF',
-    dim: '#6D28D9',
-    soft: 'rgba(124, 58, 237, 0.22)',
-    line: 'rgba(167, 139, 250, 0.55)',
-    sheen: '#9B74FF',
-    deep: '#5B21B6',
-    glow: 'rgba(124, 58, 237, 0.6)',
+    primary: '#E8A07A',
+    on: '#2B1408',
+    text: '#F2B894',
+    dim: '#C98260',
+    soft: 'rgba(232, 160, 122, 0.2)',
+    line: 'rgba(242, 184, 148, 0.5)',
+    sheen: '#F4C2A2',
+    deep: '#B9714C',
+    glow: 'rgba(232, 160, 122, 0.45)',
+    /** Opaque soft peach for pills over photos ("View event"), with `onPill` text */
+    pill: '#F7E3D3',
+    onPill: '#7A3C1E',
   },
   /** Kinds of places, in iOS system hues (pink, cyan, purple, orange, green). Tag backgrounds use `soft`. */
   sticker: {
@@ -113,41 +116,50 @@ const dark = {
     dim: 'rgba(0, 0, 0, 0.35)',
     track: 'rgba(255, 255, 255, 0.3)',
     fade: ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0.6)'] as Fade,
+    /** For big text on a photo (featured cards) */
+    heavyFade: ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0.82)'] as Fade,
     topFade: ['rgba(0, 0, 0, 0.55)', 'rgba(0, 0, 0, 0)'] as Fade,
   },
 };
 
 export type Palette = typeof dark;
 
+/**
+ * Day: the default look. Warm cream paper with white cards, near-black text and a peach /
+ * terracotta accent (the founder's reference design). Every text colour still reads 4.5:1 on the
+ * cream and on white; the accent fill carries white text at 4.7:1.
+ */
 const light: Palette = {
   bg: {
-    /** systemGroupedBackground, with white cards on it */
-    base: '#F2F2F7',
+    /** Warm cream page, white cards on it */
+    base: '#F7F3EE',
     raised: '#FFFFFF',
     elevated: '#FFFFFF',
     canvas: 'transparent',
   },
   line: {
-    subtle: '#E5E5EA',
-    strong: '#C6C6C8',
+    subtle: '#ECE5DD',
+    strong: '#D6CBBF',
     onPhoto: 'rgba(255, 255, 255, 0.6)',
   },
   text: {
-    primary: '#000000',
-    secondary: '#4A4A50',
-    tertiary: '#5E5E64',
+    primary: '#15110E',
+    secondary: '#5C544E',
+    tertiary: '#6B635C',
     inverse: '#FFFFFF',
   },
   accent: {
-    primary: '#7C3AED',
+    primary: '#AD5F36',
     on: '#FFFFFF',
-    text: '#5B21B6',
-    dim: '#5B21B6',
-    soft: 'rgba(124, 58, 237, 0.12)',
-    line: 'rgba(109, 40, 217, 0.4)',
-    sheen: '#9B74FF',
-    deep: '#5B21B6',
-    glow: 'rgba(124, 58, 237, 0.38)',
+    text: '#A0552D',
+    dim: '#8A4524',
+    soft: 'rgba(217, 138, 95, 0.18)',
+    line: 'rgba(173, 95, 54, 0.4)',
+    sheen: '#D98A5F',
+    deep: '#8A4524',
+    glow: 'rgba(217, 138, 95, 0.35)',
+    pill: '#F7E3D3',
+    onPill: '#7A3C1E',
   },
   sticker: {
     // Darkened so tag text reads 4.5:1 on its own tint
@@ -168,26 +180,26 @@ const light: Palette = {
     warning: '#804A00',
   },
   fill: {
-    secondary: 'rgba(120, 120, 128, 0.12)',
+    secondary: 'rgba(120, 100, 85, 0.1)',
     onPhoto: 'rgba(255, 255, 255, 0.8)',
-    highlight: 'rgba(120, 120, 128, 0.16)',
+    highlight: 'rgba(120, 100, 85, 0.14)',
   },
   chart: {
-    context: '#AEAEB2',
+    context: '#C9BDB1',
   },
-  scrim: 'rgba(0, 0, 0, 0.35)',
-  glass: 'rgba(255, 255, 255, 0.72)',
+  scrim: 'rgba(20, 12, 6, 0.35)',
+  glass: 'rgba(255, 255, 255, 0.82)',
   glassCard: '#FFFFFF',
-  glassLine: 'rgba(255, 255, 255, 0.95)',
+  glassLine: 'rgba(236, 229, 221, 0.95)',
   glassSheen: 'rgba(255, 255, 255, 0.6)',
   ambient: {
     top: 'rgba(0, 0, 0, 0)',
     side: 'rgba(0, 0, 0, 0)',
     low: 'rgba(0, 0, 0, 0)',
   },
-  photoFade: ['rgba(242, 242, 247, 0)', 'rgba(242, 242, 247, 0.95)'],
-  topFade: ['rgba(242, 242, 247, 0.9)', 'rgba(242, 242, 247, 0)'],
-  shadow: '#000000',
+  photoFade: ['rgba(247, 243, 238, 0)', 'rgba(247, 243, 238, 0.95)'],
+  topFade: ['rgba(247, 243, 238, 0.92)', 'rgba(247, 243, 238, 0)'],
+  shadow: '#5A3A22',
   blur: 'light',
   statusBar: 'dark',
   media: dark.media,
@@ -198,7 +210,7 @@ const palettes: Record<ThemeName, Palette> = { dark, light };
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 /** The active palette. Always read at render (or inside `themedStyles`), never cached. */
-export const color: Palette = clone(dark);
+export const color: Palette = clone(light);
 
 /**
  * Reduce Transparency (iOS setting): the frosted panes turn opaque, so text never sits on a
@@ -206,7 +218,7 @@ export const color: Palette = clone(dark);
  */
 const solidGlass: Record<ThemeName, Partial<Palette>> = {
   dark: { glass: '#1C1C1E', glassLine: '#38383A', glassSheen: 'rgba(255, 255, 255, 0)' },
-  light: { glass: '#FFFFFF', glassLine: '#C6C6C8', glassSheen: 'rgba(255, 255, 255, 0)' },
+  light: { glass: '#FFFFFF', glassLine: '#D6CBBF', glassSheen: 'rgba(255, 255, 255, 0)' },
 };
 
 /**
@@ -222,9 +234,9 @@ const highContrast: Record<ThemeName, Partial<Palette>> = {
   },
   light: {
     ...solidGlass.light,
-    glassLine: '#8E8E93',
-    line: { ...light.line, subtle: '#C7C7CC', strong: '#8E8E93' },
-    text: { ...light.text, secondary: '#2C2C2E', tertiary: '#3A3A3C' },
+    glassLine: '#8F8378',
+    line: { ...light.line, subtle: '#CFC3B6', strong: '#8F8378' },
+    text: { ...light.text, secondary: '#2E2925', tertiary: '#3B3530' },
   },
 };
 
@@ -236,7 +248,7 @@ export interface Access {
   contrast: boolean;
 }
 
-let active: ThemeName = 'dark';
+let active: ThemeName = 'light';
 let access: Access = { opaque: false, contrast: false };
 let version = 0;
 
@@ -300,6 +312,18 @@ export const radius = {
 } as const;
 
 export const hairline = StyleSheet.hairlineWidth;
+
+/**
+ * A soft, warm lift for white cards on the cream page (Day). In Night the cards already separate
+ * by tone, so the shadow is faint. Put it on the card's outer view (not one that clips).
+ */
+export const lift = (level: 1 | 2 = 1) => ({
+  shadowColor: color.shadow,
+  shadowOpacity: getTheme() === 'light' ? (level === 1 ? 0.08 : 0.14) : 0.25,
+  shadowRadius: level === 1 ? 12 : 22,
+  shadowOffset: { width: 0, height: level === 1 ? 4 : 10 },
+  elevation: level === 1 ? 3 : 8,
+});
 
 /**
  * Figtree everywhere: a warm, round geometric sans, the closest open match to Bumble's

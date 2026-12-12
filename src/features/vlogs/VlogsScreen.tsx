@@ -1,8 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import Animated from 'react-native-reanimated';
 import { useQueryClient } from '@tanstack/react-query';
@@ -11,6 +11,7 @@ import {
   Chip,
   GlassIconButton,
   Icon,
+  IconButton,
   Segmented,
   Sheet,
   Skeleton,
@@ -26,7 +27,6 @@ import {
   themedStyles,
   enter,
 } from '@/ui';
-import { useTabBarInset } from '@/features/navigation/TabBar';
 import { haptics } from '@/lib/haptics';
 import { compact } from '@/features/explore/format';
 import { MemePager } from '@/features/memes/MemePager';
@@ -226,8 +226,10 @@ const CREATE = [
 export function VlogsScreen() {
   const router = useRouter();
   const qc = useQueryClient();
-  const bottom = useTabBarInset();
-  const [seg, setSeg] = useState<Seg>('foryou');
+  const params = useLocalSearchParams<{ seg?: string }>();
+  const insets = useSafeAreaInsets();
+  const bottom = insets.bottom + space.lg;
+  const [seg, setSeg] = useState<Seg>(params.seg === 'memes' || params.seg === 'live' ? params.seg : 'foryou');
   const [createOpen, setCreateOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -241,7 +243,8 @@ export function VlogsScreen() {
     <SafeAreaView edges={['top']} style={styles.root}>
       <StatusBar style={color.statusBar} />
       <View style={styles.header}>
-        <Text variant="display" style={styles.flex}>
+        <IconButton name="back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} accessibilityLabel="Back" />
+        <Text variant="h1" style={styles.flex}>
           Vlogs
         </Text>
         <Tap onPress={() => setCreateOpen(true)} style={styles.newBtn} accessibilityRole="button" accessibilityLabel="Create">
@@ -325,8 +328,9 @@ const styles = themedStyles(() => ({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: screenPadding,
-    paddingTop: space.md,
+    gap: space.sm,
+    paddingHorizontal: screenPadding - space.sm,
+    paddingTop: space.sm,
   },
   newBtn: {
     borderRadius: radius.full,

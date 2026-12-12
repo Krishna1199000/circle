@@ -41,8 +41,9 @@ All of it is built into `src/ui`. Use the primitives and tokens there and most o
 
 Circle follows Apple's colour model (HIG › Color, Dark Mode):
 
-- **Neutral surfaces.** Backgrounds, cards, lines and text are the iOS system neutrals: black / `#1C1C1E` / `#2C2C2E` in dark, `#F2F2F7` / white in light, grey labels. No tint and no glow behind screens.
-- **Violet is the app accent, and only for things you can act on or that are selected**: primary buttons, links, selected options and tabs, toggles, the text cursor. *Why:* if violet also colours plain labels, people can't tell what's tappable.
+- **Day is the default look** (the founder's reference): warm cream page `#F7F3EE`, white cards with a soft warm shadow (`lift()`), near-black text. Night keeps the iOS neutrals (black / `#1C1C1E` / `#2C2C2E`).
+- **Peach is the app accent** (terracotta `#AD5F36` in Day, peach `#E8A07A` in Night), **and only for things you can act on or that are selected**: primary buttons, links ("See all"), selected options and tabs, toggles, the text cursor. *Why:* if the accent also colours plain labels, people can't tell what's tappable.
+- Tab bar: Home · Discover · (+) · Inbox · Profile, pinned to the bottom; the + opens the create sheet.
 - Status words and icons (verified, "you're here", counts, vibe %) are white/grey. Use `mint` for "you're in / going", `state.live` for "here now", and `state.danger` for errors. Each colour means one thing.
 - **Never rely on colour alone.** Every coloured dot has a word next to it ("Live", "You're here"), or the same meaning in its accessibility label (the avatar's active dot says "active now").
 - Every colour has dark, light and Increase Contrast versions in `tokens.ts`. Add new colours there, never inline.

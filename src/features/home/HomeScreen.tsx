@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Animated from 'react-native-reanimated';
-import { Chip, IconButton, Segmented, Skeleton, StateView, Text, Wordmark, color, radius, screenPadding, space, themedStyles, enter } from '@/ui';
-import { useOwnProfile } from '@/features/auth/session';
+import { Chip, Icon, IconButton, Segmented, Skeleton, StateView, Text, color, font, lift, radius, screenPadding, space, themedStyles, enter } from '@/ui';
+import { useExploreHome, useExploreWhere } from '@/features/explore/api';
+import { EventCard, Rail, SectionHeader } from '@/features/explore/components';
+import { FeaturedEvent } from './FeaturedEvent';
 import { useTabBarInset } from '@/features/navigation/TabBar';
 import { StoriesRow } from '@/features/snaps/StoriesRow';
 import { SCENE_RADII, useRequestsOverview, useSceneRadius, useScenePlaces } from './api';
@@ -20,13 +22,48 @@ import { count, noun } from '@/lib/plural';
 
 type Tab = 'scene' | 'squad' | 'requests';
 
-function greeting(name?: string | null) {
+function greeting() {
   const h = new Date().getHours();
-  const n = name ? `, ${name}` : '';
-  if (h < 5) return `still up${n}?`;
-  if (h < 12) return `gm${n}`;
-  if (h < 17) return `what's the plan${n}?`;
-  return `what's the move${n}?`;
+  if (h < 5) return 'Still up?';
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+/** The featured night and "your scene" rail: the same live events Discover shows (shared cache). */
+function Tonight() {
+  const router = useRouter();
+  const home = useExploreHome();
+  const data = home.data;
+  const featured = data?.festivals[0] ?? data?.tonight[0] ?? data?.concerts[0];
+  const scene = (data?.concerts ?? []).filter((e) => e.id !== featured?.id).slice(0, 10);
+  const openEvent = (id: string) => router.push({ pathname: '/explore/event/[id]', params: { id } });
+
+  if (home.isPending && !data) {
+    return (
+      <View style={styles.pad}>
+        <Skeleton height={340} corner={radius.xl} />
+      </View>
+    );
+  }
+  if (!featured) return null;
+  return (
+    <>
+      <View style={styles.pad}>
+        <FeaturedEvent event={featured} onPress={() => openEvent(featured.id)} />
+      </View>
+      {scene.length ? (
+        <View style={styles.block}>
+          <SectionHeader title="Your scene" action="See all" onAction={() => router.push({ pathname: '/explore/list/[category]', params: { category: 'concerts' } })} />
+          <Rail>
+            {scene.map((e) => (
+              <EventCard key={e.id} event={e} onPress={() => openEvent(e.id)} />
+            ))}
+          </Rail>
+        </View>
+      ) : null}
+    </>
+  );
 }
 
 function Scene() {
@@ -70,7 +107,7 @@ export function HomeScreen() {
   const router = useRouter();
   const qc = useQueryClient();
   const bottom = useTabBarInset();
-  const profile = useOwnProfile();
+  const { city } = useExploreWhere();
   const requests = useRequestsOverview();
   const counts = useBadgeCounts();
   const params = useLocalSearchParams<{ tab?: string }>();
@@ -83,7 +120,11 @@ export function HomeScreen() {
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([qc.invalidateQueries({ queryKey: ['scene'] }), qc.invalidateQueries({ queryKey: ['stories'] })]);
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ['scene'] }),
+      qc.invalidateQueries({ queryKey: ['stories'] }),
+      qc.invalidateQueries({ queryKey: ['explore', 'home'] }),
+    ]);
     setRefreshing(false);
   }, [qc]);
 
@@ -95,23 +136,60 @@ export function HomeScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: bottom }}
-        stickyHeaderIndices={[2]}
+        // 0 header · 1 "Going out" · 2 stories · 3 featured + scene · 4 vlogs · 5 the sticky tabs · 6 body
+        stickyHeaderIndices={[5]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={color.text.secondary} colors={[color.text.secondary]} progressBackgroundColor={color.bg.elevated} />}
       >
         <Animated.View entering={enter.fade} style={styles.top}>
           <View style={styles.bar}>
-            <Wordmark size={26} />
+            <View style={styles.flex}>
+              <Text variant="display" style={styles.hello} numberOfLines={1}>
+                {greeting()}
+              </Text>
+              <Pressable onPress={() => router.push('/settings/location')} style={styles.city} hitSlop={space.sm} accessibilityRole="button" accessibilityLabel={`City: ${city}. Change`}>
+                <Icon name="pin" size={18} color={color.text.primary} />
+                <Text variant="bodyMedium" numberOfLines={1}>
+                  {city}
+                </Text>
+                <Icon name="down" size={14} color={color.text.primary} />
+              </Pressable>
+            </View>
             <View style={styles.barIcons}>
-              <BellButton count={counts.data?.alerts ?? 0} />
-              <IconButton name="camera" onPress={() => router.push('/camera')} accessibilityLabel="Camera" />
+              <View style={styles.round}>
+                <BellButton count={counts.data?.alerts ?? 0} />
+              </View>
+              <View style={styles.round}>
+                <IconButton name="share" onPress={() => router.navigate('/chats')} accessibilityLabel="Messages" />
+              </View>
             </View>
           </View>
-          <Text variant="display" style={styles.hello}>
-            {greeting(profile.data?.first_name)}
-          </Text>
+          <Pressable onPress={() => router.push('/explore/search')} style={styles.search} accessibilityRole="search" accessibilityLabel="Search artists, events, venues">
+            <Icon name="search" size={20} color={color.text.tertiary} />
+            <Text variant="body" tone="tertiary" numberOfLines={1}>
+              Artists, events, venues
+            </Text>
+          </Pressable>
         </Animated.View>
 
+        <View style={styles.storiesHead}>
+          <SectionHeader title="Going out" action="See all" onAction={() => router.push('/vlogs')} />
+        </View>
         <StoriesRow />
+
+        <Tonight />
+
+        <Pressable onPress={() => router.push('/vlogs')} style={styles.reels} accessibilityRole="button" accessibilityLabel="Vlogs and memes">
+          <View style={styles.reelsIcon}>
+            <Icon name="film" size={22} color={color.accent.primary} />
+          </View>
+          <View style={styles.flex}>
+            <Text variant="bodyMedium">Vlogs & memes</Text>
+            <Text variant="caption" tone="tertiary" numberOfLines={1}>
+              nights out, reels and what everyone's laughing at
+            </Text>
+          </View>
+          <Icon name="chevron" size={16} color={color.text.tertiary} />
+        </Pressable>
 
         <View style={styles.sticky}>
           <Segmented
@@ -138,21 +216,85 @@ const styles = themedStyles(() => ({
     flex: 1,
     backgroundColor: color.bg.canvas,
   },
+  flex: {
+    flex: 1,
+    minWidth: 0,
+  },
   top: {
     paddingHorizontal: screenPadding,
-    paddingTop: space.xs,
+    paddingTop: space.md,
+    gap: space.lg,
   },
   bar: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: space.md,
   },
   barIcons: {
     flexDirection: 'row',
-    marginRight: -space.sm,
+    gap: space.sm,
+    paddingTop: space.xs,
+  },
+  round: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: color.fill.secondary,
   },
   hello: {
+    fontFamily: font.display,
+    fontSize: 36,
+    lineHeight: 42,
+    letterSpacing: -1,
+  },
+  city: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: space.xs + 2,
+    marginTop: space.xs,
+  },
+  search: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    height: 52,
+    paddingHorizontal: space.lg + space.xs,
+    borderRadius: radius.full,
+    backgroundColor: color.fill.secondary,
+  },
+  storiesHead: {
+    paddingTop: space.xl,
+    marginBottom: -space.sm,
+  },
+  pad: {
+    paddingHorizontal: screenPadding,
+    paddingTop: space.lg,
+  },
+  block: {
+    paddingTop: space.xl,
+  },
+  reels: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    marginHorizontal: screenPadding,
     marginTop: space.md,
+    marginBottom: space.lg,
+    padding: space.lg,
+    borderRadius: radius.lg,
+    backgroundColor: color.bg.raised,
+    ...lift(1),
+  },
+  reelsIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: color.accent.soft,
   },
   sticky: {
     paddingHorizontal: screenPadding,

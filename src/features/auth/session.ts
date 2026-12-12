@@ -2,7 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { useQuery } from '@tanstack/react-query';
 import { create } from 'zustand';
 import { supabase } from '@/lib/supabase';
-import { queryClient } from '@/lib/queryClient';
+import { clearQueryCache } from '@/lib/queryClient';
 import { unregisterPushToken } from '@/features/notifications/usePushNotifications';
 import type { OwnProfile } from '@/types/models';
 
@@ -22,7 +22,7 @@ export function startAuthListener(): () => void {
   });
   const { data } = supabase.auth.onAuthStateChange((_event, session) => {
     useSession.setState({ session, ready: true });
-    if (!session) queryClient.clear();
+    if (!session) clearQueryCache().catch(() => undefined);
   });
   return () => data.subscription.unsubscribe();
 }

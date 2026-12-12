@@ -1,18 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { LayoutChangeEvent, Platform, Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { BlurView } from 'expo-blur';
+import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated from 'react-native-reanimated';
-import { AccentFill, GlassFill, Icon, IconName, Text, color, font, glow, isSolidGlass, radius, space, usePressScale, themedStyles, EasedGradient } from '@/ui';
+import { ActionSheet, Icon, IconName, Text, color, font, hairline, isSolidGlass, radius, space, usePressScale, themedStyles } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { useBadgeCounts } from '@/features/notifications/api';
 
 const ICONS: Record<string, { icon: IconName; label: string }> = {
   home: { icon: 'house', label: 'Home' },
-  vlogs: { icon: 'film', label: 'Vlogs' },
-  explore: { icon: 'explore', label: 'Explore' },
-  chats: { icon: 'chats', label: 'Chats' },
-  profile: { icon: 'profile', label: 'You' },
+  explore: { icon: 'search', label: 'Discover' },
+  chats: { icon: 'chat', label: 'Inbox' },
+  profile: { icon: 'profile', label: 'Profile' },
 };
 
 /** The part of the tab navigator's bar props this bar uses (the swipeable tabs pass more). */
@@ -26,21 +26,17 @@ export type TabBarProps = {
   };
 };
 
-const BAR_HEIGHT = 64;
-const SIDE = space.lg;
-const INNER = 6;
+const BAR_HEIGHT = 58;
 
-const barBottom = (insetBottom: number) => Math.max(insetBottom - space.xs, space.md);
-
-/** Space a tab screen leaves at the bottom so its last row clears the floating bar. */
+/** Space a tab screen leaves at the bottom so its last row clears the bar. */
 export function useTabBarInset() {
   const insets = useSafeAreaInsets();
-  return barBottom(insets.bottom) + BAR_HEIGHT + space.lg;
+  return BAR_HEIGHT + Math.max(insets.bottom, space.sm) + space.lg;
 }
 
-function Tab({ icon, label, focused, count, onPress }: { icon: IconName; label: string; focused: boolean; count: number; onPress: () => void }) {
-  const press = usePressScale(0.94);
-  const tint = focused ? color.accent.on : color.text.secondary;
+function Tab({ icon, label, focused, count, dot, onPress }: { icon: IconName; label: string; focused: boolean; count: number; dot?: boolean; onPress: () => void }) {
+  const press = usePressScale(0.92);
+  const tint = focused ? color.accent.text : color.text.secondary;
   return (
     <Pressable
       onPress={onPress}
@@ -53,15 +49,18 @@ function Tab({ icon, label, focused, count, onPress }: { icon: IconName; label: 
     >
       <Animated.View style={[styles.inner, press.style]}>
         <View>
-          <Icon name={icon} size={23} filled={focused} color={tint} />
-          {count > 0 ? (
-            <View style={[styles.bubble, focused && styles.bubbleOn]} pointerEvents="none">
-              <Text numeric maxFontSizeMultiplier={1.2} style={[styles.bubbleText, focused && styles.bubbleTextOn]}>{count > 9 ? '9+' : count}</Text>
+          <Icon name={icon} size={25} filled={focused} color={focused ? color.accent.primary : color.text.secondary} />
+          {count > 0 && !dot ? (
+            <View style={styles.bubble} pointerEvents="none">
+              <Text numeric maxFontSizeMultiplier={1.2} style={styles.bubbleText}>
+                {count > 9 ? '9+' : count}
+              </Text>
             </View>
           ) : null}
+          {count > 0 && dot ? <View style={styles.dot} pointerEvents="none" /> : null}
         </View>
         {/* Fixed-height bar: labels scale a little, like the system tab bar; the full label is read by VoiceOver */}
-        <Text maxFontSizeMultiplier={1.2} style={[styles.label, { color: tint }]} numberOfLines={1}>
+        <Text maxFontSizeMultiplier={1.2} style={[styles.label, { color: tint }, focused && styles.labelOn]} numberOfLines={1}>
           {label}
         </Text>
       </Animated.View>
@@ -69,10 +68,52 @@ function Tab({ icon, label, focused, count, onPress }: { icon: IconName; label: 
   );
 }
 
-/** A floating frosted-glass pill. The active tab sits in a violet capsule that simply appears on it (no slide). */
+/** The centre "+": everything you can make, in one sheet. */
+function CreateButton() {
+  const router = useRouter();
+  const press = usePressScale(0.9);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Pressable
+        onPress={() => {
+          haptics.light();
+          setOpen(true);
+        }}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        accessibilityRole="button"
+        accessibilityLabel="Create"
+        style={styles.item}
+      >
+        <Animated.View style={[styles.inner, press.style]}>
+          <View style={styles.plus}>
+            <Icon name="plus" size={24} color={color.accent.primary} />
+          </View>
+        </Animated.View>
+      </Pressable>
+      <ActionSheet
+        visible={open}
+        onClose={() => setOpen(false)}
+        title="Create"
+        actions={[
+          { label: 'Story', icon: 'camera', onPress: () => router.push('/camera') },
+          { label: 'Upload a vlog', icon: 'film', onPress: () => router.push('/vlogs/upload') },
+          { label: 'Go live', icon: 'live', onPress: () => router.push('/vlogs/go-live') },
+          { label: 'Make a meme', icon: 'meme', onPress: () => router.push('/memes/create') },
+          { label: 'Host a party', icon: 'confetti', onPress: () => router.push('/host') },
+        ]}
+      />
+    </>
+  );
+}
+
+/**
+ * Full-width bar pinned to the bottom, like iOS: Home · Discover · + · Inbox · Profile. Icons with
+ * labels; the active tab is filled in the accent colour. Pages still swipe left and right.
+ */
 export function TabBar({ state, navigation, position }: TabBarProps) {
   const insets = useSafeAreaInsets();
-  const [width, setWidth] = useState(0);
   // Follow the swipe itself, so the highlight lands on a tab the moment its page is mostly in view
   const [shown, setShown] = useState(state.index);
   useEffect(() => setShown(state.index), [state.index]);
@@ -86,82 +127,46 @@ export function TabBar({ state, navigation, position }: TabBarProps) {
   }, [position]);
   const counts = useBadgeCounts().data;
   const badge: Record<string, number> = { home: counts?.requests ?? 0, chats: counts?.messages ?? 0 };
-  const count = state.routes.filter((r) => ICONS[r.name]).length;
-  const itemW = width > 0 ? (width - INNER * 2) / count : 0;
 
-  const onLayout = (e: LayoutChangeEvent) => {
-    const w = e.nativeEvent.layout.width;
-    if (Math.abs(w - width) > 0.5) setWidth(w);
-  };
+  const tabs = state.routes.map((route, index) => {
+    const meta = ICONS[route.name];
+    if (!meta) return null;
+    const onPress = () => {
+      const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+      if (state.index !== index && !event.defaultPrevented) {
+        setShown(index);
+        haptics.selection();
+        navigation.navigate(route.name);
+      }
+    };
+    return (
+      <Tab key={route.key} icon={meta.icon} label={meta.label} focused={shown === index} count={badge[route.name] ?? 0} dot={route.name === 'chats'} onPress={onPress} />
+    );
+  });
+  const half = Math.ceil(tabs.length / 2);
 
   return (
-    <>
-    {/* Scroll edge: content fades as it reaches the floating bar instead of colliding with it */}
-    <EasedGradient
-      colors={[color.topFade[1], color.topFade[0]]}
-      style={[styles.edge, { height: barBottom(insets.bottom) + BAR_HEIGHT + space.xl }]}
-      pointerEvents="none"
-    />
-    <View style={[styles.wrap, { bottom: barBottom(insets.bottom) }]} pointerEvents="box-none">
-      <View style={styles.shadow}>
-        <View style={styles.bar} onLayout={onLayout} accessibilityRole="tablist">
-          {isSolidGlass() ? null : <BlurView intensity={Platform.OS === 'ios' ? 85 : 60} tint={color.blur} style={styles.fill} />}
-          <GlassFill corner={radius.full} strong />
-          {itemW ? (
-            <View style={[styles.highlight, { width: itemW, left: INNER + shown * itemW }]}>
-              <AccentFill corner={radius.full} />
-            </View>
-          ) : null}
-          {state.routes.map((route, index) => {
-            const meta = ICONS[route.name];
-            if (!meta) return null;
-            const focused = shown === index;
-            const onPress = () => {
-              const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-              if (state.index !== index && !event.defaultPrevented) {
-                setShown(index);
-                haptics.selection();
-                navigation.navigate(route.name);
-              }
-            };
-            return <Tab key={route.key} icon={meta.icon} label={meta.label} focused={focused} count={badge[route.name] ?? 0} onPress={onPress} />;
-          })}
-        </View>
+    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space.sm) }]} accessibilityRole="tablist">
+      {isSolidGlass() ? null : <BlurView intensity={Platform.OS === 'ios' ? 80 : 50} tint={color.blur} style={styles.fill} />}
+      <View style={[styles.fill, styles.tint]} />
+      <View style={styles.row}>
+        {tabs.slice(0, half)}
+        <CreateButton />
+        {tabs.slice(half)}
       </View>
     </View>
-    </>
   );
 }
 
 const styles = themedStyles(() => ({
-  edge: {
+  bar: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-  },
-  wrap: {
-    position: 'absolute',
-    left: SIDE,
-    right: SIDE,
-  },
-  shadow: {
-    borderRadius: radius.full,
-    shadowColor: color.shadow,
-    shadowOpacity: 0.3,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 16,
-  },
-  bar: {
-    height: BAR_HEIGHT,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: INNER,
-    borderRadius: radius.full,
+    borderTopWidth: hairline,
+    borderTopColor: color.line.subtle,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: color.glassLine,
   },
   fill: {
     position: 'absolute',
@@ -170,12 +175,13 @@ const styles = themedStyles(() => ({
     right: 0,
     bottom: 0,
   },
-  highlight: {
-    position: 'absolute',
-    top: INNER,
-    height: BAR_HEIGHT - INNER * 2,
-    borderRadius: radius.full,
-    ...glow('soft'),
+  tint: {
+    backgroundColor: color.glass,
+  },
+  row: {
+    height: BAR_HEIGHT,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   item: {
     flex: 1,
@@ -185,12 +191,23 @@ const styles = themedStyles(() => ({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
+    gap: 3,
   },
   label: {
-    fontFamily: font.sansBold,
+    fontFamily: font.sansMedium,
     fontSize: 11,
     lineHeight: 13,
+  },
+  labelOn: {
+    fontFamily: font.sansBold,
+  },
+  plus: {
+    width: 52,
+    height: 42,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: color.accent.soft,
   },
   bubble: {
     position: 'absolute',
@@ -202,18 +219,23 @@ const styles = themedStyles(() => ({
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: color.accent.primary,
-  },
-  bubbleOn: {
-    backgroundColor: color.accent.on,
+    backgroundColor: color.state.danger,
   },
   bubbleText: {
     fontFamily: font.sansBold,
     fontSize: 11,
     lineHeight: 13,
-    color: color.accent.on,
+    color: color.text.inverse,
   },
-  bubbleTextOn: {
-    color: color.accent.primary,
+  dot: {
+    position: 'absolute',
+    top: -1,
+    right: -3,
+    width: 9,
+    height: 9,
+    borderRadius: radius.full,
+    backgroundColor: color.state.danger,
+    borderWidth: 1.5,
+    borderColor: color.bg.raised,
   },
 }));
