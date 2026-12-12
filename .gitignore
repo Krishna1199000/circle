@@ -45,3 +45,6 @@ yarn-error.*
 
 # Personal Claude Code settings
 .claude/settings.local.json
+
+# Firebase config for Android push: kept out of this public repo, sent to EAS as a file variable
+google-services.json
