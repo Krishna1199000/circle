@@ -36,7 +36,7 @@ import { PersonTile } from '@/features/home/PersonTile';
 import { useCampus, useCreateGroup, useJoinGroup, useVerifyCampus } from '@/features/social/api';
 import type { Campus, CampusGroup, Fest, GroupKind } from '@/types/social';
 import { count } from '@/lib/plural';
-import { OnboardingBackdrop } from '@/features/onboarding/OnboardingBackdrop';
+import { PhotoDump } from './PhotoDump';
 
 const CAMPUS_WORDS = 'CAMPUS  ✦  FESTS  ✦  CLASS GROUPS  ✦  NO RANDOMS  ✦  ';
 // Real campus photos (Unsplash, assets/campus/CREDITS.txt) for colleges and fests without a picture yet
@@ -242,7 +242,7 @@ export function CampusScreen() {
   if (!d.me.verified || !d.me.campus) {
     return (
       <SafeAreaView style={styles.root}>
-        <OnboardingBackdrop set="campus" words={CAMPUS_WORDS} />
+        <PhotoDump set="campus" words={CAMPUS_WORDS} />
         <StatusBar style={color.statusBar} />
         <ScrollView contentContainerStyle={styles.pad} showsVerticalScrollIndicator={false}>
           <Header back overline="Campus" title="Your college, on Circle." />
@@ -263,7 +263,7 @@ export function CampusScreen() {
   const c = d.me.campus;
   return (
     <View style={styles.root}>
-      <OnboardingBackdrop set="campus" words={CAMPUS_WORDS} />
+      <PhotoDump set="campus" words={CAMPUS_WORDS} />
       <StatusBar style="light" />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll} stickyHeaderIndices={[2]}>
         <View style={styles.hero}>

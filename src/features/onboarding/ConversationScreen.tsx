@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import Animated, { Easing, FadeIn, FadeInDown, FadeInRight, useReducedMotion } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
@@ -33,7 +33,7 @@ import { ChoiceComposer } from './composers/ChoiceComposer';
 import { SliderComposer } from './composers/SliderComposer';
 import { PhotosComposer } from './composers/PhotosComposer';
 import { PhotoStrip } from './PhotoStrip';
-import { OnboardingBackdrop } from './OnboardingBackdrop';
+import { OnboardingHero, useHeroHeight } from './OnboardingHero';
 import type { AnswerValue, OnboardingQuestion } from '@/types/models';
 
 type Item =
@@ -221,6 +221,8 @@ export function ConversationScreen() {
   }, [questions, blocked, editingKey, activeIndex]);
 
   const answeredCount = questions?.filter(isAnswered).length ?? 0;
+  const heroH = useHeroHeight();
+  const insets = useSafeAreaInsets();
   const progress = questions ? (answeredCount + (finished ? 1 : 0)) / (questions.length + 2) : 0;
 
   const scrollToEnd = () => scrollRef.current?.scrollToEnd({ animated: !reduce });
@@ -228,7 +230,7 @@ export function ConversationScreen() {
   if (questionsQuery.isError || answersQuery.isError || photosQuery.isError) {
     return (
       <SafeAreaView style={styles.root}>
-        <OnboardingBackdrop />
+        <OnboardingHero step={0} />
         <View style={styles.padded}>
           <StateView
             icon="chat"
@@ -248,15 +250,14 @@ export function ConversationScreen() {
 
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
-      <OnboardingBackdrop />
-      <StatusBar style={color.statusBar} />
-      <ProgressLine progress={progress} />
+      {/* The photo sits on top of the chat (older lines fade away under it); the light status bar reads on it */}
+      <StatusBar style="light" />
 
       <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScrollView
           ref={scrollRef}
           style={styles.flex}
-          contentContainerStyle={styles.transcript}
+          contentContainerStyle={[styles.transcript, { paddingTop: Math.max(space.xxxl, Math.round(heroH * 0.86) - insets.top) }]}
           onContentSizeChange={scrollToEnd}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -345,6 +346,10 @@ export function ConversationScreen() {
           ) : null}
         </View>
       </KeyboardAvoidingView>
+      <OnboardingHero step={answeredCount} />
+      <View style={[styles.progress, { top: insets.top + space.sm }]} pointerEvents="none">
+        <ProgressLine progress={progress} />
+      </View>
     </SafeAreaView>
   );
 }
@@ -394,6 +399,11 @@ const styles = themedStyles(() => ({
   },
   padded: {
     paddingHorizontal: screenPadding,
+  },
+  progress: {
+    position: 'absolute',
+    left: screenPadding,
+    right: screenPadding,
   },
   transcript: {
     paddingHorizontal: screenPadding,

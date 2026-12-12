@@ -106,10 +106,9 @@ const clear = (hex: string) => {
 /**
  * A photo dump behind the screen: real photos as tilted polaroids with scribbled captions, gently
  * swaying, and a wristband strip of words sliding across. A wash of the page colour sits on top so
- * the chat stays easy to read, and the bottom fades out under the answers. Onboarding shows nights
- * out; Campus shows college life. With Reduce Motion everything holds still.
+ * the content stays easy to read, and the bottom fades out. Campus uses it with college life. With Reduce Motion everything holds still.
  */
-export function OnboardingBackdrop({ set = 'nights', words = 'YOUR NIGHT  ✦  YOUR PEOPLE  ✦  WHO’S OUT TONIGHT  ✦  ' }: { set?: keyof typeof SETS; words?: string }) {
+export function PhotoDump({ set = 'campus', words = 'CAMPUS  ✦  FESTS  ✦  CLASS GROUPS  ✦  NO RANDOMS  ✦  ' }: { set?: keyof typeof SETS; words?: string }) {
   const reduce = useReducedMotion();
   const { width, height } = useWindowDimensions();
   const size = Math.round(Math.min(width * 0.5, 240));
