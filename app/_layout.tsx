@@ -53,6 +53,7 @@ function Navigator({ skin }: { skin: string }) {
       >
         <Stack.Screen name="index" options={{ animation: 'fade' }} />
         <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
+        <Stack.Screen name="new-password" options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
         <Stack.Screen name="(app)" options={{ animation: 'fade' }} />
         <Stack.Screen name="invite/[id]" options={{ animation: 'fade' }} />

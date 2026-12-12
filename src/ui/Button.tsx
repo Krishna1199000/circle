@@ -6,6 +6,7 @@ import { Spinner } from './Spinner';
 import { usePressScale } from './motion';
 import { AccentFill, GlassFill, glow } from './Liquid';
 import { color, radius, space, themedStyles } from './tokens';
+import { useOnMedia } from './surface';
 import { haptics } from '@/lib/haptics';
 
 type Variant = 'primary' | 'brand' | 'secondary' | 'ghost';
@@ -38,6 +39,7 @@ export function Button({
   accessibilityLabel,
 }: ButtonProps) {
   const press = usePressScale(0.97);
+  const onMedia = useOnMedia();
   const inactive = disabled || loading;
 
   const handlePress = () => {
@@ -70,7 +72,10 @@ export function Button({
         ]}
       >
         {solid && !disabled ? <AccentFill corner={radius.full} /> : null}
-        {variant === 'secondary' ? <GlassFill corner={radius.full} /> : null}
+        {variant === 'secondary' ? (
+          // Over photos and video the frosted white pill would swallow the light label: use the media dim instead
+          onMedia ? <View pointerEvents="none" style={styles.mediaFill} /> : <GlassFill corner={radius.full} />
+        ) : null}
         {/* The label stays in place (hidden) while loading, so the button keeps its width */}
         <View style={[styles.content, loading && styles.hidden]}>
           {icon}
@@ -133,5 +138,16 @@ const styles = themedStyles(() => ({
   },
   ghost: {
     backgroundColor: 'transparent',
+  },
+  mediaFill: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: radius.full,
+    backgroundColor: color.media.scrim,
+    borderWidth: 1,
+    borderColor: color.line.onPhoto,
   },
 }));

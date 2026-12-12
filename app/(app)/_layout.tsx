@@ -8,6 +8,7 @@ import { useRealtimeInbox } from '@/features/circle/api';
 import { usePushNotifications } from '@/features/notifications/usePushNotifications';
 import { useLiveNotifications } from '@/features/notifications/api';
 import { InAppBanner } from '@/features/notifications/InAppBanner';
+import { useRememberAccount } from '@/features/auth/useRememberAccount';
 
 export default function AppLayout() {
   const { session, ready } = useSession();
@@ -21,6 +22,7 @@ export default function AppLayout() {
   useRealtimeInbox();
   usePushNotifications(active);
   useLiveNotifications();
+  useRememberAccount(active);
 
   if (ready && !session) return <Redirect href="/welcome" />;
   if (profile.data && !profile.data.onboarding_completed) return <Redirect href="/onboarding" />;

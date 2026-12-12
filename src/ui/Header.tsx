@@ -9,19 +9,22 @@ interface HeaderProps {
   overline?: string;
   title?: string;
   back?: boolean;
+  /** Replaces the default "go back" (which falls back to the start screen when there's no history) */
+  onBack?: () => void;
   right?: React.ReactNode;
 }
 
 /** Screen header: optional back arrow, small overline, serif title. Left-aligned — never centered-everything. */
-export function Header({ overline, title, back, right }: HeaderProps) {
+export function Header({ overline, title, back, onBack, right }: HeaderProps) {
   const router = useRouter();
+  const goBack = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')));
   return (
     <View style={styles.wrap}>
       {back || right ? (
         <View style={styles.bar}>
           {back ? (
             <View style={styles.back}>
-              <IconButton name="back" onPress={() => router.back()} accessibilityLabel="Back" />
+              <IconButton name="back" onPress={goBack} accessibilityLabel="Back" />
             </View>
           ) : (
             <View />

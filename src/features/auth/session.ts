@@ -9,9 +9,14 @@ import type { OwnProfile } from '@/types/models';
 interface SessionState {
   session: Session | null;
   ready: boolean;
+  /**
+   * A password-reset code was just accepted: the person is signed in but must choose a new
+   * password before going anywhere (the auth screens don't bounce them into the app meanwhile).
+   */
+  recovering: boolean;
 }
 
-export const useSession = create<SessionState>(() => ({ session: null, ready: false }));
+export const useSession = create<SessionState>(() => ({ session: null, ready: false, recovering: false }));
 
 export const useUserId = () => useSession((s) => s.session?.user.id ?? null);
 

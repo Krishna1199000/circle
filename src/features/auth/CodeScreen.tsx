@@ -4,13 +4,22 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Button, Header, Screen, Text, color, font, space, Spinner, toast, themedStyles } from '@/ui';
 import { supabase } from '@/lib/supabase';
 import { haptics } from '@/lib/haptics';
+import { useSession } from './session';
+import { rememberAccount, savePassword } from './accounts';
+import { pending } from './pending';
 
 const LENGTH = 6;
 const RESEND_S = 30;
 
+/**
+ * The six-digit code from the email. Three jobs, picked by `mode`:
+ * - signup: confirms a new account's email (then the saved password is remembered, if asked)
+ * - recovery: proves it's you after "Forgot password?" (then you choose a new password)
+ * - otherwise: the old passwordless sign-in, kept for links already out there
+ */
 export function CodeScreen() {
   const router = useRouter();
-  const { email } = useLocalSearchParams<{ email: string }>();
+  const { email, mode } = useLocalSearchParams<{ email: string; mode?: 'signup' | 'recovery' }>();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
@@ -26,8 +35,19 @@ export function CodeScreen() {
   const verify = async (token: string) => {
     setVerifying(true);
     setError(null);
-    const { error: verifyError } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
+    // Hold the auth screens in place: signing in through a reset code must end on "new password"
+    if (mode === 'recovery') useSession.setState({ recovering: true });
+    let { data, error: verifyError } = await supabase.auth.verifyOtp({
+      email,
+      token,
+      type: mode === 'recovery' ? 'recovery' : mode === 'signup' ? 'signup' : 'email',
+    });
+    // Some projects' templates send the generic email code for sign-ups
+    if (verifyError && mode === 'signup' && !/429|rate/i.test(`${verifyError.status} ${verifyError.message}`)) {
+      ({ data, error: verifyError } = await supabase.auth.verifyOtp({ email, token, type: 'email' }));
+    }
     setVerifying(false);
+    if (verifyError && mode === 'recovery') useSession.setState({ recovering: false });
     if (verifyError) {
       haptics.warning();
       const expired = /expired/i.test(verifyError.message);
@@ -43,6 +63,15 @@ export function CodeScreen() {
       return;
     }
     haptics.success();
+    if (mode === 'recovery') {
+      router.replace('/new-password');
+      return;
+    }
+    if (mode === 'signup' && data.user) {
+      await rememberAccount({ id: data.user.id, email });
+      await savePassword(data.user.id, pending.password);
+      pending.password = null;
+    }
     // The root gate decides where to go: onboarding or the app
     router.replace('/');
   };
@@ -57,7 +86,12 @@ export function CodeScreen() {
   const resend = async () => {
     setResendIn(RESEND_S);
     setError(null);
-    const { error: sendError } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    const { error: sendError } =
+      mode === 'signup'
+        ? await supabase.auth.resend({ type: 'signup', email })
+        : mode === 'recovery'
+          ? await supabase.auth.resetPasswordForEmail(email)
+          : await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
     if (sendError) {
       setError(sendError.status === 429 ? 'Too many codes sent. Wait a few minutes, then try again.' : "We couldn't send a new code. Try again.");
       return;
@@ -67,7 +101,7 @@ export function CodeScreen() {
 
   return (
     <Screen scroll>
-      <Header back title="Enter the code" />
+      <Header back title={mode === 'signup' ? 'Confirm your email' : mode === 'recovery' ? 'Check your email' : 'Enter the code'} />
       <Text variant="body" tone="secondary">
         Sent to <Text variant="body">{email}</Text>. Not there? Check spam.
       </Text>
