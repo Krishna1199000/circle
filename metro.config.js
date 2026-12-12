@@ -15,7 +15,14 @@ config.server.enhanceMiddleware = (middleware, server) => {
 // so on web its Pager is swapped for src/features/navigation/WebPager.tsx, which wraps the original.
 const tabView = path.dirname(require.resolve('react-native-tab-view/package.json'));
 const resolve = config.resolver.resolveRequest;
+// Every image in the app goes through src/lib/FastImage.tsx (stable cache keys for signed URLs,
+// memory+disk cache, recycling keys); only that file itself reaches the real expo-image.
+const fastImage = path.join(__dirname, 'src/lib/FastImage.tsx');
+const ours = [path.join(__dirname, 'src') + path.sep, path.join(__dirname, 'app') + path.sep];
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (moduleName === 'expo-image' && context.originModulePath !== fastImage && ours.some((dir) => context.originModulePath.startsWith(dir))) {
+    return { type: 'sourceFile', filePath: fastImage };
+  }
   if (platform === 'web' && moduleName === './Pager' && context.originModulePath.startsWith(tabView)) {
     return { type: 'sourceFile', filePath: path.join(__dirname, 'src/features/navigation/WebPager.tsx') };
   }

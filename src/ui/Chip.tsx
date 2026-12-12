@@ -61,14 +61,14 @@ export function Chip({ label, selected = false, onPress, disabled, kind = 'radio
 
 const styles = themedStyles(() => ({
   chip: {
-    minHeight: 42,
+    minHeight: 38,
     paddingHorizontal: space.lg,
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
   sm: {
-    minHeight: 32,
+    minHeight: 30,
     paddingHorizontal: space.md,
   },
   smText: {

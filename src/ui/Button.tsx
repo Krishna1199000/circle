@@ -101,14 +101,14 @@ const styles = themedStyles(() => ({
     paddingHorizontal: space.xl,
   },
   lg: {
-    minHeight: 50,
+    minHeight: 46,
   },
   md: {
-    minHeight: 44,
+    minHeight: 40,
     paddingHorizontal: space.lg + space.xs,
   },
   sm: {
-    minHeight: 34,
+    minHeight: 32,
     paddingHorizontal: space.md + space.xs,
   },
   smLabel: {

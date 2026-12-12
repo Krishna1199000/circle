@@ -54,21 +54,21 @@ export interface TextProps extends RNTextProps {
 
 /**
  * How far each style grows with the phone's text-size setting. Many Android phones ship with it
- * raised, and letting text double made the whole app look zoomed in, so growth is capped at 30%
+ * raised, and letting text grow made the whole app look zoomed in, so growth is capped at 15%
  * for reading text and less for headings. Chrome in fixed-size bars passes its own lower cap.
  */
 const growth: Record<TypeVariant, number> = {
-  display: 1.1,
-  h1: 1.15,
-  h2: 1.2,
-  title: 1.25,
-  body: 1.3,
-  bodyMedium: 1.3,
-  secondary: 1.3,
-  secondaryMedium: 1.3,
-  button: 1.2,
-  caption: 1.3,
-  overline: 1.2,
+  display: 1,
+  h1: 1.05,
+  h2: 1.1,
+  title: 1.1,
+  body: 1.15,
+  bodyMedium: 1.15,
+  secondary: 1.15,
+  secondaryMedium: 1.15,
+  button: 1.1,
+  caption: 1.15,
+  overline: 1.1,
 };
 
 export function Text({ variant = 'body', tone = 'primary', align, numeric, style, children, ...rest }: TextProps) {
@@ -78,7 +78,7 @@ export function Text({ variant = 'body', tone = 'primary', align, numeric, style
   const custom = style ? StyleSheet.flatten(style)?.fontSize !== undefined : false;
   return (
     <RNText
-      maxFontSizeMultiplier={custom ? 1.2 : growth[variant]}
+      maxFontSizeMultiplier={custom ? 1.1 : growth[variant]}
       {...rest}
       style={[typeScale[variant], { color: onMedia ? mediaTone(tone) : toneColor(tone) }, align && { textAlign: align }, numeric && textStyles.numeric, style]}
     >

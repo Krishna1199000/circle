@@ -57,7 +57,7 @@ const styles = themedStyles(() => ({
   },
   item: {
     flex: 1,
-    minHeight: 38,
+    minHeight: 36,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
