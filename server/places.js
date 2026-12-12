@@ -8,6 +8,7 @@
  */
 const { cached, recall, remember, HOUR } = require('./cache');
 const serpMaps = require('./serpMaps');
+const siteMenu = require('./siteMenu');
 const { lovedDishes } = require('./dishes');
 
 const API = 'https://places.googleapis.com/v1';
@@ -470,10 +471,19 @@ function kindOf(p) {
 
 const servesFood = (kind) => kind === 'club' || kind === 'restaurant';
 
-/** Photos of the printed menu, for a bar or restaurant page (asked for when the menu is opened). */
-async function menuPhotos(placeId) {
-  if (!serpMaps.configured()) return [];
-  return serpMaps.within(serpMaps.menuPhotos(placeId), 8000, []);
+/**
+ * Photos of the printed menu, for a bar or restaurant page (asked for when the menu is opened):
+ * from the venue's own website (free) and from Google Maps (SerpApi, while the month's searches
+ * last). Photos people add on Circle come straight from the database, not from here.
+ */
+async function menuPhotos(placeId, { maps: useMaps = true } = {}) {
+  const place = await cached(`places:detail:${placeId}`, PLACE_TTL, () => google(`/places/${encodeURIComponent(placeId)}`, { fields: DETAIL_FIELDS.join(',') })).catch(() => null);
+  if (place && !servesFood(kindOf(place))) return { photos: [], pdfs: [] };
+  const [site, maps] = await Promise.all([
+    place?.websiteUri ? serpMaps.within(siteMenu.fromWebsite(place.websiteUri), 9000, { photos: [], pdfs: [] }) : { photos: [], pdfs: [] },
+    useMaps && serpMaps.configured() ? serpMaps.within(serpMaps.menuPhotos(placeId), 8000, []) : [],
+  ]);
+  return { photos: [...new Set([...maps, ...site.photos])], pdfs: site.pdfs };
 }
 
 async function detail(placeId, lat, lng, origin) {

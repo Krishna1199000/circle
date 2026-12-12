@@ -14,10 +14,13 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import { Avatar, Divider, Icon, IconButton, Skeleton, Text, color, hairline, radius, space, themedStyles } from '@/ui';
+import { ActionSheet, Avatar, Divider, Icon, IconButton, Skeleton, Text, color, hairline, radius, space, themedStyles, toast } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { PersonAvatar } from '@/features/media/PersonAvatar';
-import { useMenuPhotos } from './api';
+import * as ImagePicker from 'expo-image-picker';
+import * as WebBrowser from 'expo-web-browser';
+import { friendlyError } from '@/lib/errors';
+import { type CommunityMenuPhoto, menuPhotoUrl, useAddMenuPhotos, useCommunityMenu, useMenuPhotos, useRemoveMenuPhoto, useReportMenuPhoto } from './api';
 import { dayLabel, price, timeLabel } from './format';
 import type { FriendFace, LovedDish, MenuItem, PlaceReview, VenueExtras, VenueGig, VenueKind } from '@/types/explore';
 
@@ -126,9 +129,13 @@ function MenuRows({ items }: { items: MenuItem[] }) {
 /** Only places people eat or drink at have a menu: not a water park, a turf or a banquet hall. */
 export const servesFood = (kind: VenueKind) => kind === 'club' || kind === 'restaurant';
 
+type MenuPhoto = { uri: string; from: 'circle' | 'web'; community?: CommunityMenuPhoto };
+
 /**
- * The menu with prices when the venue has put it on Circle; otherwise photos of their printed menu
- * (from Google Maps, fetched when opened), what's popular in reviews, and a link to the full menu.
+ * The menu with prices when the venue has put it on Circle, and photos of the printed menu: ones
+ * people on Circle added, plus ones from the venue's website and Google Maps (fetched when opened).
+ * Then PDFs from their site, what's popular in reviews, and a link to the full menu. Anyone can
+ * add a photo of the menu, so places fill in as people go out.
  */
 export function MenuDropdown({
   menu,
@@ -138,6 +145,7 @@ export function MenuDropdown({
   mapsUrl,
   photos: known = [],
   placeId,
+  venueId,
 }: {
   menu: MenuItem[];
   loved: LovedDish[];
@@ -146,45 +154,109 @@ export function MenuDropdown({
   mapsUrl?: string | null;
   photos?: string[];
   placeId?: string | null;
+  venueId?: string | null;
 }) {
   const [opened, setOpened] = useState(false);
   const [viewing, setViewing] = useState<number | null>(null);
-  const more = useMenuPhotos(placeId, opened && menu.length === 0);
-  const photos = useMemo(() => [...new Set([...known, ...(more.data ?? [])])], [known, more.data]);
+  const [adding, setAdding] = useState(false);
+  const food = servesFood(kind);
+  const web = useMenuPhotos(food ? placeId : null, opened);
+  const community = useCommunityMenu(food ? venueId : null, food ? placeId : null);
+  const add = useAddMenuPhotos(venueId, placeId);
+  const photos = useMemo<MenuPhoto[]>(() => {
+    const seen = new Set<string>();
+    const out: MenuPhoto[] = [];
+    for (const c of community.data ?? []) out.push({ uri: menuPhotoUrl(c.path), from: 'circle', community: c });
+    for (const uri of [...known, ...(web.data?.photos ?? [])]) {
+      if (seen.has(uri)) continue;
+      seen.add(uri);
+      out.push({ uri, from: 'web' });
+    }
+    return out;
+  }, [community.data, known, web.data?.photos]);
+  const pdfs = web.data?.pdfs ?? [];
   const onOpen = React.useCallback(() => setOpened(true), []);
-  if (!servesFood(kind)) return null;
+
+  if (!food) return null;
+  const canAdd = !!(placeId || venueId);
   const link = menuUrl ?? mapsUrl ?? null;
-  if (!menu.length && !loved.length && !link && !photos.length && !placeId) return null;
+  if (!menu.length && !loved.length && !link && !photos.length && !canAdd) return null;
+
   const meta = menu.length
     ? `${menu.length} ${menu.length === 1 ? 'item' : 'items'} with prices`
     : photos.length
-      ? `${photos.length} ${photos.length === 1 ? 'page' : 'pages'} of their menu`
-      : loved.length
+      ? `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'} of the menu`
+      : pdfs.length
+        ? `${pdfs.length === 1 ? 'Their menu' : `${pdfs.length} menus`} from their website`
+        : loved.length
         ? `Popular: ${loved.slice(0, 2).map((d) => d.name).join(', ')}`
-        : 'See what they serve';
-  const loading = !menu.length && more.isFetching && !photos.length;
+          : 'See what they serve';
+  const loading = web.isFetching && !photos.length;
+
+  const pick = async (camera: boolean) => {
+    setAdding(false);
+    try {
+      if (camera) {
+        const perm = await ImagePicker.requestCameraPermissionsAsync();
+        if (!perm.granted) {
+          toast('Allow the camera in Settings to snap the menu.');
+          return;
+        }
+      }
+      const res = camera
+        ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.85 })
+        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: 6, quality: 0.85 });
+      if (res.canceled || !res.assets.length) return;
+      add.mutate(res.assets, {
+        onSuccess: () => {
+          haptics.success();
+          toast(res.assets.length > 1 ? 'Thanks. Everyone can see these now.' : 'Thanks. Everyone can see it now.');
+        },
+        onError: (e) =>
+          toast(e instanceof Error && /rate_limited/.test(e.message) ? "That's a lot of photos today. Add more tomorrow." : friendlyError(e, "Couldn't add that photo."), 'danger'),
+      });
+    } catch (e) {
+      toast(friendlyError(e, "Couldn't open your photos."), 'danger');
+    }
+  };
+
   return (
     <Dropdown title={kind === 'club' ? 'Menu & drinks' : 'Menu'} meta={meta} onOpen={onOpen}>
       {menu.length ? <MenuRows items={menu} /> : null}
-      {!menu.length && (photos.length || loading) ? (
+
+      {photos.length || loading || add.isPending ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.menuRail}>
-          {photos.length
-            ? photos.map((uri, i) => (
-                <Pressable
-                  key={uri}
-                  onPress={() => {
-                    haptics.light();
-                    setViewing(i);
-                  }}
-                  accessibilityRole="imagebutton"
-                  accessibilityLabel={`Menu page ${i + 1}`}
-                >
-                  <Image source={{ uri }} style={styles.menuPage} contentFit="cover" transition={150} cachePolicy="memory-disk" recyclingKey={uri} />
-                </Pressable>
-              ))
-            : [0, 1, 2].map((n) => <Skeleton key={n} width={120} height={160} />)}
+          {add.isPending ? <Skeleton width={120} height={160} /> : null}
+          {photos.map((p, i) => (
+            <Pressable
+              key={p.uri}
+              onPress={() => {
+                haptics.light();
+                setViewing(i);
+              }}
+              accessibilityRole="imagebutton"
+              accessibilityLabel={`Menu photo ${i + 1}`}
+            >
+              <Image source={{ uri: p.uri }} style={styles.menuPage} contentFit="cover" transition={150} />
+            </Pressable>
+          ))}
+          {loading ? [0, 1].map((n) => <Skeleton key={n} width={120} height={160} />) : null}
         </ScrollView>
       ) : null}
+
+      {pdfs.map((url, i) => (
+        <Pressable key={url} onPress={() => WebBrowser.openBrowserAsync(url).catch(() => Linking.openURL(url))} style={styles.linkRow} accessibilityRole="link">
+          <Icon name="text" size={18} color={color.text.secondary} />
+          <View style={styles.flex}>
+            <Text variant="secondaryMedium">{pdfName(url, i)}</Text>
+            <Text variant="caption" tone="tertiary">
+              PDF from their website
+            </Text>
+          </View>
+          <Icon name="external" size={16} color={color.text.tertiary} />
+        </Pressable>
+      ))}
+
       {!menu.length && loved.length ? (
         <View style={styles.menuGroup}>
           <Text variant="overline" tone="tertiary">
@@ -203,11 +275,23 @@ export function MenuDropdown({
           ))}
         </View>
       ) : null}
-      {!menu.length && !photos.length && !loved.length && !loading ? (
+
+      {!menu.length && !photos.length && !pdfs.length && !loading && !add.isPending ? (
         <Text variant="secondary" tone="tertiary">
-          They haven’t posted a menu yet.
+          No menu here yet. Been here? Snap the menu and help everyone out.
         </Text>
       ) : null}
+
+      {canAdd ? (
+        <Pressable onPress={() => setAdding(true)} style={styles.addRow} accessibilityRole="button" disabled={add.isPending}>
+          <Icon name="camera" size={18} color={color.text.primary} />
+          <Text variant="secondaryMedium" style={styles.flex}>
+            {add.isPending ? 'Adding…' : photos.length ? 'Add a photo of the menu' : 'Add the first photo of the menu'}
+          </Text>
+          <Icon name="plus" size={16} color={color.text.tertiary} />
+        </Pressable>
+      ) : null}
+
       {link ? (
         <Pressable onPress={() => Linking.openURL(link)} style={styles.linkRow} accessibilityRole="link">
           <Text variant="secondaryMedium" style={styles.flex}>
@@ -216,18 +300,59 @@ export function MenuDropdown({
           <Icon name="external" size={16} color={color.text.tertiary} />
         </Pressable>
       ) : null}
-      <MenuViewer photos={photos} index={viewing} onClose={() => setViewing(null)} />
+
+      <ActionSheet
+        visible={adding}
+        onClose={() => setAdding(false)}
+        title="Add the menu"
+        actions={[
+          { label: 'Take a photo', icon: 'camera', onPress: () => pick(true) },
+          { label: 'Choose from your photos', icon: 'images', onPress: () => pick(false) },
+        ]}
+      />
+      <MenuViewer photos={photos} index={viewing} onClose={() => setViewing(null)} venueId={venueId} placeId={placeId} />
     </Dropdown>
   );
 }
 
-/** Menu pages full screen, uncropped, swipe between them. */
-function MenuViewer({ photos, index, onClose }: { photos: string[]; index: number | null; onClose: () => void }) {
+/** "…/Social-Peena-Menu_West.pdf" → "Social Peena Menu West"; plain "Menu" when the name says nothing. */
+function pdfName(url: string, i: number) {
+  try {
+    const name = decodeURIComponent(new URL(url).pathname.split('/').pop() ?? '')
+      .replace(/\.pdf$/i, '')
+      .replace(/[-_]+/g, ' ')
+      .replace(/\s+\d+$/, '')
+      .trim();
+    if (name.length >= 3 && name.length <= 40 && /[a-z]/i.test(name)) return name.replace(/\b\w/g, (c) => c.toUpperCase());
+  } catch {
+    // fall through
+  }
+  return i ? `Menu ${i + 1}` : 'Menu';
+}
+
+/** Menu photos full screen, uncropped, swipe between them; remove your own, report others'. */
+function MenuViewer({
+  photos,
+  index,
+  onClose,
+  venueId,
+  placeId,
+}: {
+  photos: MenuPhoto[];
+  index: number | null;
+  onClose: () => void;
+  venueId?: string | null;
+  placeId?: string | null;
+}) {
   const { width, height } = useWindowDimensions();
   const [page, setPage] = useState(0);
+  const remove = useRemoveMenuPhoto(venueId, placeId);
+  const report = useReportMenuPhoto(venueId, placeId);
   useEffect(() => {
     if (index !== null) setPage(index);
   }, [index]);
+  const current = photos[Math.min(page, photos.length - 1)];
+  const own = current?.community;
   return (
     <Modal visible={index !== null} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <StatusBar style="light" />
@@ -237,10 +362,10 @@ function MenuViewer({ photos, index, onClose }: { photos: string[]; index: numbe
             data={photos}
             horizontal
             pagingEnabled
-            initialScrollIndex={index}
+            initialScrollIndex={Math.min(index, Math.max(photos.length - 1, 0))}
             getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
             showsHorizontalScrollIndicator={false}
-            keyExtractor={(u) => u}
+            keyExtractor={(p) => p.uri}
             onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
             renderItem={({ item }) => (
               <ScrollView
@@ -252,7 +377,7 @@ function MenuViewer({ photos, index, onClose }: { photos: string[]; index: numbe
                 showsVerticalScrollIndicator={false}
                 showsHorizontalScrollIndicator={false}
               >
-                <Image source={{ uri: item }} style={{ width, height }} contentFit="contain" transition={150} cachePolicy="memory-disk" />
+                <Image source={{ uri: item.uri }} style={{ width, height }} contentFit="contain" transition={150} />
               </ScrollView>
             )}
           />
@@ -263,6 +388,31 @@ function MenuViewer({ photos, index, onClose }: { photos: string[]; index: numbe
           </Text>
           <IconButton name="close" onPress={onClose} accessibilityLabel="Close menu" tint={color.media.text} />
         </SafeAreaView>
+        {current ? (
+          <SafeAreaView style={styles.viewerBottom} edges={['bottom']} pointerEvents="box-none">
+            <Text variant="caption" style={styles.viewerCount}>
+              {current.from === 'circle' ? (own?.mine ? 'You added this' : 'Added by someone on Circle') : 'From their website or Google Maps'}
+            </Text>
+            {own ? (
+              <Pressable
+                onPress={() => {
+                  haptics.light();
+                  const done = () => {
+                    if (photos.length <= 1) onClose();
+                  };
+                  if (own.mine) remove.mutate(own, { onSuccess: () => (toast('Removed.'), done()) });
+                  else report.mutate(own, { onSuccess: () => (toast("Thanks. We've hidden it for you."), done()) });
+                }}
+                hitSlop={space.sm}
+                accessibilityRole="button"
+              >
+                <Text variant="secondaryMedium" style={styles.viewerCount}>
+                  {own.mine ? 'Remove' : 'Report'}
+                </Text>
+              </Pressable>
+            ) : null}
+          </SafeAreaView>
+        ) : null}
       </View>
     </Modal>
   );
@@ -577,6 +727,30 @@ const styles = themedStyles(() => ({
   },
   viewerCount: {
     color: color.media.text,
+  },
+  viewerBottom: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: space.lg,
+    paddingBottom: space.md,
+    paddingTop: space.md,
+    backgroundColor: color.media.scrim,
+  },
+  addRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    paddingVertical: space.md,
+    paddingHorizontal: space.md,
+    borderRadius: radius.sm,
+    borderWidth: hairline,
+    borderColor: color.line.strong,
+    borderStyle: 'dashed',
   },
   livePill: {
     flexDirection: 'row',

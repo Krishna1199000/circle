@@ -190,14 +190,82 @@ export function useVenue(id: string) {
   });
 }
 
-/** Photos of a bar's or restaurant's printed menu, fetched the first time someone opens the menu. */
-export function useMenuPhotos(placeId: string | null | undefined, enabled: boolean) {
+/**
+ * A bar's or restaurant's printed menu from the web: photos and PDFs from its own website, and
+ * Google Maps menu photos. Fetched the first time someone opens the menu.
+ */
+export function useMenuPhotos(placeId: string | null | undefined, opened: boolean) {
+  const get = (maps: boolean) => async () => {
+    const r = await liveGet<{ photos?: string[]; pdfs?: string[] }>(`places/${encodeURIComponent(placeId!)}/menu${maps ? '' : '?maps=0'}`);
+    return { photos: r?.photos ?? [], pdfs: r?.pdfs ?? [] };
+  };
+  // Their website is free to read: as soon as the page opens, so the row can say what's there
+  const site = useQuery({ queryKey: ['explore', 'menu-site', placeId ?? ''] as const, enabled: !!placeId, staleTime: 24 * 60 * 60_000, retry: false, queryFn: get(false) });
+  // Google Maps uses the monthly search quota: only once someone opens the menu
+  const all = useQuery({ queryKey: ['explore', 'menu-photos', placeId ?? ''] as const, enabled: opened && !!placeId, staleTime: 24 * 60 * 60_000, retry: false, queryFn: get(true) });
+  const data = useMemo(
+    () => ({
+      photos: [...new Set([...(all.data?.photos ?? []), ...(site.data?.photos ?? [])])],
+      pdfs: [...new Set([...(all.data?.pdfs ?? []), ...(site.data?.pdfs ?? [])])],
+    }),
+    [all.data, site.data],
+  );
+  return { data, isFetching: site.isFetching || all.isFetching };
+}
+
+export interface CommunityMenuPhoto {
+  id: string;
+  path: string;
+  mine: boolean;
+  created_at: string;
+}
+
+export const menuPhotoUrl = (path: string) => supabase.storage.from('menu-photos').getPublicUrl(path).data.publicUrl;
+
+const communityKey = (venue: string | null | undefined, place: string | null | undefined) => ['explore', 'menu-community', venue ?? '', place ?? ''] as const;
+
+/** Menu photos people on Circle added for this place (and the venue's staff). */
+export function useCommunityMenu(venue: string | null | undefined, place: string | null | undefined) {
   return useQuery({
-    queryKey: ['explore', 'menu-photos', placeId ?? ''] as const,
-    enabled: enabled && !!placeId,
-    staleTime: 24 * 60 * 60_000,
-    retry: false,
-    queryFn: async () => (await liveGet<{ photos: string[] }>(`places/${encodeURIComponent(placeId!)}/menu`))?.photos ?? [],
+    queryKey: communityKey(venue, place),
+    enabled: !!(venue || place),
+    staleTime: 60_000,
+    queryFn: () => rpc<CommunityMenuPhoto[]>('menu_photos', { venue: venue ?? null, place: place ?? null }),
+  });
+}
+
+/** Uploads photos of the menu (up to 6 at a time) and files them under this place. */
+export function useAddMenuPhotos(venue: string | null | undefined, place: string | null | undefined) {
+  const qc = useQueryClient();
+  const me = useUserId();
+  return useMutation({
+    mutationFn: async (assets: { uri: string; mimeType?: string | null }[]) => {
+      if (!me) throw new Error('not_signed_in');
+      for (const a of assets.slice(0, 6)) {
+        const path = await uploadFile({ bucket: 'menu-photos', folder: me, uri: a.uri, contentType: a.mimeType ?? 'image/jpeg' });
+        await rpc('add_menu_photo', { venue: venue ?? null, place: place ?? null, path });
+      }
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: communityKey(venue, place) }),
+  });
+}
+
+export function useRemoveMenuPhoto(venue: string | null | undefined, place: string | null | undefined) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (photo: CommunityMenuPhoto) => {
+      const path = await rpc<string | null>('remove_menu_photo', { photo: photo.id });
+      if (path && photo.mine) await supabase.storage.from('menu-photos').remove([path]);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: communityKey(venue, place) }),
+  });
+}
+
+export function useReportMenuPhoto(venue: string | null | undefined, place: string | null | undefined) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (photo: CommunityMenuPhoto) => rpc('report_menu_photo', { photo: photo.id }),
+    onSettled: () => qc.invalidateQueries({ queryKey: communityKey(venue, place) }),
   });
 }
 

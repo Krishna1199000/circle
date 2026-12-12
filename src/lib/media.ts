@@ -6,7 +6,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { env } from './env';
 import { supabase } from './supabase';
 
-export type Bucket = 'profile-photos' | 'chat-media' | 'badge-proofs' | 'post-media' | 'snaps' | 'stories' | 'vlogs' | 'party-media' | 'party-album' | 'memories' | 'artist-media' | 'meme-media' | 'club-media';
+export type Bucket = 'profile-photos' | 'chat-media' | 'badge-proofs' | 'post-media' | 'snaps' | 'stories' | 'vlogs' | 'party-media' | 'party-album' | 'memories' | 'artist-media' | 'meme-media' | 'club-media' | 'menu-photos';
 
 const SIGNED_URL_TTL_S = 60 * 60;
 
@@ -14,9 +14,10 @@ const SIGNED_URL_TTL_S = 60 * 60;
  * Photos are stored at phone-screen size, not camera size. A 12MP camera photo is 3–5 MB; at
  * 1280px on the long side and 75% JPEG it is about 200–300 KB and looks the same on any phone.
  * That is ~10x less to store, ~10x less download bill per view, and much faster uploads on mobile
- * data. Badge proofs keep more detail, since they're checked for verification.
+ * data. Badge proofs keep more detail, since they're checked for verification; menu photos too, so
+ * the small print stays readable.
  */
-const PHOTO_MAX_PX: Partial<Record<Bucket, number>> = { 'badge-proofs': 1800 };
+const PHOTO_MAX_PX: Partial<Record<Bucket, number>> = { 'badge-proofs': 1800, 'menu-photos': 2000 };
 const PHOTO_MAX_DEFAULT = 1280;
 const PHOTO_QUALITY = 0.75;
 

@@ -138,6 +138,7 @@ export function VenueDetailScreen() {
               mapsUrl={v.maps_url}
               photos={v.menu_photos}
               placeId={v.place_id}
+              venueId={extras.data?.venue_id ?? venueRow}
             />
             <ReviewsDropdown reviews={v.reviews ?? []} rating={v.rating} count={v.rating_count} mapsUrl={v.maps_url} />
           </View>
