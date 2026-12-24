@@ -124,7 +124,7 @@ export function AccountSettings() {
       <Sheet visible={deleteOpen} onClose={() => setDeleteOpen(false)} title="Delete your account?">
         <View style={styles.stack}>
           <Text variant="secondary" tone="secondary">
-            Your profile, photos, badges, memories, connections and messages are permanently removed. This can't be undone.
+            Your profile, photos, badges, memories, posts and vlogs are permanently removed, and your username is freed. People you've chatted with keep the conversation, shown from "Circle user". This can't be undone.
           </Text>
           <Button title="Delete permanently" variant="brand" loading={deleteAccount.isPending} onPress={() => deleteAccount.mutate()} />
           <Button title="Keep my account" variant="ghost" onPress={() => setDeleteOpen(false)} />

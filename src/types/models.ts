@@ -133,7 +133,13 @@ export interface FullUserView {
   connected: boolean;
 }
 
-export type UserView = LimitedUserView | FullUserView;
+/** The account was deleted: nothing about them is left to show */
+export interface DeletedUserView {
+  view: 'deleted';
+  id: string;
+}
+
+export type UserView = LimitedUserView | FullUserView | DeletedUserView;
 
 export interface IncomingRequest {
   id: string;
@@ -166,6 +172,8 @@ export interface ConversationSummary {
   last_sender: string | null;
   last_at: string;
   unread: number;
+  /** They deleted their account: the chat stays readable, shown from "Circle user" */
+  deleted?: boolean;
 }
 
 export const REACTIONS = ['❤️', '😂', '😮', '🔥', '👏'] as const;

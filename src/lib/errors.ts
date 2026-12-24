@@ -34,6 +34,7 @@ const COPY: Record<string, string> = {
   onboarding_incomplete: 'A few answers are missing. Let\'s finish those first.',
   invalid_answer: "That answer didn't quite work. Try again?",
   not_authenticated: 'Your session ended. Please sign in again.',
+  account_deleted: "This account isn't on Circle anymore.",
 };
 
 export function errorCode(error: unknown): string | null {

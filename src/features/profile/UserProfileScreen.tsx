@@ -72,6 +72,24 @@ export function UserProfileScreen() {
 
   const data = view.data;
 
+  // Like Instagram: a deleted account is just gone
+  if (data.view === 'deleted') {
+    return (
+      <Screen>
+        <View style={styles.bar}>
+          <IconButton name="back" onPress={() => router.back()} accessibilityLabel="Back" />
+        </View>
+        <StateView
+          icon="profile"
+          title="User not found"
+          body="This account isn't on Circle anymore. Your old messages with them are still in your chats."
+          actionLabel="Go back"
+          onAction={() => router.back()}
+        />
+      </Screen>
+    );
+  }
+
   if (data.view === 'full') {
     const openChat = async () => {
       try {

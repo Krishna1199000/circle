@@ -390,7 +390,9 @@ export function ChatScreen() {
   };
   // Icebreakers show by themselves while the chat is still quiet; the sparkle toggles them any time
   const quiet = !messages.isPending && list.length < 2;
-  const showIce = !!summary && (iceOpen ?? quiet);
+  // They deleted their account: the history stays, nothing new can be sent
+  const gone = !!summary?.deleted;
+  const showIce = !!summary && !gone && (iceOpen ?? quiet);
 
   const onEdit = useCallback(
     (target: Message, body: string) => {
@@ -454,7 +456,7 @@ export function ChatScreen() {
               {summary?.first_name ?? ''}
             </Text>
             <Text variant="caption" tone="secondary" numberOfLines={1}>
-              {otherTyping ? 'typing…' : 'in your Circle'}
+              {gone ? 'account deleted' : otherTyping ? 'typing…' : 'in your Circle'}
             </Text>
           </View>
         </Pressable>
@@ -531,6 +533,13 @@ export function ChatScreen() {
           />
         ) : null}
 
+        {gone ? (
+          <View style={styles.goneBar}>
+            <Text variant="secondary" tone="secondary" align="center">
+              This account isn&apos;t on Circle anymore. You can still read your messages.
+            </Text>
+          </View>
+        ) : (
         <Composer
           editing={editing}
           iceShown={showIce}
@@ -542,6 +551,7 @@ export function ChatScreen() {
           onPickImage={pickImage}
           onToggleIce={onToggleIce}
         />
+        )}
       </KeyboardAvoidingView>
 
       <Sheet visible={!!menuFor} onClose={closeMenu} title={menuMode === 'info' ? 'Message info' : undefined}>
@@ -610,6 +620,13 @@ export function ChatScreen() {
 }
 
 const styles = themedStyles(() => ({
+  goneBar: {
+    paddingHorizontal: space.xl,
+    paddingTop: space.lg,
+    paddingBottom: space.xl,
+    borderTopWidth: hairline,
+    borderTopColor: color.line.subtle,
+  },
   root: {
     flex: 1,
     backgroundColor: color.bg.canvas,
