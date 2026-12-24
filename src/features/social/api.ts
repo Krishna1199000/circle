@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { liveGetOrThrow } from '@/lib/liveApi';
 import { uploadFile } from '@/lib/media';
 import { useUserId } from '@/features/auth/session';
+import { isDemo } from '@/features/demo/demo';
 import type {
   CampusGroup,
   CampusHome,
@@ -92,7 +93,7 @@ export function useMemeTemplates() {
 export function useLaugh() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => rpc<boolean>('laugh_meme', { id }),
+    mutationFn: async (id: string) => (isDemo(id) ? true : rpc<boolean>('laugh_meme', { id })),
     // Optimistic: the laugh lands instantly
     onMutate: (id) => patchMeme(qc, id, (m) => ({ ...m, laughed: !m.laughed, laughs: m.laughs + (m.laughed ? -1 : 1) })),
   });
@@ -107,7 +108,7 @@ function patchMeme(qc: ReturnType<typeof useQueryClient>, id: string, fn: (m: Me
 export function useSaveMeme() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => rpc<boolean>('save_meme', { id }),
+    mutationFn: async (id: string) => (isDemo(id) ? true : rpc<boolean>('save_meme', { id })),
     onMutate: (id) => patchMeme(qc, id, (m) => ({ ...m, saved: !m.saved })),
   });
 }

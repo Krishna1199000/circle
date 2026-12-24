@@ -24,6 +24,7 @@ import { useLaugh, useSaveMeme } from '@/features/social/api';
 import type { Meme } from '@/types/social';
 import { MemeView } from './MemeView';
 import { MemeComments } from './MemeComments';
+import { demoNotice, isDemo } from '@/features/demo/demo';
 
 const DOUBLE_TAP_MS = 280;
 const SIDE = space.lg;
@@ -337,7 +338,7 @@ function MemePage({
             </View>
           ) : (
             <Pressable
-              onPress={() => !meme.author.is_me && router.push({ pathname: '/user/[id]', params: { id: meme.author.id } })}
+              onPress={() => (isDemo(meme.author.id) ? demoNotice() : !meme.author.is_me && router.push({ pathname: '/user/[id]', params: { id: meme.author.id } }))}
               style={styles.by}
               accessibilityRole="button"
               accessibilityLabel={`By ${meme.author.name}`}
@@ -476,10 +477,12 @@ export function MemePager({
                     onToggleMute={() => setMuted((m) => !m)}
                     onComments={() => {
                       setActive(index);
+                      if (isDemo(item.id)) return demoNotice();
                       setCommentsOpen(true);
                     }}
                     onShare={() => {
                       setActive(index);
+                      if (isDemo(item.id)) return demoNotice();
                       setShareOpen(true);
                     }}
                   />
@@ -492,11 +495,13 @@ export function MemePager({
                   first={index === 0 && active === 0}
                   onComments={() => {
                     setActive(index);
-                    setCommentsOpen(true);
+                    if (isDemo(item.id)) return demoNotice();
+                      setCommentsOpen(true);
                   }}
                   onShare={() => {
                     setActive(index);
-                    setShareOpen(true);
+                    if (isDemo(item.id)) return demoNotice();
+                      setShareOpen(true);
                   }}
                 />
                 )

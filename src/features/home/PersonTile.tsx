@@ -6,6 +6,7 @@ import { useSignedUrl } from '@/lib/media';
 import { haptics } from '@/lib/haptics';
 import type { ScenePerson } from '@/types/scene';
 import { useLinkUp } from './useLinkUp';
+import { demoNotice, isDemo } from '@/features/demo/demo';
 
 /** One person at a place: first letter, age, vibe, badges, and the one move you can make. */
 export function PersonTile({ person, width }: { person: ScenePerson; width: number }) {
@@ -27,6 +28,7 @@ export function PersonTile({ person, width }: { person: ScenePerson; width: numb
     <Pressable
       onPress={() => {
         haptics.light();
+        if (isDemo(person.user_id)) return demoNotice();
         router.push({ pathname: '/user/[id]', params: { id: person.user_id } });
       }}
       style={[styles.tile, { width }, person.connected && styles.squad]}

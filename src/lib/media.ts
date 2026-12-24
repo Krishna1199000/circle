@@ -113,6 +113,8 @@ export function useSignedUrl(bucket: Bucket, path: string | null | undefined) {
     staleTime: (SIGNED_URL_TTL_S - 300) * 1000,
     gcTime: SIGNED_URL_TTL_S * 1000,
     queryFn: async () => {
+      // Already a full URL (demo content, public files): nothing to sign
+      if (/^https?:\/\//.test(path as string)) return path as string;
       const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path as string, SIGNED_URL_TTL_S);
       if (error) throw error;
       return data.signedUrl;

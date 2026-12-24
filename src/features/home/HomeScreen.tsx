@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Animated from 'react-native-reanimated';
-import { Icon, IconButton, Segmented, Skeleton, StateView, Text, color, font, lift, radius, screenPadding, space, themedStyles, enter } from '@/ui';
+import { Icon, IconButton, Segmented, Skeleton, StateView, Text, color, font, radius, screenPadding, space, themedStyles, enter } from '@/ui';
 import { useExploreHome, useExploreWhere } from '@/features/explore/api';
 import { EventCard, Rail, SectionHeader } from '@/features/explore/components';
 import { FeaturedEvent } from './FeaturedEvent';
@@ -19,6 +19,7 @@ import { RequestsView } from './RequestsView';
 import { BellButton } from '@/features/notifications/BellButton';
 import { useBadgeCounts } from '@/features/notifications/api';
 import { count, noun } from '@/lib/plural';
+import { DEMO_SCENE, SHOW_DEMO } from '@/features/demo/demo';
 
 type Tab = 'scene' | 'squad' | 'requests';
 
@@ -68,7 +69,10 @@ function Tonight() {
 
 function Scene() {
   const places = useScenePlaces();
-  const total = (places.data ?? []).reduce((n, p) => n + p.here, 0);
+  // Nothing lit yet: show a preview of a busy night instead of an empty page
+  const demo = SHOW_DEMO && !places.isPending && !places.isError && !places.data.length;
+  const list = demo ? DEMO_SCENE : (places.data ?? []);
+  const total = list.reduce((n, p) => n + p.here, 0);
 
   return (
     <View style={styles.section}>
@@ -78,14 +82,15 @@ function Scene() {
         [0, 1].map((i) => <Skeleton key={i} height={330} corner={radius.xl} />)
       ) : places.isError ? (
         <StateView title="The scene isn't loading." body="Pull down to try again." actionLabel="Retry" onAction={() => places.refetch()} />
-      ) : !places.data.length ? (
+      ) : !list.length ? (
         <StateView icon="nearby" title="Nothing's lit nearby yet." body="Places show up here once people check in. Check back later tonight." />
       ) : (
         <>
           <Text variant="caption" tone="tertiary">
-            {count(places.data.length, 'spot')} lit · {total} verified {noun(total, 'person', 'people')} checked in
+            {demo ? 'preview · ' : ''}
+            {count(list.length, 'spot')} lit · {total} verified {noun(total, 'person', 'people')} checked in
           </Text>
-          {places.data.map((p, i) => (
+          {list.map((p, i) => (
             <PlaceCard key={p.id} place={p} index={i} />
           ))}
         </>
@@ -128,8 +133,8 @@ export function HomeScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: bottom }}
-        // 0 header · 1 "Going out" · 2 stories · 3 featured + scene · 4 vlogs · 5 the sticky tabs · 6 body
-        stickyHeaderIndices={[5]}
+        // 0 header · 1 "Going out" · 2 stories · 3 featured + scene · 4 the sticky tabs · 5 body
+        stickyHeaderIndices={[4]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={color.text.secondary} colors={[color.text.secondary]} progressBackgroundColor={color.bg.elevated} />}
       >
         <Animated.View entering={enter.fade} style={styles.top}>
@@ -164,24 +169,11 @@ export function HomeScreen() {
         </Animated.View>
 
         <View style={styles.storiesHead}>
-          <SectionHeader title="Going out" action="See all" onAction={() => router.push('/vlogs')} />
+          <SectionHeader title="Going out" action="See all" onAction={() => router.push('/feed')} />
         </View>
         <StoriesRow />
 
         <Tonight />
-
-        <Pressable onPress={() => router.push('/vlogs')} style={styles.reels} accessibilityRole="button" accessibilityLabel="Vlogs and memes">
-          <View style={styles.reelsIcon}>
-            <Icon name="film" size={22} color={color.accent.primary} />
-          </View>
-          <View style={styles.flex}>
-            <Text variant="bodyMedium">Vlogs & memes</Text>
-            <Text variant="caption" tone="tertiary" numberOfLines={1}>
-              nights out, reels and what everyone's laughing at
-            </Text>
-          </View>
-          <Icon name="chevron" size={16} color={color.text.tertiary} />
-        </Pressable>
 
         <View style={styles.sticky}>
           <Segmented
@@ -268,27 +260,8 @@ const styles = themedStyles(() => ({
   block: {
     paddingTop: space.xl,
   },
-  reels: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    marginHorizontal: screenPadding,
-    marginTop: space.md,
-    marginBottom: space.lg,
-    padding: space.lg,
-    borderRadius: radius.lg,
-    backgroundColor: color.bg.raised,
-    ...lift(1),
-  },
-  reelsIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: color.accent.soft,
-  },
   sticky: {
+    marginTop: space.lg,
     paddingHorizontal: screenPadding,
     paddingVertical: space.sm,
     backgroundColor: color.glass,

@@ -7,6 +7,7 @@ import { useSignedUrl } from '@/lib/media';
 import type { SquadMember } from '@/types/scene';
 import { KIND_LABEL, km, since, useSquad } from './api';
 import { useLinkUp } from './useLinkUp';
+import { DEMO_SQUAD, SHOW_DEMO } from '@/features/demo/demo';
 
 function OutCard({ m, index }: { m: SquadMember; index: number }) {
   const link = useLinkUp();
@@ -92,8 +93,11 @@ export function SquadView() {
     return <StateView title="Squad radar's down." body="Pull to refresh and try again." actionLabel="Retry" onAction={() => squad.refetch()} />;
   }
 
-  const out = (squad.data ?? []).filter((m) => m.live);
-  const chill = (squad.data ?? []).filter((m) => !m.live);
+  // No circle yet: show what it'll look like, marked as a preview
+  const demo = SHOW_DEMO && !squad.data?.length;
+  const members = demo ? DEMO_SQUAD : (squad.data ?? []);
+  const out = members.filter((m) => m.live);
+  const chill = members.filter((m) => !m.live);
 
   if (!out.length && !chill.length) {
     return <StateView icon="circle" title="No squad yet." body="Link up with people at a spot. Once they accept, you'll see where they're at, any distance." />;
@@ -106,7 +110,7 @@ export function SquadView() {
           {out.length} out rn <Text variant="h2" tone="tertiary">· {chill.length} chilling</Text>
         </Text>
         <Text variant="caption" tone="tertiary">
-          any distance, only your circle sees this
+          {demo ? 'preview · your circle shows up here once people accept' : 'any distance, only your circle sees this'}
         </Text>
       </View>
       {out.map((m, i) => (

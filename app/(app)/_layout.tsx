@@ -45,6 +45,8 @@ export default function AppLayout() {
       <Stack.Screen name="view-snap/[id]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
       <Stack.Screen name="story/[userId]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
       <Stack.Screen name="memes/create" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="feed/view" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+      <Stack.Screen name="feed/memes" options={{ animation: rise }} />
       <Stack.Screen name="club-admin/door" options={{ presentation: 'fullScreenModal', animation: rise }} />
       <Stack.Screen name="club-admin/layout/[id]" options={{ gestureEnabled: false }} />
     </Stack>

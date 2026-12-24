@@ -1,15 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, View, type LayoutChangeEvent } from 'react-native';
 import { BlurView } from 'expo-blur';
-import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
-import { ActionSheet, Icon, IconName, Text, color, font, hairline, isSolidGlass, radius, space, usePressScale, themedStyles } from '@/ui';
+import { Icon, IconName, Text, color, font, hairline, isSolidGlass, radius, space, usePressScale, themedStyles } from '@/ui';
 import { haptics } from '@/lib/haptics';
 import { useBadgeCounts } from '@/features/notifications/api';
 
 const ICONS: Record<string, { icon: IconName; label: string }> = {
   home: { icon: 'house', label: 'Home' },
+  feed: { icon: 'explore', label: 'Explore' },
   explore: { icon: 'search', label: 'Discover' },
   chats: { icon: 'chat', label: 'Inbox' },
   profile: { icon: 'profile', label: 'Profile' },
@@ -70,48 +70,8 @@ function Tab({ icon, label, focused, count, dot, onPress }: { icon: IconName; la
   );
 }
 
-/** The centre "+": everything you can make, in one sheet. */
-function CreateButton() {
-  const router = useRouter();
-  const press = usePressScale(0.88);
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Pressable
-        onPress={() => {
-          haptics.light();
-          setOpen(true);
-        }}
-        onPressIn={press.onPressIn}
-        onPressOut={press.onPressOut}
-        accessibilityRole="button"
-        accessibilityLabel="Create"
-        style={styles.item}
-      >
-        <Animated.View style={[styles.inner, press.style]}>
-          <View style={styles.plus}>
-            <Icon name="plus" size={22} color={color.accent.primary} />
-          </View>
-        </Animated.View>
-      </Pressable>
-      <ActionSheet
-        visible={open}
-        onClose={() => setOpen(false)}
-        title="Create"
-        actions={[
-          { label: 'Story', icon: 'camera', onPress: () => router.push('/camera') },
-          { label: 'Upload a vlog', icon: 'film', onPress: () => router.push('/vlogs/upload') },
-          { label: 'Go live', icon: 'live', onPress: () => router.push('/vlogs/go-live') },
-          { label: 'Make a meme', icon: 'meme', onPress: () => router.push('/memes/create') },
-          { label: 'Host a party', icon: 'confetti', onPress: () => router.push('/host') },
-        ]}
-      />
-    </>
-  );
-}
-
 /**
- * A floating frosted capsule, like iOS: Home · Discover · + · Inbox · Profile, icons with labels.
+ * A floating frosted capsule, like iOS: Home · Explore · Discover · Inbox · Profile, icons with labels.
  * The page shows softly through it; a pill sits behind the open tab and glides to the next one.
  * Pages still swipe left and right.
  */
@@ -133,19 +93,16 @@ export function TabBar({ state, navigation, position }: TabBarProps) {
   const badge: Record<string, number> = { home: counts?.requests ?? 0, chats: counts?.messages ?? 0 };
 
   const routes = state.routes.filter((r) => ICONS[r.name]);
-  const half = Math.ceil(routes.length / 2);
-  const slots = routes.length + 1;
-  // The + sits in the middle, so tabs after it move one slot right
-  const slotOf = (i: number) => (i < half ? i : i + 1);
+  const slots = routes.length;
 
   const [slotW, setSlotW] = useState(0);
   const x = useSharedValue(0);
   useEffect(() => {
     if (!slotW) return;
-    const to = slotOf(shown) * slotW;
+    const to = Math.max(0, routes.findIndex((r) => state.routes.indexOf(r) === shown)) * slotW;
     x.value = reduce ? to : withSpring(to, SPRING);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- slotOf only depends on `half`
-  }, [shown, slotW, reduce, half]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- routes is derived from state each render
+  }, [shown, slotW, reduce]);
   const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   const onLayout = (e: LayoutChangeEvent) => setSlotW(e.nativeEvent.layout.width / slots);
 
@@ -175,9 +132,7 @@ export function TabBar({ state, navigation, position }: TabBarProps) {
         <View style={[styles.fill, styles.sheen]} />
         <View style={styles.row} onLayout={onLayout}>
           {slotW ? <Animated.View pointerEvents="none" style={[styles.pill, { width: slotW - space.xs }, pill]} /> : null}
-          {tabs.slice(0, half)}
-          <CreateButton />
-          {tabs.slice(half)}
+          {tabs}
         </View>
       </View>
     </View>
@@ -252,14 +207,6 @@ const styles = themedStyles(() => ({
   },
   labelOn: {
     fontFamily: font.sansBold,
-  },
-  plus: {
-    width: 44,
-    height: 36,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: color.accent.soft,
   },
   bubble: {
     position: 'absolute',
